@@ -164,6 +164,9 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 .ph .pa{margin-left:auto;font-size:11px;color:var(--t3)}
 .ph .pa b{color:var(--blue);font-weight:600;cursor:pointer}
 .chart{width:100%;display:block}
+.cat-scroll{max-height:432px;overflow-y:auto;overflow-x:hidden;padding-right:4px}
+.cat-scroll::-webkit-scrollbar{width:8px}
+.cat-scroll::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:4px}
 .legend{display:flex;gap:12px;font-size:11px;color:var(--t2);flex-wrap:wrap;margin-top:4px}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
 
@@ -1463,13 +1466,32 @@ function closeMonthModal(){
 function renderCat(rows){
   var d=depthOf(CAT_SEQ,state.paths.cat), el=document.getElementById('cCat'), sub=document.getElementById('catSub');
   if(d<CAT_SEQ.length){
-    var dim=CAT_SEQ[d];
-    var data=groupAmt(rows,function(r){return r[dim]}).slice(0,12).map(function(x,i){
-      return {label:x.k, value:x.amt, pct:sum(rows,amtOf)?x.amt/sum(rows,amtOf):0,
-        key:dim+'::'+x.k, color:PALETTE[0]};
-    });
-    el.innerHTML=chartBars(data,{labelW:180});
-    sub.textContent='当前层级：'+DIM_LABEL[dim]+'（共 '+groupAmt(rows,function(r){return r[dim]}).length+' 项，点击下钻）';
+    var dim=CAT_SEQ[d], total=sum(rows,amtOf);
+    var grouped=groupAmt(rows,function(r){return r[dim]}), data, dataCnt;
+    if(dim==='cat1'){
+      /* 一级：列出清单中心标准分类全部 98 项（与下拉/品类树一致）。
+         有演示数据的按金额降序在前；无数据的金额为 0、排在后面，仍可点击下钻（空态已有承接）。 */
+      var byName={}; grouped.forEach(function(x){byName[x.k]=x});
+      var withData=[], noData=[];
+      STD_CAT.forEach(function(g){
+        var x=byName[g[1]];
+        if(x)withData.push(x); else noData.push({k:g[1],amt:0,n:0});
+      });
+      withData.sort(function(a,b){return b.amt-a.amt});
+      data=withData.concat(noData).map(function(x){
+        return {label:x.k, value:x.amt, pct:total?x.amt/total:0,
+          key:dim+'::'+x.k, color:x.amt?PALETTE[0]:'#CBD5E1'};
+      });
+      dataCnt=STD_CAT.length;
+    }else{
+      data=grouped.slice(0,12).map(function(x){
+        return {label:x.k, value:x.amt, pct:total?x.amt/total:0,
+          key:dim+'::'+x.k, color:PALETTE[0]};
+      });
+      dataCnt=grouped.length;
+    }
+    el.innerHTML='<div class="cat-scroll">'+chartBars(data,{labelW:180})+'</div>';
+    sub.textContent='当前层级：'+DIM_LABEL[dim]+'（共 '+dataCnt+' 项，点击下钻）';
   }else{
     var mat=rows.filter(isMat);
     var tot=sum(mat,amtOf);
