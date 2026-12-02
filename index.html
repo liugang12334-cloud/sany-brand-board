@@ -377,7 +377,7 @@ svg text{font-family:inherit}
       <div class="picker-hd"><span>品牌（可多选，默认 Top 12）</span>
         <span class="btools">
           <span class="bsearch"><input id="heatBrandQ" placeholder="搜索品牌 / 别名 / 品类" autocomplete="off"><i class="bx" id="heatBrandQx" title="清空搜索">×</i></span>
-          <select class="bsel" id="heatBrandCat"></select>
+          <span class="df-field"><input type="text" class="df-txt" id="heatBrandCat" readonly value="全部品类"><button class="df-q" data-mx-cat="region" title="选择品类"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14 14"/></svg></button></span>
         </span>
         <span class="picker-ops"><b id="heatBrandTop">Top12</b> / <b id="heatBrandAll">全选</b> / <b id="heatBrandNone">清空</b></span></div>
       <div class="chips" id="heatBrandChips"></div>
@@ -397,7 +397,7 @@ svg text{font-family:inherit}
       <div class="picker-hd"><span>品牌（可多选）</span>
         <span class="btools">
           <span class="bsearch"><input id="orgBrandQ" placeholder="搜索品牌 / 别名 / 品类" autocomplete="off"><i class="bx" id="orgBrandQx" title="清空搜索">×</i></span>
-          <select class="bsel" id="orgBrandCat"></select>
+          <span class="df-field"><input type="text" class="df-txt" id="orgBrandCat" readonly value="全部品类"><button class="df-q" data-mx-cat="org" title="选择品类"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14 14"/></svg></button></span>
         </span>
         <span class="picker-ops"><b id="orgBrandTop">Top12</b> / <b id="orgBrandAll">全选</b> / <b id="orgBrandNone">清空</b></span></div>
       <div class="chips" id="orgBrandChips"></div>
@@ -894,8 +894,8 @@ var state={
   orgUnits:null, orgBrands:'__top12__',
   /* V1.2 品类维度：null = 全部；否则为选中的二级品类编码数组。heatCol/orgCol = 矩阵列维度（brand | cat） */
   heatCol:'brand', orgCol:'brand',
-  /* V1.3 品类切片：heatBCat/orgBCat = 选中的品类编码（一级或二级，'' = 全部），矩阵与品牌列表都按它过滤 */
-  heatBQ:'', orgBQ:'', heatBCat:'', orgBCat:'', trendBrands:[], trendCats:[],
+  /* V1.4 品类切片：heatBCat/orgBCat = 选中的品类编码数组（一级或二级，空数组 = 全部），与指标明细品类筛选交互一致 */
+  heatBQ:'', orgBQ:'', heatBCat:[], orgBCat:[], trendBrands:[], trendCats:[],
   /* V1.2 页面：board = 品牌看板，admin = 管理后台（指标明细） */
   page:'board',
   /* V1.2 品牌排行榜的品类选择：rankCat1 = 一级品类编码（'' = 全品类），rankCat2 = 其下的二级品类编码（'' = 该一级下全部） */
@@ -1675,8 +1675,8 @@ var MX={
 function stdOf(r){return r.std&&STD_L2[r.std]?STD_L2[r.std]:null}
 function stdKeyOf(r){return r.std}
 function brandKeyOf(r){return r.brand}
-/* 该矩阵参与统计的行 = 模块行（全局筛选 + 本模块下钻路径）∩ 品类下拉选中的品类（一级或二级） */
-function catSelOf(mx){return state[mx.keyBCat]||''}
+/* 该矩阵参与统计的行 = 模块行（全局筛选 + 本模块下钻路径）∩ 品类切片选中的品类（一级或二级，多选） */
+function catSelOf(mx){return state[mx.keyBCat]||[]}
 function catSelLabel(code){
   if(!code)return '全部';
   var l2=STD_L2[code];
@@ -1685,10 +1685,9 @@ function catSelLabel(code){
   return g?g[1]:code;
 }
 function matrixRows(mx){
-  var code=catSelOf(mx);
-  if(!code)return rowsFor(mx.mod);
-  var l2=STD_L2[code];
-  return rowsFor(mx.mod).filter(function(r){return !!stdOf(r)&&(l2?r.std===code:stdOf(r).l1===code)});
+  var sel=catSelOf(mx);
+  if(!sel.length)return rowsFor(mx.mod);
+  return rowsFor(mx.mod).filter(function(r){return !!stdOf(r)&&sel.some(function(c){return mmCatMatch(r,c)})});
 }
 /* 当前行集下有数据的 一级 → 二级 品类（保持清单中心的排序） */
 function catOptions(rows){
@@ -1767,18 +1766,17 @@ function renderMatrixHead(mx){
 }
 /* 品牌选择器：搜索 + 按一级品类筛选 + 多选 chips（被搜索/筛选隐藏的已选品牌仍然保留选中） */
 function renderBrandPicker(mx,rows,brandAll,brandSel){
-  var opts=catOptionsAll(rowsFor(mx.mod)), sel=catSelOf(mx);
-  if(sel&&!opts.some(function(g){return g.code===sel||g.l2.some(function(c){return c[0]===sel})})){sel='';state[mx.keyBCat]=''}   /* 所选品类已无数据则回到全部 */
+  var opts=catOptionsAll(rowsFor(mx.mod)), sel=catSelOf(mx).slice();
+  var valid=sel.filter(function(c){return opts.some(function(g){return g.code===c||g.l2.some(function(x){return x[0]===c})})});
+  if(valid.length!==sel.length){state[mx.keyBCat]=valid; sel=valid}   /* 所选品类已无数据则剔除 */
   var q=(state[mx.keyQ]||'').trim(), shown=brandShown(mx), filtering=!!q;
   var inp=document.getElementById(mx.elQ);
   if(inp.value!==(state[mx.keyQ]||''))inp.value=state[mx.keyQ]||'';
   document.getElementById(mx.elQx).classList.toggle('on',!!q);
-  var selEl=document.getElementById(mx.elBCat);
-  selEl.innerHTML='<option value="">品类：全部</option>'+opts.map(function(g){
-    return '<option value="'+g.code+'">'+esc(g.name)+'</option>'+   /* 父级可直接选中 = 该一级下全部二级 */
-      g.l2.map(function(c){return '<option value="'+c[0]+'">　└ '+esc(c[1])+'</option>'}).join('');
-  }).join('');
-  selEl.value=sel; selEl.classList.toggle('on',!!sel);
+  var catEl=document.getElementById(mx.elBCat);
+  var txt=sel.length?sel.map(catSelName).join('、'):'全部品类';
+  if(catEl.value!==txt)catEl.value=txt;
+  catEl.title=txt; catEl.classList.toggle('on',!!sel.length);
   var low=q.toLowerCase(), h='';
   shown.forEach(function(b){
     var on=brandSel.indexOf(b)>=0, hit=brandHit(rows,b,q);
@@ -2058,10 +2056,15 @@ function placeTimeFilter(){
   }
 }
 var dfDraft={tab:'brands',q:'',brands:[],cats:[],regions:[],projects:[],suppliers:[],channels:[],types:[]};
-function dfOpen(key){
+var dfTarget=null;   /* null = 指标明细筛选；{mx:MX.region|MX.org} = 矩阵品类切片，共用同一个品类弹窗 */
+function dfOpen(key,target){
   key=DF_TEXT_KEYS.indexOf(key)>=0?key:'brands';
+  dfTarget=target||null;
   dfDraft={tab:key,q:''};
-  DF_FIELDS.forEach(function(fd){dfDraft[fd.key]=(state.detailFilter[fd.key]||[]).slice()});
+  DF_FIELDS.forEach(function(fd){
+    var src=(dfTarget&&fd.key==='cats')?state[dfTarget.mx.keyBCat]:state.detailFilter[fd.key];
+    dfDraft[fd.key]=(src||[]).slice();
+  });
   var fd=dfField(key);
   document.getElementById('dfTitle').textContent='选择'+fd.label;
   document.getElementById('dfQ').value='';
@@ -2073,10 +2076,11 @@ function dfOpen(key){
 function dfClose(){
   document.getElementById('dfMask').classList.remove('on');
   document.getElementById('dfModal').classList.remove('on');
+  dfTarget=null;
 }
 function dfToggle(arr,v){var i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else arr.push(v)}
 function renderDfOpts(){
-  var scope=baseRows(), q=dfDraft.q.trim().toLowerCase();
+  var scope=dfTarget?rowsFor(dfTarget.mx.mod):baseRows(), q=dfDraft.q.trim().toLowerCase();
   var fd=DF_FIELDS.filter(function(x){return x.key===dfDraft.tab})[0], sel=dfDraft[fd.key], html='';
   html+='<div class="tf-opt'+(!sel.length?' on':'')+'" data-v="">'+
     '<span class="rk"></span><span class="nm">全部'+fd.label+'</span><span class="amt">'+fm(sum(scope,amtOf))+'</span></div>';
@@ -2109,7 +2113,6 @@ function renderDfOpts(){
     });
   }
   document.getElementById('dfOpts').innerHTML=html||'<div class="tf-empty">无匹配项</div>';
-  var sel=dfDraft[fd.tab]||[];
   document.getElementById('dfSel').innerHTML=sel.length?
     '<div class="tf-sel-row"><span class="tf-sel-lab">'+fd.label+'</span><span class="tf-sel-val">'+
       esc(sel.map(function(v){return dfLabel(fd,v)}).join('、'))+'</span></div>':
@@ -2117,10 +2120,15 @@ function renderDfOpts(){
 }
 function dfApply(){
   var key=dfDraft.tab;
-  state.detailFilter[key]=dfDraft[key].slice();
-  state.detailPage=1;
-  renderDetailFilterBar();
-  renderDetail(dfFilteredRows());
+  if(dfTarget&&key==='cats'){
+    state[dfTarget.mx.keyBCat]=dfDraft[key].slice();
+    renderMod(dfTarget.mx.mod);
+  }else{
+    state.detailFilter[key]=dfDraft[key].slice();
+    state.detailPage=1;
+    renderDetailFilterBar();
+    renderDetail(dfFilteredRows());
+  }
   dfClose();
 }
 
@@ -2425,6 +2433,11 @@ document.getElementById('dfDims').addEventListener('click',function(e){
   var q=e.target.closest('[data-df-q]'); if(!q)return;
   dfOpen(q.getAttribute('data-df-q'));
 });
+/* 矩阵模块品类切片：放大镜复用指标明细品类弹窗，独立作用于本模块（模块间不联动） */
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-mx-cat]'); if(!b)return;
+  dfOpen('cats',{mx:MX[b.getAttribute('data-mx-cat')]});
+});
 document.getElementById('dfDims').addEventListener('change',function(e){
   var s=e.target.closest('select[data-df-sel]'); if(!s)return;
   state.detailFilter[s.getAttribute('data-df-sel')]=s.value?[s.value]:[];
@@ -2504,7 +2517,7 @@ document.getElementById('cTrend').addEventListener('click',function(e){
    （品牌 → 品牌详情，基于本模块数据 + 品类切片；品类 → 下钻到该品类的品牌列） */
 function onMatrixCol(mx,v){
   if(state[mx.keyCol]!=='cat'){openBrand(v,matrixRows(mx));return}
-  state[mx.keyBCat]=v;                  /* 品类 → 品牌 下钻：切片到该二级品类并切回品牌列 */
+  state[mx.keyBCat]=[v];                /* 品类 → 品牌 下钻：切片到该二级品类并切回品牌列 */
   state[mx.keyCol]='brand';
   renderMod(mx.mod);
 }
@@ -2588,7 +2601,6 @@ bindPickerOps('orgBrandTop','orgBrand'); bindPickerOps('orgBrandAll','orgBrand')
     if(e.key==='Escape'&&!e.isComposing&&this.value){this.value='';state[mx.keyQ]='';renderMod(mx.mod)}
   });
   document.getElementById(mx.elQx).addEventListener('click',function(){state[mx.keyQ]='';renderMod(mx.mod)});
-  document.getElementById(mx.elBCat).addEventListener('change',function(){state[mx.keyBCat]=this.value;renderMod(mx.mod)});
   document.getElementById(mx.elColSeg).addEventListener('click',function(e){
     var b=e.target.closest('button'); if(!b)return;
     if(state[mx.keyCol]===b.getAttribute('data-v'))return;
@@ -2738,7 +2750,7 @@ function selfTest(){
   var stdMapOk=mat.length>0&&mat.every(function(r){return !!stdOf(r)});
   var keep=state.heatBCat;
   var firstCode=catCodes(all)[0]||'';
-  state.heatBCat=firstCode;                     /* V1.3：选中第一个二级品类做切片校验 */
+  state.heatBCat=[firstCode];                   /* V1.4：选中第一个二级品类做切片校验 */
   var slicedRows=matrixRows(MX.region), expectRows=rowsFor('region').filter(function(r){return r.std===firstCode});
   state.heatBCat=keep;
   var stdColSum=sum(groupAmt(mat,stdKeyOf),function(x){return x.amt});
