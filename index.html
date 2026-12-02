@@ -239,6 +239,8 @@ svg text{font-family:inherit}
 .mm-tree-item:hover{background:#F0F6FC}
 .mm-tree-item.on{background:var(--blue-bg);color:var(--blue);font-weight:600}
 .mm-tree-item.l2{padding-left:22px;font-size:11px}
+.mm-tree-item.l3{padding-left:36px;font-size:10.5px;color:var(--t3)}
+.mm-tree-item.l3.on{color:var(--blue);font-weight:600}
 .mm-tree-item .amt{margin-left:auto;color:var(--t3);font-size:10.5px;font-variant-numeric:tabular-nums}
 .mm-tree-item.on .amt{color:#6E9BC4}
 .mm-tree-sep{font-size:10px;color:var(--t3);padding:7px 8px 3px;border-top:1px solid var(--line2);margin-top:6px}
@@ -1523,12 +1525,14 @@ function updateTrendTriggers(){
    单一统计视图：顶部品牌 chips 多选 + 左侧品类树 + 右侧品类→品牌明细
    ===================================================================== */
 function mmCatLabel(r){
-  var s=stdOf(r);
-  return s?(s.l1name+' › '+s.name):'非物资类';
+  var s=stdOf(r), label=s?(s.l1name+' › '+s.name):'非物资类';
+  if(monthModal.cat&&monthModal.cat.indexOf('spec|')===0)label+=' › '+specName(specKey(r));
+  return label;
 }
 function mmCatMatch(r,code){
   if(!code)return true;
   if(code==='__nonmat__')return !isMat(r)||!stdOf(r);
+  if(code.indexOf('spec|')===0)return specKey(r)===code.slice(5);   /* 末级品类下的材料规格 */
   var l2=STD_L2[code];
   return l2?r.std===code:(!!stdOf(r)&&stdOf(r).l1===code);
 }
@@ -1561,7 +1565,8 @@ function mmCatTableHtml(rs,baseTotal,total){
   var cats=groupAmt(rs,mmCatLabel), h='';
   var shareLabel=monthModal.scopeType==='channel'?'占该渠道总额':'占当前月总额';
   var COLS='<colgroup><col style="width:34%"><col style="width:20%"><col style="width:16%"><col style="width:18%"><col style="width:12%"></colgroup>';
-  h+='<div class="mm-tbl-scroll"><table class="dt mm-grid">'+COLS+'<thead><tr><th>品类（一级 › 二级）</th><th>品牌</th><th class="r">结算金额</th><th class="r">'+shareLabel+'</th><th class="r">清单项</th></tr></thead><tbody>';
+  var catHead=(monthModal.cat&&monthModal.cat.indexOf('spec|')===0)?'品类（一级 › 二级 › 规格）':'品类（一级 › 二级）';
+  h+='<div class="mm-tbl-scroll"><table class="dt mm-grid">'+COLS+'<thead><tr><th>'+catHead+'</th><th>品牌</th><th class="r">结算金额</th><th class="r">'+shareLabel+'</th><th class="r">清单项</th></tr></thead><tbody>';
   if(!cats.length)h+='<tr><td colspan="5" class="empty">当前筛选下无数据</td></tr>';
   cats.forEach(function(c){
     groupAmt(c.rows,brandOf).forEach(function(b){
@@ -1584,8 +1589,12 @@ function renderMMTree(){
     var gamt=sum(rows.filter(function(r){return mmCatMatch(r,g.code)}),amtOf);
     h+='<div class="mm-tree-item l1'+(cur===g.code?' on':'')+'" data-cat="'+g.code+'">'+esc(g.name)+'<span class="amt">'+fm(gamt)+'</span></div>';
     g.l2.forEach(function(c){
-      var camt=sum(rows.filter(function(r){return r.std===c[0]}),amtOf);
-      h+='<div class="mm-tree-item l2'+(cur===c[0]?' on':'')+'" data-cat="'+c[0]+'">└ '+esc(c[1])+'<span class="amt">'+fm(camt)+'</span></div>';
+      var l2rows=rows.filter(function(r){return r.std===c[0]});
+      h+='<div class="mm-tree-item l2'+(cur===c[0]?' on':'')+'" data-cat="'+c[0]+'">└ '+esc(c[1])+'<span class="amt">'+fm(sum(l2rows,amtOf))+'</span></div>';
+      /* 末级品类下再展开材料规格：spec|物料|规格型号，避免与品类编码冲突 */
+      groupAmt(l2rows,specKey).forEach(function(sp){
+        h+='<div class="mm-tree-item l3'+(cur==='spec|'+sp.k?' on':'')+'" data-cat="'+esc('spec|'+sp.k)+'">└ '+esc(specName(sp.k))+'<span class="amt">'+fm(sp.amt)+'</span></div>';
+      });
     });
   });
   var non=rows.filter(function(r){return mmCatMatch(r,'__nonmat__')});
