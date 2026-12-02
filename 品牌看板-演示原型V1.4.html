@@ -1565,8 +1565,7 @@ function mmCatTableHtml(rs,baseTotal,total){
   var cats=groupAmt(rs,mmCatLabel), h='';
   var shareLabel=monthModal.scopeType==='channel'?'占该渠道总额':'占当前月总额';
   var COLS='<colgroup><col style="width:34%"><col style="width:20%"><col style="width:16%"><col style="width:18%"><col style="width:12%"></colgroup>';
-  var catHead=(monthModal.cat&&monthModal.cat.indexOf('spec|')===0)?'品类（一级 › 二级 › 规格）':'品类（一级 › 二级）';
-  h+='<div class="mm-tbl-scroll"><table class="dt mm-grid">'+COLS+'<thead><tr><th>'+catHead+'</th><th>品牌</th><th class="r">结算金额</th><th class="r">'+shareLabel+'</th><th class="r">清单项</th></tr></thead><tbody>';
+  h+='<div class="mm-tbl-scroll"><table class="dt mm-grid">'+COLS+'<thead><tr><th>品类(大类>小类>物料/规格)</th><th>品牌</th><th class="r">结算金额</th><th class="r">'+shareLabel+'</th><th class="r">清单项</th></tr></thead><tbody>';
   if(!cats.length)h+='<tr><td colspan="5" class="empty">当前筛选下无数据</td></tr>';
   cats.forEach(function(c){
     groupAmt(c.rows,brandOf).forEach(function(b){
