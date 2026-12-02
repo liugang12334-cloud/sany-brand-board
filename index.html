@@ -244,10 +244,13 @@ svg text{font-family:inherit}
 .mm-tree-sep{font-size:10px;color:var(--t3);padding:7px 8px 3px;border-top:1px solid var(--line2);margin-top:6px}
 .mm-data{display:flex;flex-direction:column;overflow:hidden;padding:14px 18px 20px;min-width:0}
 .mm-tbl-scroll{flex:1;min-height:0;overflow:auto}
+.mm-tbl-foot{flex:none;padding-top:8px;box-shadow:0 -2px 6px rgba(14,78,140,.06)}
+.mm-grid{table-layout:fixed}
+.mm-grid td:first-child{white-space:normal}
 .mm-hidden{display:none!important}
 .modal table.dt th,.modal table.dt td{padding:6px 9px}
 .modal tr.mm-sub td{background:#E6EEF5;color:var(--t2);font-weight:600}
-.modal tr.mm-total td{background:var(--blue-bg);color:var(--blue);font-weight:700;position:sticky;bottom:0;z-index:2;box-shadow:0 -1px 0 var(--line)}
+.modal tr.mm-total td{background:var(--blue-bg);color:var(--blue);font-weight:700}
 /* V1.4：趋势 品牌/品类 点击筛选弹窗 */
 #tfTriggers{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:min(56vw,620px);vertical-align:middle}
 .tf-lbl{display:inline-block;min-width:0;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
@@ -1557,7 +1560,8 @@ function renderMMBrandChips(){
 function mmCatTableHtml(rs,baseTotal,total){
   var cats=groupAmt(rs,mmCatLabel), h='';
   var shareLabel=monthModal.scopeType==='channel'?'占该渠道总额':'占当前月总额';
-  h+='<div class="mm-tbl-scroll"><table class="dt"><thead><tr><th>品类（一级 › 二级）</th><th>品牌</th><th class="r">结算金额</th><th class="r">'+shareLabel+'</th><th class="r">清单项</th></tr></thead><tbody>';
+  var COLS='<colgroup><col style="width:34%"><col style="width:20%"><col style="width:16%"><col style="width:18%"><col style="width:12%"></colgroup>';
+  h+='<div class="mm-tbl-scroll"><table class="dt mm-grid">'+COLS+'<thead><tr><th>品类（一级 › 二级）</th><th>品牌</th><th class="r">结算金额</th><th class="r">'+shareLabel+'</th><th class="r">清单项</th></tr></thead><tbody>';
   if(!cats.length)h+='<tr><td colspan="5" class="empty">当前筛选下无数据</td></tr>';
   cats.forEach(function(c){
     groupAmt(c.rows,brandOf).forEach(function(b){
@@ -1567,8 +1571,10 @@ function mmCatTableHtml(rs,baseTotal,total){
     h+='<tr class="mm-sub"><td>'+esc(c.k)+'</td><td>小计</td><td class="r">'+fm(c.amt)+'</td>'+
        '<td class="r">'+fp(baseTotal?c.amt/baseTotal:0)+'</td><td class="r">'+c.n+'</td></tr>';
   });
-  h+='</tbody><tfoot><tr class="mm-total"><td colspan="2">合计</td><td class="r">'+fm(total)+'</td>'+
-     '<td class="r">'+fp(baseTotal?total/baseTotal:0)+'</td><td class="r">'+rs.length+'</td></tr></tfoot></table></div>';
+  /* 合计独立成表并置于滚动区外：数据少时同样固定在弹窗底部，列宽与上方表格一致 */
+  h+='</tbody></table></div><div class="mm-tbl-foot"><table class="dt mm-grid">'+COLS+
+     '<tbody><tr class="mm-total"><td colspan="2">合计</td><td class="r">'+fm(total)+'</td>'+
+     '<td class="r">'+fp(baseTotal?total/baseTotal:0)+'</td><td class="r">'+rs.length+'</td></tr></tbody></table></div>';
   return h;
 }
 function renderMMTree(){
