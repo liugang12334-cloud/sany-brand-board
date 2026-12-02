@@ -175,7 +175,7 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 .cat-scroll{max-height:432px;overflow-y:auto;overflow-x:hidden;padding-right:4px}
 .cat-scroll::-webkit-scrollbar{width:8px}
 .cat-scroll::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:4px}
-.legend{display:flex;gap:12px;font-size:11px;color:var(--t2);flex-wrap:wrap;margin-top:4px}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--t2);flex-wrap:wrap;justify-content:center;margin-top:4px}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
 
 /* 表格 */
@@ -1018,7 +1018,7 @@ function chartTrend(rows,opts){
     var q=sum(mat,function(r){return r.qty}), a=sum(mat,amtOf);
     return {m:m, amt:sum(rs,amtOf), matAmt:a, price:q>0?a/q:null};
   });
-  var W=780,H=290,L=58,R=opts.price?58:20,T=18,B=42;
+  var W=780,H=340,L=58,R=opts.price?58:20,T=18,B=42;
   var iw=W-L-R, ih=H-T-B;
   var max=Math.max.apply(null,data.map(function(d){return d.amt}))*1.12||1;
   var bw=Math.min(34,iw/months.length*.56);
