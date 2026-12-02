@@ -295,6 +295,11 @@ svg text{font-family:inherit}
 .df-modal{height:560px}
 .df-tabs{flex-wrap:wrap;gap:3px 6px;row-gap:0}
 .df-tabs button{padding:6px 13px;font-size:11.5px}
+/* 指标明细：时间 + 各维度筛选 + 导出按钮同排 */
+.df-ph{flex-wrap:wrap;align-items:center;row-gap:7px}
+.df-ph #dfTimeSlot{position:relative;display:inline-flex;align-items:center}
+.df-ph .daterange{position:absolute;top:calc(100% + 7px);left:0;z-index:30;box-shadow:0 8px 24px rgba(14,78,140,.16);white-space:nowrap}
+.df-dim{height:26px;max-width:160px}
 @media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.row,.row3{grid-template-columns:1fr}.dgrid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -314,7 +319,7 @@ svg text{font-family:inherit}
 <div class="wrap">
 
   <div class="filters">
-    <div class="fgroup"><span class="fl">时间</span>
+    <div class="fgroup" id="timeFilterGroup"><span class="fl">时间</span>
       <div class="seg" id="segTime">
         <button data-v="12m" class="on">近12月</button><button data-v="6m">近6月</button><button data-v="3m">近3月</button><button data-v="ytd">本年</button><button data-v="custom">自定义</button>
       </div>
@@ -414,12 +419,13 @@ svg text{font-family:inherit}
       <div>
         <h2>指标明细</h2>
       </div>
-      <button class="btn" id="btnBackBoard" style="margin-left:auto">返回品牌看板</button>
     </div>
     <div class="panel">
-      <div class="ph"><h3>指标明细</h3><span class="ps" id="detailSub"></span>
+      <div class="ph df-ph"><h3>指标明细</h3>
+        <span id="dfTimeSlot"></span>
+        <span id="dfDims" style="display:inline-flex;gap:8px;flex-wrap:wrap;align-items:center"></span>
+        <span class="ps" id="detailSub"></span>
         <span class="pa"><button class="btn" id="btnCsv">导出当前明细 CSV</button></span></div>
-      <div class="df-bar" id="dfBar"></div>
       <div class="tbl-scroll"><table class="dt" id="tDetail"></table></div>
     </div>
   </div>
@@ -1992,15 +1998,23 @@ function dfFilteredRows(){
   return rows;
 }
 function renderDetailFilterBar(){
-  var el=document.getElementById('dfBar'); if(!el)return;
-  var parts=[];
-  DF_FIELDS.forEach(function(fd){
-    var sel=state.detailFilter[fd.key]||[];
-    if(sel.length)parts.push(fd.label+'：'+sel.map(function(v){return dfLabel(fd,v)}).join('、'));
-  });
-  var summary=esc(parts.join('　'));
-  el.innerHTML=(summary?'<span class="tf-summary" title="'+summary+'">'+summary+'</span>':'')+
-    '<button class="tf-trigger'+(parts.length?' on':'')+'" id="btnDfOpen" title="点击按品牌 / 品类 / 区域等筛选明细">筛选<span class="caret">▾</span></button>';
+  var el=document.getElementById('dfDims'); if(!el)return;
+  el.innerHTML=DF_FIELDS.map(function(fd){
+    var n=(state.detailFilter[fd.key]||[]).length;
+    return '<button class="tf-trigger df-dim'+(n?' on':'')+'" data-df-tab="'+fd.key+'" title="点击筛选'+fd.label+'">'+fd.label+(n?' · '+n:'')+'<span class="caret">▾</span></button>';
+  }).join('');
+}
+/* 时间筛选：看板页留在顶部；指标明细页移到筛选行第一位（同一个控件，状态共享） */
+function placeTimeFilter(){
+  var grp=document.getElementById('timeFilterGroup'), slot=document.getElementById('dfTimeSlot');
+  var filters=document.querySelector('.filters'); if(!grp||!slot||!filters)return;
+  if(state.page==='admin'){
+    if(grp.parentNode!==slot)slot.appendChild(grp);
+    filters.style.display='none';
+  }else{
+    if(grp.parentNode!==filters)filters.appendChild(grp);
+    filters.style.display='';
+  }
 }
 var dfDraft={tab:'brands',q:'',brands:[],cats:[],regions:[],projects:[],suppliers:[],channels:[],types:[]};
 function dfOpen(tab){
@@ -2108,7 +2122,7 @@ function showPage(p){
   Array.prototype.forEach.call(document.querySelectorAll('#nav button'),function(b){
     b.classList.toggle('on',b.getAttribute('data-page')===state.page);
   });
-  closeDrawer(); render(); window.scrollTo(0,0);
+  placeTimeFilter(); closeDrawer(); render(); window.scrollTo(0,0);
 }
 
 /* =====================================================================
@@ -2337,8 +2351,9 @@ document.getElementById('tfClear').addEventListener('click',function(){
 });
 
 /* ---------- 指标明细多维筛选弹窗事件 ---------- */
-document.getElementById('dfBar').addEventListener('click',function(e){
-  if(e.target.closest('#btnDfOpen'))dfOpen('brands');
+document.getElementById('dfDims').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-df-tab]'); if(!b)return;
+  dfOpen(b.getAttribute('data-df-tab'));
 });
 document.getElementById('dfTabs').addEventListener('click',function(e){
   var b=e.target.closest('button[data-tab]'); if(!b)return;
@@ -2515,7 +2530,6 @@ document.getElementById('nav').addEventListener('click',function(e){
   var b=e.target.closest('button'); if(!b)return;
   showPage(b.getAttribute('data-page'));
 });
-document.getElementById('btnBackBoard').addEventListener('click',function(){showPage('board')});
 /* 品类价格带：三级下拉；清单行点击进入下一层（品牌行进入品牌详情，范围限定为当前材料规格） */
 document.getElementById('bandC1').addEventListener('change',function(){state.band={c1:this.value,c2:'',spec:'',focus:''};renderBand()});
 document.getElementById('bandC2').addEventListener('change',function(){state.band.c2=this.value;state.band.spec='';state.band.focus='';renderBand()});
