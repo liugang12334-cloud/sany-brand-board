@@ -306,6 +306,17 @@ svg text{font-family:inherit}
 .df-q{position:absolute;right:3px;top:4px;width:18px;height:18px;border:0;border-radius:50%;background:#E8F2FC;color:var(--blue);cursor:pointer;font-family:inherit;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .df-q:hover{background:var(--blue);color:#fff}
 .df-sel{height:26px;max-width:132px;border:1px solid var(--line);border-radius:6px;padding:0 6px;font-family:inherit;font-size:11.5px;color:var(--t2);background:#fff;cursor:pointer}
+/* 通用翻页组件：每页条数 / 记录数 / 页码 / 跳页 */
+.pager{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 14px;border-top:1px solid var(--line);background:#fff;font-size:11.5px;color:var(--t2)}
+.pager select,.pager input[type=number]{font-family:inherit;font-size:11.5px;border:1px solid var(--line);border-radius:5px;padding:3px 6px;background:#fff;color:var(--txt)}
+.pager .pg-info{margin-right:auto}
+.pager .pg-nav{display:inline-flex;gap:3px;align-items:center}
+.pager .pg-nav button{min-width:26px;height:24px;border:1px solid var(--line);background:#fff;border-radius:5px;color:var(--t2);font-size:11.5px;cursor:pointer;font-family:inherit;padding:0 5px}
+.pager .pg-nav button:hover:not(.on):not(:disabled){border-color:#9CC6E8;color:var(--blue)}
+.pager .pg-nav button.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.pager .pg-nav button:disabled{opacity:.45;cursor:default}
+.pager .pg-ell{color:var(--t3);padding:0 2px}
+.pager .pg-jump input{width:52px;text-align:center}
 @media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.row,.row3{grid-template-columns:1fr}.dgrid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -433,6 +444,7 @@ svg text{font-family:inherit}
         <span class="ps" id="detailSub"></span>
         <span class="pa"><button class="btn" id="btnCsv">导出当前明细 CSV</button></span></div>
       <div class="tbl-scroll"><table class="dt" id="tDetail"></table></div>
+      <div class="pager" id="detailPager"></div>
     </div>
   </div>
 
@@ -893,7 +905,9 @@ var state={
   /* V1.2 品牌详情页里的价格带模块的三级选择（每次打开详情时重置为该品牌金额最大的材料规格） */
   dBand:{c1:'',c2:'',spec:''},
   /* V1.4 指标明细筛选：各维度多选（空数组 = 不限），只作用于明细表与 CSV 导出 */
-  detailFilter:{brands:[],cats:[],regions:[],projects:[],suppliers:[],channels:[],types:[]}
+  detailFilter:{brands:[],cats:[],regions:[],projects:[],suppliers:[],channels:[],types:[]},
+  /* V1.4 指标明细翻页：page 从 1 起，size 默认 20，只影响表格显示，不影响 CSV 导出 */
+  detailPage:1, detailPageSize:20
 };
 /* 趋势柱点击弹窗：只保存当月快照，不写入任何模块的下钻路径 */
 var monthModal={open:false,month:'',rows:[],brands:[],cat:''};
@@ -2102,13 +2116,42 @@ function renderDfOpts(){
 function dfApply(){
   var key=dfDraft.tab;
   state.detailFilter[key]=dfDraft[key].slice();
+  state.detailPage=1;
   renderDetailFilterBar();
   renderDetail(dfFilteredRows());
   dfClose();
 }
 
+/* 通用翻页组件：pagerHTML(total,page,size) 生成 HTML，容器上用事件委托处理 data-pg / data-pg-size / data-pg-jump */
+function pagerHTML(total,page,size){
+  var pages=Math.max(1,Math.ceil(total/size));
+  if(page>pages)page=pages; if(page<1)page=1;
+  var nums=[], i;
+  if(pages<=7){for(i=1;i<=pages;i++)nums.push(i)}
+  else{
+    var s=Math.max(1,page-3), e=Math.min(pages,page+3);
+    if(s<=1)e=7; if(e>=pages)s=pages-6;
+    for(i=s;i<=e;i++)nums.push(i);
+  }
+  var btn=function(p,label,cls,dis){return '<button data-pg="'+p+'"'+(cls?' class="'+cls+'"':'')+(dis?' disabled':'')+'>'+label+'</button>'};
+  var nav='<span class="pg-nav">'+
+    btn(1,'«','',page===1)+btn(page-1,'‹','',page===1);
+  if(nums[0]>1)nav+=btn(1,'1')+'<span class="pg-ell">…</span>';
+  nums.forEach(function(n){nav+=btn(n,String(n),n===page?'on':'')});
+  if(nums[nums.length-1]<pages)nav+='<span class="pg-ell">…</span>'+btn(pages,String(pages));
+  nav+=btn(page+1,'›','',page===pages)+btn(pages,'»','',page===pages)+'</span>';
+  var sizes=[20,50,100,200].map(function(n){return '<option value="'+n+'"'+(n===size?' selected':'')+'>'+n+'</option>'}).join('');
+  return '<span class="pg-sz">每页 <select data-pg-size>'+sizes+'</select> 条</span>'+
+    '<span class="pg-info">共 '+total.toLocaleString('zh-CN')+' 条，第 '+page+' / '+pages+' 页</span>'+
+    nav+'<span class="pg-jump">跳至 <input type="number" min="1" max="'+pages+'" value="'+page+'" data-pg-jump> 页</span>';
+}
 function renderDetail(rows){
-  var list=rows.slice().sort(function(a,b){return b.amount-a.amount}).slice(0,40);
+  var sorted=rows.slice().sort(function(a,b){return b.amount-a.amount});
+  var size=state.detailPageSize, total=sorted.length;
+  var pages=Math.max(1,Math.ceil(total/size));
+  if(state.detailPage>pages)state.detailPage=pages;
+  if(state.detailPage<1)state.detailPage=1;
+  var list=sorted.slice((state.detailPage-1)*size,state.detailPage*size);
   var h='<thead><tr><th>结算月份</th><th>区域</th><th>项目</th><th>品类大类</th><th>品类小类</th><th>物料 / 规格</th><th>品牌</th>'+
     '<th>供应商</th><th>渠道</th><th>类型</th><th class="r">数量</th><th class="c">单位</th><th class="r">不含税单价</th><th class="r">不含税金额</th></tr></thead><tbody>';
   list.forEach(function(r){
@@ -2123,12 +2166,13 @@ function renderDetail(rows){
   h+='</tbody>';
   document.getElementById('tDetail').innerHTML=h;
   document.getElementById('detailSub').textContent='';
+  document.getElementById('detailPager').innerHTML=pagerHTML(total,state.detailPage,size);
 }
 
 function render(){
   /* 全局筛选器变化时才整页重绘；每个模块读取自己的下钻路径，彼此互不影响 */
   var all=baseRows();
-  if(state.page!=='board'){renderDetail(dfFilteredRows());renderDetailFilterBar();return}   /* 管理后台页只有指标明细，不与看板模块同屏（评审意见14） */
+  if(state.page!=='board'){state.detailPage=1;renderDetail(dfFilteredRows());renderDetailFilterBar();return}   /* 管理后台页只有指标明细，不与看板模块同屏（评审意见14） */
   renderKpi(all);                 /* KPI 固定全局口径，不随任何模块下钻变化 */
   renderTrend(rowsFor('trend')); renderCat(rowsFor('cat'));
   renderHeat(rowsFor('region')); renderOrgHeat(rowsFor('org'));
@@ -2382,7 +2426,31 @@ document.getElementById('dfDims').addEventListener('click',function(e){
 document.getElementById('dfDims').addEventListener('change',function(e){
   var s=e.target.closest('select[data-df-sel]'); if(!s)return;
   state.detailFilter[s.getAttribute('data-df-sel')]=s.value?[s.value]:[];
-  renderDetail(dfFilteredRows());
+  state.detailPage=1; renderDetail(dfFilteredRows());
+});
+/* 通用翻页组件事件（指标明细）：页码 / 每页条数 / 跳页 */
+document.getElementById('detailPager').addEventListener('click',function(e){
+  var btn=e.target.closest('button[data-pg]'); if(!btn||btn.disabled)return;
+  var act=btn.getAttribute('data-pg');
+  var max=Math.max(1,Math.ceil(dfFilteredRows().length/state.detailPageSize));
+  var p=state.detailPage;
+  if(act==='first')p=1;
+  else if(act==='prev')p=Math.max(1,p-1);
+  else if(act==='next')p=Math.min(max,p+1);
+  else if(act==='last')p=max;
+  else p=parseInt(act,10)||1;
+  if(p===state.detailPage)return;
+  state.detailPage=p; renderDetail(dfFilteredRows());
+});
+document.getElementById('detailPager').addEventListener('change',function(e){
+  var s=e.target.closest('[data-pg-size]');
+  if(s){state.detailPageSize=+s.value||20; state.detailPage=1; renderDetail(dfFilteredRows()); return}
+  var j=e.target.closest('[data-pg-jump]');
+  if(j){
+    var max=Math.max(1,Math.ceil(dfFilteredRows().length/state.detailPageSize));
+    state.detailPage=Math.max(1,Math.min(max,parseInt(j.value,10)||1));
+    renderDetail(dfFilteredRows());
+  }
 });
 document.getElementById('dfQ').addEventListener('input',function(){dfDraft.q=this.value;renderDfOpts()});
 document.getElementById('dfOpts').addEventListener('click',function(e){
