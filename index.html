@@ -300,6 +300,13 @@ svg text{font-family:inherit}
 .df-ph #dfTimeSlot{position:relative;display:inline-flex;align-items:center}
 .df-ph .daterange{position:absolute;top:calc(100% + 7px);left:0;z-index:30;box-shadow:0 8px 24px rgba(14,78,140,.16);white-space:nowrap}
 .df-dim{height:26px;max-width:160px}
+/* 指标明细筛选项：文本框+问号（品牌/品类/项目/供应商）、普通下拉（区域/渠道/结算类型） */
+.df-field{display:inline-flex;align-items:center;position:relative}
+.df-txt{width:152px;height:26px;border:1px solid var(--line);border-radius:6px;padding:0 24px 0 9px;font-family:inherit;font-size:11.5px;color:var(--t2);background:#fff;cursor:default;text-overflow:ellipsis}
+.df-txt.on{color:var(--blue);border-color:#9CC6E8;background:var(--blue-bg);font-weight:600}
+.df-q{position:absolute;right:3px;top:4px;width:18px;height:18px;border:0;border-radius:50%;background:#E8F2FC;color:var(--blue);font-size:11px;line-height:18px;cursor:pointer;font-family:inherit;padding:0}
+.df-q:hover{background:var(--blue);color:#fff}
+.df-sel{height:26px;max-width:132px;border:1px solid var(--line);border-radius:6px;padding:0 6px;font-family:inherit;font-size:11.5px;color:var(--t2);background:#fff;cursor:pointer}
 @media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.row,.row3{grid-template-columns:1fr}.dgrid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -421,7 +428,7 @@ svg text{font-family:inherit}
       </div>
     </div>
     <div class="panel">
-      <div class="ph df-ph"><h3>指标明细</h3>
+      <div class="ph df-ph">
         <span id="dfTimeSlot"></span>
         <span id="dfDims" style="display:inline-flex;gap:8px;flex-wrap:wrap;align-items:center"></span>
         <span class="ps" id="detailSub"></span>
@@ -487,8 +494,7 @@ svg text{font-family:inherit}
 <!-- V1.4：指标明细 多维度筛选弹窗（品牌 / 品类 / 区域 / 项目 / 供应商 / 渠道 / 结算类型） -->
 <div class="tf-mask" id="dfMask"></div>
 <div class="tf-modal df-modal" id="dfModal" role="dialog" aria-modal="true">
-  <div class="tf-hd"><h2>指标明细筛选</h2><div class="close" id="dfClose">×</div></div>
-  <div class="tf-tabs df-tabs" id="dfTabs"></div>
+  <div class="tf-hd"><h2 id="dfTitle">指标明细筛选</h2><div class="close" id="dfClose">×</div></div>
   <div class="tf-sel" id="dfSel"></div>
   <div class="tf-bd">
     <div class="tf-pane on" id="dfPane">
@@ -1997,12 +2003,32 @@ function dfFilteredRows(){
   });
   return rows;
 }
+var DF_TEXT_KEYS=['brands','cats','projects','suppliers'];  /* 文本框 + 问号，各自独立弹窗 */
+var DF_SELECT_KEYS=['regions','channels','types'];          /* 普通下拉，单选 */
+function dfField(key){return DF_FIELDS.filter(function(x){return x.key===key})[0]}
+function dfSelectOptions(fd){
+  var seen={}, out=[];
+  baseRows().forEach(function(r){
+    var v=fd.get(r); if(v===undefined||v===null||v==='')return;
+    var k=String(v); if(seen[k])return; seen[k]=1; out.push({v:v,n:fd.name(v)});
+  });
+  return out;
+}
 function renderDetailFilterBar(){
   var el=document.getElementById('dfDims'); if(!el)return;
-  el.innerHTML=DF_FIELDS.map(function(fd){
-    var n=(state.detailFilter[fd.key]||[]).length;
-    return '<button class="tf-trigger df-dim'+(n?' on':'')+'" data-df-tab="'+fd.key+'" title="点击筛选'+fd.label+'">'+fd.label+(n?' · '+n:'')+'<span class="caret">▾</span></button>';
-  }).join('');
+  var h='';
+  DF_TEXT_KEYS.forEach(function(key){
+    var fd=dfField(key), sel=state.detailFilter[key]||[];
+    var txt=sel.length?sel.map(function(v){return dfLabel(fd,v)}).join('、'):'全部'+fd.label;
+    h+='<span class="df-field"><input type="text" class="df-txt'+(sel.length?' on':'')+'" readonly value="'+esc(txt)+'" title="'+esc(txt)+'">'+
+       '<button class="df-q" data-df-q="'+key+'" title="选择'+fd.label+'">?</button></span>';
+  });
+  DF_SELECT_KEYS.forEach(function(key){
+    var fd=dfField(key), sel=(state.detailFilter[key]||[])[0]||'';
+    h+='<select class="df-sel" data-df-sel="'+key+'" title="'+fd.label+'"><option value="">全部'+fd.label+'</option>'+
+       dfSelectOptions(fd).map(function(o){return '<option value="'+esc(o.v)+'"'+(String(o.v)===String(sel)?' selected':'')+'>'+esc(o.n)+'</option>'}).join('')+'</select>';
+  });
+  el.innerHTML=h;
 }
 /* 时间筛选：看板页留在顶部；指标明细页移到筛选行第一位（同一个控件，状态共享） */
 function placeTimeFilter(){
@@ -2017,15 +2043,14 @@ function placeTimeFilter(){
   }
 }
 var dfDraft={tab:'brands',q:'',brands:[],cats:[],regions:[],projects:[],suppliers:[],channels:[],types:[]};
-function dfOpen(tab){
-  dfDraft={tab:tab||'brands',q:''};
+function dfOpen(key){
+  key=DF_TEXT_KEYS.indexOf(key)>=0?key:'brands';
+  dfDraft={tab:key,q:''};
   DF_FIELDS.forEach(function(fd){dfDraft[fd.key]=(state.detailFilter[fd.key]||[]).slice()});
+  var fd=dfField(key);
+  document.getElementById('dfTitle').textContent='选择'+fd.label;
   document.getElementById('dfQ').value='';
-  document.getElementById('dfQ').placeholder='搜索'+(DF_FIELDS.filter(function(x){return x.key===dfDraft.tab})[0]||{}).label;
-  document.getElementById('dfTabs').innerHTML=DF_FIELDS.map(function(fd){
-    var n=(dfDraft[fd.key]||[]).length;
-    return '<button data-tab="'+fd.key+'"'+(fd.key===dfDraft.tab?' class="on"':'')+'>'+fd.label+(n?' · '+n:'')+'</button>';
-  }).join('');
+  document.getElementById('dfQ').placeholder='搜索'+fd.label;
   renderDfOpts();
   document.getElementById('dfMask').classList.add('on');
   document.getElementById('dfModal').classList.add('on');
@@ -2069,15 +2094,15 @@ function renderDfOpts(){
     });
   }
   document.getElementById('dfOpts').innerHTML=html||'<div class="tf-empty">无匹配项</div>';
-  var selRows=DF_FIELDS.filter(function(f){return (dfDraft[f.key]||[]).length}).map(function(f){
-    return '<div class="tf-sel-row"><span class="tf-sel-lab">'+f.label+'</span><span class="tf-sel-val">'+
-      esc((dfDraft[f.key]||[]).map(function(v){return dfLabel(f,v)}).join('、'))+'</span></div>';
-  });
-  document.getElementById('dfSel').innerHTML=selRows.length?selRows.join(''):
-    '<div class="tf-sel-row"><span class="tf-sel-val">未设置筛选条件（当前显示全部明细）</span></div>';
+  var sel=dfDraft[fd.tab]||[];
+  document.getElementById('dfSel').innerHTML=sel.length?
+    '<div class="tf-sel-row"><span class="tf-sel-lab">'+fd.label+'</span><span class="tf-sel-val">'+
+      esc(sel.map(function(v){return dfLabel(fd,v)}).join('、'))+'</span></div>':
+    '<div class="tf-sel-row"><span class="tf-sel-val">未选择'+fd.label+'（当前显示全部）</span></div>';
 }
 function dfApply(){
-  DF_FIELDS.forEach(function(fd){state.detailFilter[fd.key]=dfDraft[fd.key].slice()});
+  var key=dfDraft.tab;
+  state.detailFilter[key]=dfDraft[key].slice();
   renderDetailFilterBar();
   renderDetail(dfFilteredRows());
   dfClose();
@@ -2352,16 +2377,13 @@ document.getElementById('tfClear').addEventListener('click',function(){
 
 /* ---------- 指标明细多维筛选弹窗事件 ---------- */
 document.getElementById('dfDims').addEventListener('click',function(e){
-  var b=e.target.closest('button[data-df-tab]'); if(!b)return;
-  dfOpen(b.getAttribute('data-df-tab'));
+  var q=e.target.closest('[data-df-q]'); if(!q)return;
+  dfOpen(q.getAttribute('data-df-q'));
 });
-document.getElementById('dfTabs').addEventListener('click',function(e){
-  var b=e.target.closest('button[data-tab]'); if(!b)return;
-  dfDraft.tab=b.getAttribute('data-tab');
-  Array.prototype.forEach.call(this.querySelectorAll('button'),function(x){x.classList.toggle('on',x===b)});
-  document.getElementById('dfQ').value=''; dfDraft.q='';
-  document.getElementById('dfQ').placeholder='搜索'+(DF_FIELDS.filter(function(x){return x.key===dfDraft.tab})[0]||{}).label;
-  renderDfOpts();
+document.getElementById('dfDims').addEventListener('change',function(e){
+  var s=e.target.closest('select[data-df-sel]'); if(!s)return;
+  state.detailFilter[s.getAttribute('data-df-sel')]=s.value?[s.value]:[];
+  renderDetail(dfFilteredRows());
 });
 document.getElementById('dfQ').addEventListener('input',function(){dfDraft.q=this.value;renderDfOpts()});
 document.getElementById('dfOpts').addEventListener('click',function(e){
@@ -2375,7 +2397,7 @@ document.getElementById('dfCancel').addEventListener('click',dfClose);
 document.getElementById('dfClose').addEventListener('click',dfClose);
 document.getElementById('dfMask').addEventListener('click',dfClose);
 document.getElementById('dfClear').addEventListener('click',function(){
-  DF_FIELDS.forEach(function(fd){dfDraft[fd.key]=[]}); renderDfOpts();
+  dfDraft[dfDraft.tab]=[]; renderDfOpts();
 });
 /* 模块内局部路径：点某级回到该级，点 × 返回上一级；只影响该模块 */
 document.addEventListener('click',function(e){
