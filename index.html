@@ -242,11 +242,12 @@ svg text{font-family:inherit}
 .mm-tree-item .amt{margin-left:auto;color:var(--t3);font-size:10.5px;font-variant-numeric:tabular-nums}
 .mm-tree-item.on .amt{color:#6E9BC4}
 .mm-tree-sep{font-size:10px;color:var(--t3);padding:7px 8px 3px;border-top:1px solid var(--line2);margin-top:6px}
-.mm-data{overflow-y:auto;padding:14px 18px 20px;min-width:0}
+.mm-data{display:flex;flex-direction:column;overflow:hidden;padding:14px 18px 20px;min-width:0}
+.mm-tbl-scroll{flex:1;min-height:0;overflow:auto}
 .mm-hidden{display:none!important}
 .modal table.dt th,.modal table.dt td{padding:6px 9px}
-.modal tr.mm-sub td{background:#F5F8FB;color:var(--t2);font-weight:600}
-.modal tr.mm-total td{background:var(--blue-bg);color:var(--blue);font-weight:700}
+.modal tr.mm-sub td{background:#E6EEF5;color:var(--t2);font-weight:600}
+.modal tr.mm-total td{background:var(--blue-bg);color:var(--blue);font-weight:700;position:sticky;bottom:0;z-index:2;box-shadow:0 -1px 0 var(--line)}
 /* V1.4：趋势 品牌/品类 点击筛选弹窗 */
 #tfTriggers{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:min(56vw,620px);vertical-align:middle}
 .tf-lbl{display:inline-block;min-width:0;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
@@ -1556,7 +1557,7 @@ function renderMMBrandChips(){
 function mmCatTableHtml(rs,baseTotal,total){
   var cats=groupAmt(rs,mmCatLabel), h='';
   var shareLabel=monthModal.scopeType==='channel'?'占该渠道总额':'占当前月总额';
-  h+='<div class="tbl-scroll"><table class="dt"><thead><tr><th>品类（一级 › 二级）</th><th>品牌</th><th class="r">结算金额</th><th class="r">'+shareLabel+'</th><th class="r">清单项</th></tr></thead><tbody>';
+  h+='<div class="mm-tbl-scroll"><table class="dt"><thead><tr><th>品类（一级 › 二级）</th><th>品牌</th><th class="r">结算金额</th><th class="r">'+shareLabel+'</th><th class="r">清单项</th></tr></thead><tbody>';
   if(!cats.length)h+='<tr><td colspan="5" class="empty">当前筛选下无数据</td></tr>';
   cats.forEach(function(c){
     groupAmt(c.rows,brandOf).forEach(function(b){
