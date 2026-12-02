@@ -289,6 +289,12 @@ svg text{font-family:inherit}
 .tf-opt .grp{font-size:10px;color:var(--t3);border:1px solid var(--line2);border-radius:4px;padding:1px 5px}
 .tf-empty{padding:24px;text-align:center;color:var(--t3);font-size:12px}
 .tf-ft{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line);background:#fff;border-radius:0 0 12px 12px}
+/* 指标明细筛选条 + 多维弹窗 */
+.df-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#FBFCFE}
+.df-bar .tf-summary{margin-right:2px;max-width:min(60vw,720px)}
+.df-modal{height:560px}
+.df-tabs{flex-wrap:wrap;gap:3px 6px;row-gap:0}
+.df-tabs button{padding:6px 13px;font-size:11.5px}
 @media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.row,.row3{grid-template-columns:1fr}.dgrid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -413,6 +419,7 @@ svg text{font-family:inherit}
     <div class="panel">
       <div class="ph"><h3>指标明细</h3><span class="ps" id="detailSub"></span>
         <span class="pa"><button class="btn" id="btnCsv">导出当前明细 CSV</button></span></div>
+      <div class="df-bar" id="dfBar"></div>
       <div class="tbl-scroll"><table class="dt" id="tDetail"></table></div>
     </div>
   </div>
@@ -468,6 +475,25 @@ svg text{font-family:inherit}
     <button class="btn" id="tfClear">清除</button>
     <button class="btn" id="tfCancel">取消</button>
     <button class="btn pri" id="tfOk">确定</button>
+  </div>
+</div>
+
+<!-- V1.4：指标明细 多维度筛选弹窗（品牌 / 品类 / 区域 / 项目 / 供应商 / 渠道 / 结算类型） -->
+<div class="tf-mask" id="dfMask"></div>
+<div class="tf-modal df-modal" id="dfModal" role="dialog" aria-modal="true">
+  <div class="tf-hd"><h2>指标明细筛选</h2><div class="close" id="dfClose">×</div></div>
+  <div class="tf-tabs df-tabs" id="dfTabs"></div>
+  <div class="tf-sel" id="dfSel"></div>
+  <div class="tf-bd">
+    <div class="tf-pane on" id="dfPane">
+      <div class="tf-q"><input type="text" id="dfQ" placeholder="搜索"></div>
+      <div class="tf-opts" id="dfOpts"></div>
+    </div>
+  </div>
+  <div class="tf-ft">
+    <button class="btn" id="dfClear">清除全部</button>
+    <button class="btn" id="dfCancel">取消</button>
+    <button class="btn pri" id="dfOk">确定</button>
   </div>
 </div>
 
@@ -854,7 +880,9 @@ var state={
      focus = 从品牌详情跳转过来时要高亮的品牌 */
   band:{c1:'',c2:'',spec:'',focus:''},
   /* V1.2 品牌详情页里的价格带模块的三级选择（每次打开详情时重置为该品牌金额最大的材料规格） */
-  dBand:{c1:'',c2:'',spec:''}
+  dBand:{c1:'',c2:'',spec:''},
+  /* V1.4 指标明细筛选：各维度多选（空数组 = 不限），只作用于明细表与 CSV 导出 */
+  detailFilter:{brands:[],cats:[],regions:[],projects:[],suppliers:[],channels:[],types:[]}
 };
 /* 趋势柱点击弹窗：只保存当月快照，不写入任何模块的下钻路径 */
 var monthModal={open:false,month:'',rows:[],brands:[],cat:''};
@@ -1938,6 +1966,109 @@ function catCsv(r){
   var s=stdOf(r);
   return s?[s.l1name,s.name]:['非物资类',r.c3];
 }
+
+/* =====================================================================
+   V1.4 指标明细多维度筛选
+   维度选项来自 baseRows()（全局口径，不受看板模块下钻影响）；
+   筛选结果同时作用于明细表与 CSV 导出。
+   ===================================================================== */
+var DF_FIELDS=[
+  {key:'brands',  label:'品牌',     get:function(r){return brandOf(r)}, name:function(x){return x}},
+  {key:'cats',    label:'品类',     get:null,                            name:catSelName},
+  {key:'regions', label:'区域',     get:function(r){return regionOf(r)}, name:function(x){return x}},
+  {key:'projects',label:'项目',     get:function(r){return r.proj},      name:function(x){return x}},
+  {key:'suppliers',label:'供应商',  get:function(r){return r.supplier},  name:function(x){return x}},
+  {key:'channels',label:'渠道',     get:function(r){return r.channel},   name:function(x){return x}},
+  {key:'types',   label:'结算类型', get:function(r){return String(r.stype)}, name:function(x){return STYPE_NAME[+x]||x}}
+];
+function dfLabel(fd,v){return fd.name(v)}
+function dfFilteredRows(){
+  var rows=baseRows(), f=state.detailFilter;
+  DF_FIELDS.forEach(function(fd){
+    var sel=f[fd.key]||[]; if(!sel.length)return;
+    if(fd.key==='cats')rows=rows.filter(function(r){return sel.some(function(c){return mmCatMatch(r,c)})});
+    else rows=rows.filter(function(r){return sel.indexOf(fd.get(r))>=0});
+  });
+  return rows;
+}
+function renderDetailFilterBar(){
+  var el=document.getElementById('dfBar'); if(!el)return;
+  var parts=[];
+  DF_FIELDS.forEach(function(fd){
+    var sel=state.detailFilter[fd.key]||[];
+    if(sel.length)parts.push(fd.label+'：'+sel.map(function(v){return dfLabel(fd,v)}).join('、'));
+  });
+  var summary=esc(parts.join('　'));
+  el.innerHTML=(summary?'<span class="tf-summary" title="'+summary+'">'+summary+'</span>':'')+
+    '<button class="tf-trigger'+(parts.length?' on':'')+'" id="btnDfOpen" title="点击按品牌 / 品类 / 区域等筛选明细">筛选<span class="caret">▾</span></button>';
+}
+var dfDraft={tab:'brands',q:'',brands:[],cats:[],regions:[],projects:[],suppliers:[],channels:[],types:[]};
+function dfOpen(tab){
+  dfDraft={tab:tab||'brands',q:''};
+  DF_FIELDS.forEach(function(fd){dfDraft[fd.key]=(state.detailFilter[fd.key]||[]).slice()});
+  document.getElementById('dfQ').value='';
+  document.getElementById('dfQ').placeholder='搜索'+(DF_FIELDS.filter(function(x){return x.key===dfDraft.tab})[0]||{}).label;
+  document.getElementById('dfTabs').innerHTML=DF_FIELDS.map(function(fd){
+    var n=(dfDraft[fd.key]||[]).length;
+    return '<button data-tab="'+fd.key+'"'+(fd.key===dfDraft.tab?' class="on"':'')+'>'+fd.label+(n?' · '+n:'')+'</button>';
+  }).join('');
+  renderDfOpts();
+  document.getElementById('dfMask').classList.add('on');
+  document.getElementById('dfModal').classList.add('on');
+}
+function dfClose(){
+  document.getElementById('dfMask').classList.remove('on');
+  document.getElementById('dfModal').classList.remove('on');
+}
+function dfToggle(arr,v){var i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else arr.push(v)}
+function renderDfOpts(){
+  var scope=baseRows(), q=dfDraft.q.trim().toLowerCase();
+  var fd=DF_FIELDS.filter(function(x){return x.key===dfDraft.tab})[0], sel=dfDraft[fd.key], html='';
+  html+='<div class="tf-opt'+(!sel.length?' on':'')+'" data-v="">'+
+    '<span class="rk"></span><span class="nm">全部'+fd.label+'</span><span class="amt">'+fm(sum(scope,amtOf))+'</span></div>';
+  if(fd.key==='cats'){
+    var has={}; scope.forEach(function(r){if(isMat(r)&&stdOf(r))has[r.std]=1});
+    catOptionsAll(scope).forEach(function(g){
+      var l2s=g.l2.filter(function(c){return has[c[0]]});
+      var gHit=!q||g.name.toLowerCase().indexOf(q)>=0;
+      var cHits=q?l2s.filter(function(c){return c[1].toLowerCase().indexOf(q)>=0}):l2s;
+      if(q&&!gHit&&!cHits.length)return;
+      var gAmt=sum(scope.filter(function(r){return stdOf(r)&&stdOf(r).l1===g.code}),amtOf);
+      html+='<div class="tf-opt'+(sel.indexOf(g.code)>=0?' on':'')+'" data-v="'+esc(g.code)+'">'+
+        '<span class="rk"></span><span class="nm">'+esc(g.name)+'</span><span class="amt">'+fm(gAmt)+'</span></div>';
+      (gHit?l2s:cHits).forEach(function(c){
+        var cAmt=sum(scope.filter(function(r){return r.std===c[0]}),amtOf);
+        html+='<div class="tf-opt l2'+(sel.indexOf(c[0])>=0?' on':'')+'" data-v="'+esc(c[0])+'">'+
+          '<span class="rk"></span><span class="nm">'+esc(c[1])+'</span><span class="amt">'+fm(cAmt)+'</span></div>';
+      });
+    });
+  }else{
+    var items=groupAmt(scope,fd.get).map(function(x){
+      var nm=fd.name(x.k), alias='';
+      if(fd.key==='brands'){var bm=brandMeta(x.k);alias=bm&&bm.alias?String(bm.alias):''}
+      return {k:x.k,name:nm,amt:x.amt,alias:alias};
+    });
+    if(q)items=items.filter(function(x){return x.name.toLowerCase().indexOf(q)>=0||x.alias.toLowerCase().indexOf(q)>=0});
+    items.forEach(function(x){
+      html+='<div class="tf-opt'+(sel.indexOf(x.k)>=0?' on':'')+'" data-v="'+esc(x.k)+'">'+
+        '<span class="rk"></span><span class="nm">'+esc(x.name)+'</span><span class="amt">'+fm(x.amt)+'</span></div>';
+    });
+  }
+  document.getElementById('dfOpts').innerHTML=html||'<div class="tf-empty">无匹配项</div>';
+  var selRows=DF_FIELDS.filter(function(f){return (dfDraft[f.key]||[]).length}).map(function(f){
+    return '<div class="tf-sel-row"><span class="tf-sel-lab">'+f.label+'</span><span class="tf-sel-val">'+
+      esc((dfDraft[f.key]||[]).map(function(v){return dfLabel(f,v)}).join('、'))+'</span></div>';
+  });
+  document.getElementById('dfSel').innerHTML=selRows.length?selRows.join(''):
+    '<div class="tf-sel-row"><span class="tf-sel-val">未设置筛选条件（当前显示全部明细）</span></div>';
+}
+function dfApply(){
+  DF_FIELDS.forEach(function(fd){state.detailFilter[fd.key]=dfDraft[fd.key].slice()});
+  renderDetailFilterBar();
+  renderDetail(dfFilteredRows());
+  dfClose();
+}
+
 function renderDetail(rows){
   var list=rows.slice().sort(function(a,b){return b.amount-a.amount}).slice(0,40);
   var h='<thead><tr><th>结算月份</th><th>区域</th><th>项目</th><th>品类大类</th><th>品类小类</th><th>物料 / 规格</th><th>品牌</th>'+
@@ -1959,7 +2090,7 @@ function renderDetail(rows){
 function render(){
   /* 全局筛选器变化时才整页重绘；每个模块读取自己的下钻路径，彼此互不影响 */
   var all=baseRows();
-  if(state.page!=='board'){renderDetail(all);return}   /* 管理后台页只有指标明细，不与看板模块同屏（评审意见14） */
+  if(state.page!=='board'){renderDetail(dfFilteredRows());renderDetailFilterBar();return}   /* 管理后台页只有指标明细，不与看板模块同屏（评审意见14） */
   renderKpi(all);                 /* KPI 固定全局口径，不随任何模块下钻变化 */
   renderTrend(rowsFor('trend')); renderCat(rowsFor('cat'));
   renderHeat(rowsFor('region')); renderOrgHeat(rowsFor('org'));
@@ -2204,6 +2335,33 @@ document.getElementById('tfMask').addEventListener('click',tfClose);
 document.getElementById('tfClear').addEventListener('click',function(){
   tfDraft.brands=[]; tfDraft.cats=[]; renderTfOpts();
 });
+
+/* ---------- 指标明细多维筛选弹窗事件 ---------- */
+document.getElementById('dfBar').addEventListener('click',function(e){
+  if(e.target.closest('#btnDfOpen'))dfOpen('brands');
+});
+document.getElementById('dfTabs').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-tab]'); if(!b)return;
+  dfDraft.tab=b.getAttribute('data-tab');
+  Array.prototype.forEach.call(this.querySelectorAll('button'),function(x){x.classList.toggle('on',x===b)});
+  document.getElementById('dfQ').value=''; dfDraft.q='';
+  document.getElementById('dfQ').placeholder='搜索'+(DF_FIELDS.filter(function(x){return x.key===dfDraft.tab})[0]||{}).label;
+  renderDfOpts();
+});
+document.getElementById('dfQ').addEventListener('input',function(){dfDraft.q=this.value;renderDfOpts()});
+document.getElementById('dfOpts').addEventListener('click',function(e){
+  var o=e.target.closest('[data-v]'); if(!o)return;
+  var v=o.getAttribute('data-v'), arr=dfDraft[dfDraft.tab];
+  if(!v)dfDraft[dfDraft.tab]=[]; else dfToggle(arr,v);
+  renderDfOpts();
+});
+document.getElementById('dfOk').addEventListener('click',dfApply);
+document.getElementById('dfCancel').addEventListener('click',dfClose);
+document.getElementById('dfClose').addEventListener('click',dfClose);
+document.getElementById('dfMask').addEventListener('click',dfClose);
+document.getElementById('dfClear').addEventListener('click',function(){
+  DF_FIELDS.forEach(function(fd){dfDraft[fd.key]=[]}); renderDfOpts();
+});
 /* 模块内局部路径：点某级回到该级，点 × 返回上一级；只影响该模块 */
 document.addEventListener('click',function(e){
   var x=e.target.closest('.lx');
@@ -2433,12 +2591,13 @@ document.getElementById('mmBody').addEventListener('click',function(e){
 });
 document.addEventListener('keydown',function(e){
   if(e.key!=='Escape')return;
-  if(document.getElementById('tfModal').classList.contains('on'))tfClose();
+  if(document.getElementById('dfModal').classList.contains('on'))dfClose();
+  else if(document.getElementById('tfModal').classList.contains('on'))tfClose();
   else if(monthModal.open)closeMonthModal(); else closeDrawer();
 });
 
 document.getElementById('btnCsv').addEventListener('click',function(){
-  var rows=baseRows();   /* 与指标明细表一致：全局口径，不受模块下钻影响 */
+  var rows=dfFilteredRows();   /* 与指标明细表一致：全局口径 + 明细页筛选，不受看板模块下钻影响 */
   var head=['结算月份','区域','分公司','项目','品类大类','品类小类','物料','规格型号','品牌','供应商','渠道','结算类型','数量','单位','不含税单价','不含税金额'];
   var lines=[head.join(',')];
   rows.forEach(function(r){
