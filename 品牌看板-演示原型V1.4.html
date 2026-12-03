@@ -215,10 +215,9 @@ table.dt .c{text-align:center}
 .rank-share{display:block;text-align:right}
 .rank-share .track{display:block;height:3px;border-radius:2px;background:#E9EFF5;margin-top:2px;overflow:hidden}
 .rank-share .track i{display:block;height:100%;background:linear-gradient(90deg,#5B9BD5,#1668B8);border-radius:2px}
-.rank-more{display:flex;justify-content:center;padding-top:9px}
-.rank-more .btn{padding:4px 16px}
-.rank-more .caret{display:inline-block;margin-left:6px;font-size:9px;color:var(--t3);transition:transform .15s}
-.rank-more.on .caret{transform:rotate(180deg)}
+.rank-more-btn{padding:2px 9px;font-size:11px;color:var(--blue);border-color:#C6DDF0;background:#F4F9FD;flex:none}
+.rank-more-btn:hover{background:var(--blue-bg)}
+.rank-modal .rank-modal-dt th,.rank-modal .rank-modal-dt td{padding:6px 5px}
 .tbl-scroll{overflow-x:auto}
 
 /* 抽屉 */
@@ -391,10 +390,9 @@ svg text{font-family:inherit}
 
   <div class="rank-row">
     <div class="panel rank-panel">
-      <div class="ph"><h3>品牌排行榜</h3><span class="ps"></span>
+      <div class="ph"><h3>品牌排行榜</h3><button class="btn rank-more-btn" id="rankMoreBtn" type="button" style="display:none">查看更多</button><span class="ps"></span>
         <span class="pa"><span class="rcat"><span class="df-field"><input type="text" class="df-txt" id="rankCatTxt" readonly value="全部品类" title="全部品类"><button class="df-q" data-cat-ctrl="rank" title="选择品类"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14 14"/></svg></button></span></span><span id="rankTotal"></span></span></div>
       <div class="tbl-scroll"><table class="dt rank-dt" id="tRank"></table></div>
-      <div class="rank-more" id="rankMore"></div>
     </div>
     <div class="panel supp-panel" id="suppPanel">
       <div class="ph"><h3>供应商 TOP 10</h3><span class="ps" id="suppSub"></span><span class="pa" id="suppPath"></span></div>
@@ -512,6 +510,18 @@ svg text{font-family:inherit}
     </div>
   </div>
   <div class="modal-bd" id="mmBody"></div>
+</div>
+
+<!-- 品牌排行榜：标题「查看更多」弹窗，展示完整榜单 -->
+<div class="mm-mask" id="rankMask"></div>
+<div class="modal rank-modal" id="rankModal" role="dialog" aria-modal="true">
+  <div class="modal-hd">
+    <div><h2>品牌排行榜</h2><div class="alias" id="rankModalSub"></div></div>
+    <div class="close" id="rankModalClose">×</div>
+  </div>
+  <div class="modal-bd">
+    <div class="mm-scroll"><div class="tbl-scroll"><table class="dt rank-dt rank-modal-dt" id="tRankFull"></table></div></div>
+  </div>
 </div>
 
 <!-- V1.4：趋势 品牌 / 品类 点击筛选弹窗 -->
@@ -936,8 +946,7 @@ var state={
   page:'board',
   /* V1.4 品类筛选：rankCats = 排行榜选中的品类编码数组（一级或二级，空数组 = 全品类），与指标明细【全部品类】共用弹窗 */
   rankCats:[],
-  /* 品牌排行榜：默认前 10 名，超过 10 条时「查看更多」展开完整榜单；筛选口径变化时自动收起 */
-  rankExpanded:false, rankMoreSig:'',
+  /* 品牌排行榜：默认前 10 名，超过 10 条时标题栏「查看更多」弹窗展示完整榜单 */
   /* V1.4 品类价格带：cats = 选中的品类编码数组（一级或二级，空数组 = 全品类），spec = 材料规格（物料|规格型号）；
      focus = 从品牌详情跳转过来时要高亮的品牌。品类弹窗与指标明细【全部品类】一致 */
   band:{cats:[],spec:'',focus:''},
@@ -2036,12 +2045,16 @@ function renderRank(){
   var prevHasData=prevAll.length>0;
   var prevG=group(prevAll,brandOf);
   renderRankCat();
-  /* 榜单展示：默认前 10 名；超过 10 条时可「查看更多」展开全量（排序、字段、行样式不变）。
-     筛选口径（时间 / 排行榜品类）变化后自动收起，避免沿用上一次的展开状态 */
+  /* 榜单默认前 10；超过 10 条时标题栏显示「查看更多」，点击弹窗展示完整榜单。
+     排序、12 列字段与行样式与主表格完全一致（共用 rankTableHtml） */
   var full=known.concat(miss);
-  var sig=[state.time,state.dateFrom,state.dateTo,state.rankCats.join(',')].join('|');
-  if(state.rankMoreSig!==sig){state.rankMoreSig=sig;state.rankExpanded=false;}
-  var list=state.rankExpanded?full:full.slice(0,10);
+  document.getElementById('tRank').innerHTML=rankTableHtml(full.slice(0,10),tot,w,prevHasData,prevG);
+  document.getElementById('rankTotal').textContent='共 '+known.length+' 个品牌';
+  document.getElementById('rankMoreBtn').style.display=full.length>10?'':'none';
+  rankFullCtx={rows:full,tot:tot,w:w,prevHasData:prevHasData,prevG:prevG};
+}
+/* 排行榜表格 HTML：主表格（前 10）与「查看更多」弹窗（全量）共用，确保字段/格式/样式一致 */
+function rankTableHtml(list,tot,w,prevHasData,prevG){
   var maxAmt=list.length?list[0].amt:0;
   var h='<thead><tr><th class="c" style="width:44px">排名</th><th style="width:52px">品牌</th><th class="r" style="width:100px">当期结算金额</th><th class="r" style="width:90px">金额占比</th>'+
     '<th class="r" style="width:90px">加权均价</th><th class="c" style="width:64px">单位</th><th class="r" style="width:90px">覆盖项目</th><th class="r" style="width:90px">供应商数</th>'+
@@ -2072,15 +2085,20 @@ function renderRank(){
       '<td class="r">'+((curQ===null||prevQ===null||!prevQ)?'—':'<span class="'+(curQ>=prevQ?'up':'down')+'">'+(curQ>=prevQ?'+':'−')+fp(Math.abs(curQ/prevQ-1))+'</span>')+'</td>'+
       '<td class="c"><span class="link" data-brand="'+esc(x.k)+'">详情</span></td></tr>';
   });
-  h+='</tbody>';
-  document.getElementById('tRank').innerHTML=h;
-  document.getElementById('rankTotal').textContent='共 '+known.length+' 个品牌';
-  var more=document.getElementById('rankMore');
-  if(full.length>10){
-    more.innerHTML='<button class="btn" id="rankMoreBtn" type="button">'+(state.rankExpanded?'收起':'查看更多')+
-      '<span class="caret">'+(state.rankExpanded?'▴':'▾')+'</span></button>';
-  } else more.innerHTML='';
-  more.classList.toggle('on',full.length>10&&state.rankExpanded);
+  return h+'</tbody>';
+}
+/* 查看更多弹窗：展示完整榜单（全量排序与格式），与主表格共用渲染函数 */
+var rankFullCtx=null;
+function openRankMore(){
+  if(!rankFullCtx)return;
+  document.getElementById('rankModalSub').textContent='共 '+rankFullCtx.rows.length+' 个品牌（按当期结算金额降序）';
+  document.getElementById('tRankFull').innerHTML=rankTableHtml(rankFullCtx.rows,rankFullCtx.tot,rankFullCtx.w,rankFullCtx.prevHasData,rankFullCtx.prevG);
+  document.getElementById('rankMask').classList.add('on');
+  document.getElementById('rankModal').classList.add('on');
+}
+function closeRankMore(){
+  document.getElementById('rankMask').classList.remove('on');
+  document.getElementById('rankModal').classList.remove('on');
 }
 
 /* 明细行的品类两列：取清单中心标准分类（一级 = 品类大类，二级 = 品类小类）；非物资类不在物料字典内 */
@@ -2719,18 +2737,22 @@ document.getElementById('tRank').addEventListener('click',function(e){
   var g=e.target.closest('[data-brand]'); if(!g)return;
   openBrand(g.getAttribute('data-brand'),rankRows());
 });
-/* 排行榜「查看更多 / 收起」：只切换本模块的展示条数，不重排、不改其他模块 */
-document.getElementById('rankMore').addEventListener('click',function(e){
-  if(!e.target.closest('#rankMoreBtn'))return;
-  state.rankExpanded=!state.rankExpanded;
-  renderRank();
+/* 排行榜「查看更多」：标题栏按钮打开弹窗展示完整榜单，不改主表格条数与其他模块 */
+document.getElementById('rankMoreBtn').addEventListener('click',openRankMore);
+document.getElementById('rankModalClose').addEventListener('click',closeRankMore);
+document.getElementById('rankMask').addEventListener('click',closeRankMore);
+/* 弹窗内品牌详情：与排行榜一致，基于当前品类范围数据打开抽屉 */
+document.getElementById('tRankFull').addEventListener('click',function(e){
+  var g=e.target.closest('[data-brand]'); if(!g)return;
+  closeRankMore();
+  openBrand(g.getAttribute('data-brand'),rankRows());
 });
 /* 排行榜 / 品类价格带的品类控件：复用指标明细【全部品类】弹窗，但只作用于当前模块 */
 document.addEventListener('click',function(e){
   var q=e.target.closest('[data-cat-ctrl]'); if(!q)return;
   if(q.getAttribute('data-cat-ctrl')==='rank'){
     dfOpen('cats',{get:function(){return state.rankCats},scope:function(){return baseRows()},apply:function(arr){
-      state.rankCats=arr; state.rankExpanded=false; renderRank();
+      state.rankCats=arr; renderRank();
     }});
   }else{
     dfOpen('cats',{get:function(){return state.band.cats},scope:function(){return bandRows()},apply:function(arr){
@@ -2819,6 +2841,7 @@ document.addEventListener('keydown',function(e){
   if(e.key!=='Escape')return;
   if(document.getElementById('dfModal').classList.contains('on'))dfClose();
   else if(document.getElementById('tfModal').classList.contains('on'))tfClose();
+  else if(document.getElementById('rankModal').classList.contains('on'))closeRankMore();
   else if(monthModal.open)closeMonthModal(); else closeDrawer();
 });
 
