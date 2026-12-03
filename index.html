@@ -1103,13 +1103,14 @@ function chartTrend(rows,opts){
 function chartBars(data,opts){
   opts=opts||{};
   if(!data.length)return '<div class="empty">当前筛选下无数据</div>';
-  var rowH=opts.rowH||30, T=6, L=opts.labelW||104, R=92;
+  var rowH=opts.rowH||30, T=6, L=opts.labelW||104, R=opts.rightW||92;
   var H=T+data.length*rowH+6;
   var max=Math.max.apply(null,data.map(function(d){return d.value}))||1;
   /* width：按指定宽度绘制、不再拉伸（用于独占整行的图，避免宽屏下文字与条形被等比放大）；
-     不传则保持 470 宽并随容器拉伸（原行为，看板页各面板不变） */
+     不传则保持 470 宽并随容器拉伸（原行为，看板页各面板不变）。
+     fluid：viewBox 宽度 = 容器实际宽度，SVG 1:1 渲染，字号恒定不被缩小（窄容器下的供应商图） */
   var W=opts.width||470, iw=W-L-R-8;
-  var fit=opts.width?'width:100%;max-width:'+W+'px;height:'+H+'px':'height:auto';
+  var fit=opts.fluid?'width:100%;height:auto':(opts.width?'width:100%;max-width:'+W+'px;height:'+H+'px':'height:auto');
   var s='';
   data.forEach(function(d,i){
     var y=T+i*rowH, w=Math.max(iw*d.value/max,2);
@@ -1944,13 +1945,36 @@ function renderChannel(rows){
   var data=groupAmt(rows,function(r){return r.channel}).map(function(x){return {label:x.k,value:x.amt}});
   document.getElementById('cChannel').innerHTML=chartDonut(data);
 }
+var _suppRows=null,_suppW=0,_suppT=0;
 function renderSupp(rows){
-  var data=groupAmt(rows,function(r){return r.supplier}).slice(0,10).map(function(x){
+  _suppRows=rows||[];
+  /* 按容器实际宽度绘制：viewBox 宽度 = 容器宽度，字号恒定 11px，不再随窄面板等比缩小。
+     同时收窄标签/金额预留，保证条形区仍有足够长度；行高略增填满面板、减少下方空白。 */
+  var el=document.getElementById('cSupp');
+  var avail=el.clientWidth||el.parentElement.clientWidth-30||470;
+  var W=Math.max(300,Math.min(avail,520));
+  var narrow=W<380, mid=W<440;
+  var labelW=narrow?100:(mid?112:118), rightW=narrow?64:(mid?80:92);
+  var maxName=narrow?7:(mid?9:10);
+  var rowH=(window.innerWidth>1360)?40:34;
+  var data=groupAmt(_suppRows,function(r){return r.supplier}).slice(0,10).map(function(x){
     /* 供应商 TOP 10 仅展示，不下钻：不设置 key，文字为普通深灰且不可点击 */
-    return {label:x.k,short:x.k.length>10?x.k.slice(0,10)+'…':x.k,value:x.amt,color:'#1668B8'};
+    return {label:x.k,short:x.k.length>maxName?x.k.slice(0,maxName)+'…':x.k,value:x.amt,color:'#1668B8'};
   });
-  document.getElementById('cSupp').innerHTML=chartBars(data,{labelW:118});
+  el.innerHTML=chartBars(data,{labelW:labelW,rightW:rightW,width:W,rowH:rowH,fluid:true});
+  _suppW=W;
 }
+/* 窗口宽度变化会改变同排/堆叠布局，防抖重绘供应商图，避免 viewBox 与容器宽度脱节 */
+window.addEventListener('resize',function(){
+  if(state.page!=='board'||!_suppRows)return;
+  clearTimeout(_suppT);
+  _suppT=setTimeout(function(){
+    var el=document.getElementById('cSupp'); if(!el)return;
+    var w=Math.max(300,Math.min(el.clientWidth||470,520));
+    if(Math.abs(w-_suppW)<6)return;
+    renderSupp(_suppRows);
+  },120);
+});
 
 /* 品牌排行榜：品类筛选与指标明细【全部品类】共用同一个多选弹窗；空数组 = 全品类；
    始终按结算金额降序，占比的分母 = 所选品类范围内的物资类总额 */
