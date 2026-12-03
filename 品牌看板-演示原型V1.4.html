@@ -169,7 +169,7 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 .rank-row .supp-panel{display:flex;flex-direction:column}
 .rank-row #cSupp{flex:1 1 auto;min-height:0}
 .rank-row .ph{margin-bottom:10px;min-height:26px}
-.rank-row .rank-dt th,.rank-row .rank-dt td{padding:9px 4px;font-size:11.5px}
+.rank-row .rank-dt th,.rank-row .rank-dt td{padding:7px 4px;font-size:11.5px}
 .rank-row .rank-dt .rankno{width:18px;height:18px;line-height:18px}
 .rank-row #cSupp .chart{max-width:100%}
 #cChannel .chart{max-width:560px;margin:0 auto}
@@ -203,8 +203,8 @@ table.dt .c{text-align:center}
 .miss{color:var(--t3);font-style:italic}
 /* 品牌排行榜：前三名突出 + 占比条，表头与行节奏对齐看板其余模块 */
 .rank-panel .ph{margin-bottom:10px}
-.rank-dt th{padding:9px 5px;background:#F3F7FB;font-size:11px;border-bottom:1px solid var(--line)}
-.rank-dt td{padding:9px 5px}
+.rank-dt th{padding:7px 5px;background:#F3F7FB;font-size:11px;border-bottom:1px solid var(--line)}
+.rank-dt td{padding:7px 5px}
 .rank-dt tbody tr.top-row td{background:#F1F7FD}
 .rank-dt tbody tr.top-row td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
 .rank-dt tbody tr.miss-row td{background:#FCFCFD}
@@ -216,7 +216,7 @@ table.dt .c{text-align:center}
 .rank-share{display:block;text-align:right}
 .rank-more-btn{padding:2px 9px;font-size:11px;color:var(--blue);border-color:#C6DDF0;background:#F4F9FD;flex:none}
 .rank-more-btn:hover{background:var(--blue-bg)}
-.rank-modal table.dt.rank-modal-dt th,.rank-modal table.dt.rank-modal-dt td{padding:9px 5px}
+.rank-modal table.dt.rank-modal-dt th,.rank-modal table.dt.rank-modal-dt td{padding:7px 5px}
 .tbl-scroll{overflow-x:auto}
 
 /* 抽屉 */
@@ -2054,8 +2054,8 @@ function renderRank(){
 }
 /* 排行榜表格 HTML：主表格（前 10）与「查看更多」弹窗（全量）共用，确保字段/格式/样式一致 */
 function rankTableHtml(list,tot,w,prevHasData,prevG){
-  var h='<thead><tr><th class="c" style="width:44px">排名</th><th style="width:52px;text-align:center;padding-left:2px;padding-right:2px">品牌</th><th style="width:100px;text-align:center;padding-left:2px;padding-right:2px">当期结算金额</th><th class="r" style="width:90px">金额占比</th>'+
-    '<th class="r" style="width:90px">加权均价</th><th class="c" style="width:64px">单位</th><th class="r" style="width:90px">覆盖项目</th><th class="r" style="width:90px">供应商数</th>'+
+  var h='<thead><tr><th class="c" style="width:44px">排名</th><th style="width:52px;text-align:center;padding-left:2px;padding-right:2px">品牌</th><th style="width:100px;text-align:center;padding-left:2px;padding-right:2px">当期结算金额</th><th class="r" style="width:76px;padding-left:2px">金额占比</th>'+
+    '<th class="r" style="width:90px">加权均价</th><th class="c" style="width:64px">单位</th><th class="r" style="width:76px;padding-left:2px">覆盖项目</th><th class="r" style="width:90px">供应商数</th>'+
     '<th class="r" style="width:90px">当期结算量</th><th class="r" style="width:90px">上期结算量</th><th class="r" style="width:90px">量的环比</th></tr></thead><tbody>';
   list.forEach(function(x,i){
     var rs=x.rows, q=sum(rs,function(r){return r.qty}), a=sum(rs,amtOf);
@@ -2073,10 +2073,10 @@ function rankTableHtml(list,tot,w,prevHasData,prevG){
     h+='<tr'+rowCls+'><td class="c"><span class="rankno'+(i===0?' t1':i===1?' t2':i===2?' t3':'')+'">'+(isMiss?'—':i+1)+'</span></td>'+
       '<td style="text-align:center;padding-left:2px;padding-right:2px"><span class="link rname'+(isMiss?' miss':'')+'" data-brand="'+esc(x.k)+'">'+esc(x.k)+'</span></td>'+
       '<td style="text-align:center;padding-left:2px;padding-right:2px"><span class="ramt">'+fm(x.amt)+'</span></td>'+
-      '<td class="r"><span class="rank-share">'+fp(tot?x.amt/tot:0)+'</span></td>'+
+      '<td class="r" style="padding-left:2px"><span class="rank-share">'+fp(tot?x.amt/tot:0)+'</span></td>'+
       '<td class="r">'+(units.length===1?fprice(a/q):'—')+'</td>'+
       '<td class="c">'+(units.length===1?esc(units[0]):'多单位')+'</td>'+
-      '<td class="r">'+uniq(rs,function(r){return r.proj}).length+'</td>'+
+      '<td class="r" style="padding-left:2px">'+uniq(rs,function(r){return r.proj}).length+'</td>'+
       '<td class="r">'+uniq(rs,function(r){return r.supplier}).length+'</td>'+
       '<td class="r">'+(curQ===null?'—':fm(curQ))+'</td>'+
       '<td class="r">'+(prevQ===null?'—':fm(prevQ))+'</td>'+
