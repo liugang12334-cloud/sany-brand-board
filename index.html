@@ -163,6 +163,16 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 /* 面板 */
 .row{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-bottom:12px}
 .row3{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+/* 排行榜 + 供应商同排：榜单为主，供应商为辅；窄屏自动堆叠 */
+.rank-row{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(360px,1fr);gap:12px;margin-bottom:12px;align-items:stretch}
+.rank-row .panel{padding:13px 15px}
+.rank-row .supp-panel{display:flex;flex-direction:column}
+.rank-row #cSupp{flex:1 1 auto;min-height:0}
+.rank-row .ph{margin-bottom:10px;min-height:26px}
+.rank-row .rank-dt th,.rank-row .rank-dt td{padding:8px 7px;font-size:11.5px}
+.rank-row .rank-dt .rankno{width:20px;height:20px;line-height:20px}
+.rank-row #cSupp .chart{max-width:100%}
+#cChannel .chart{max-width:560px;margin:0 auto}
 .panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:13px 15px;min-width:0}
 .ph{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;min-width:0}
 .ph h3{margin:0;font-size:13.5px;font-weight:640;white-space:nowrap;flex:none}
@@ -342,6 +352,7 @@ svg text{font-family:inherit}
 .pager .pg-nav button:disabled{opacity:.45;cursor:default}
 .pager .pg-ell{color:var(--t3);padding:0 2px}
 .pager .pg-jump input{width:52px;text-align:center}
+@media(max-width:1360px){.rank-row{grid-template-columns:1fr}.rank-row #cSupp .chart{max-width:520px;margin:0 auto}}
 @media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.row,.row3{grid-template-columns:1fr}.dgrid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -378,11 +389,17 @@ svg text{font-family:inherit}
   <div id="pageBoard">   <!-- 品牌看板页：指标明细已移至「管理后台」页（评审意见14） -->
   <section class="kpis" id="kpis"></section>
 
-  <div class="panel rank-panel" style="margin-bottom:12px">
-    <div class="ph"><h3>品牌排行榜</h3><span class="ps"></span>
-      <span class="pa"><span class="rcat"><span class="df-field"><input type="text" class="df-txt" id="rankCatTxt" readonly value="全部品类" title="全部品类"><button class="df-q" data-cat-ctrl="rank" title="选择品类"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14 14"/></svg></button></span></span><span id="rankTotal"></span></span></div>
-    <div class="tbl-scroll"><table class="dt rank-dt" id="tRank"></table></div>
-    <div class="rank-more" id="rankMore"></div>
+  <div class="rank-row">
+    <div class="panel rank-panel">
+      <div class="ph"><h3>品牌排行榜</h3><span class="ps"></span>
+        <span class="pa"><span class="rcat"><span class="df-field"><input type="text" class="df-txt" id="rankCatTxt" readonly value="全部品类" title="全部品类"><button class="df-q" data-cat-ctrl="rank" title="选择品类"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14 14"/></svg></button></span></span><span id="rankTotal"></span></span></div>
+      <div class="tbl-scroll"><table class="dt rank-dt" id="tRank"></table></div>
+      <div class="rank-more" id="rankMore"></div>
+    </div>
+    <div class="panel supp-panel" id="suppPanel">
+      <div class="ph"><h3>供应商 TOP 10</h3><span class="ps" id="suppSub"></span><span class="pa" id="suppPath"></span></div>
+      <div id="cSupp"></div>
+    </div>
   </div>
 
   <div class="row">
@@ -438,15 +455,9 @@ svg text{font-family:inherit}
     <div class="placeholder-note" id="orgNote"></div>
   </div>
 
-  <div class="row3">
-    <div class="panel">
-      <div class="ph"><h3>采购渠道结构</h3><span class="ps" id="channelSub"></span><span class="pa" id="channelPath"></span></div>
-      <div id="cChannel"></div>
-    </div>
-    <div class="panel">
-      <div class="ph"><h3>供应商 TOP 10</h3><span class="ps" id="suppSub"></span><span class="pa" id="suppPath"></span></div>
-      <div id="cSupp"></div>
-    </div>
+  <div class="panel" style="margin-bottom:12px">
+    <div class="ph"><h3>采购渠道结构</h3><span class="ps" id="channelSub"></span><span class="pa" id="channelPath"></span></div>
+    <div id="cChannel"></div>
   </div>
 
   <div class="panel" style="margin-bottom:12px" id="bandPanel">   <!-- 品类价格带：不按品牌汇总，按 品类 › 小类 › 材料规格 逐层查看 -->
@@ -1936,7 +1947,7 @@ function renderChannel(rows){
 function renderSupp(rows){
   var data=groupAmt(rows,function(r){return r.supplier}).slice(0,10).map(function(x){
     /* 供应商 TOP 10 仅展示，不下钻：不设置 key，文字为普通深灰且不可点击 */
-    return {label:x.k,short:x.k.length>11?x.k.slice(0,11)+'…':x.k,value:x.amt,color:PALETTE[1]};
+    return {label:x.k,short:x.k.length>10?x.k.slice(0,10)+'…':x.k,value:x.amt,color:'#1668B8'};
   });
   document.getElementById('cSupp').innerHTML=chartBars(data,{labelW:118});
 }
