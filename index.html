@@ -210,7 +210,8 @@ table.dt .c{text-align:center}
 .rank-dt tbody tr.miss-row td{background:#FCFCFD}
 .rank-dt tbody tr:hover td{background:#F7FBFF}
 .rank-dt .rankno{width:18px;height:18px;line-height:18px;border-radius:5px;font-weight:700;font-size:11.5px}
-.rank-dt .rname{font-weight:650;color:var(--txt)}
+.rank-dt .rname{font-weight:650;color:var(--blue-d);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.rank-dt .rname:hover{color:var(--blue);text-decoration-thickness:2px;text-decoration-color:var(--blue)}
 .rank-dt .ramt{font-weight:700;color:var(--blue-d);font-size:12.5px}
 .rank-share{display:block;text-align:right}
 .rank-more-btn{padding:2px 9px;font-size:11px;color:var(--blue);border-color:#C6DDF0;background:#F4F9FD;flex:none}
@@ -2044,7 +2045,7 @@ function renderRank(){
   var prevG=group(prevAll,brandOf);
   renderRankCat();
   /* 榜单默认前 10；超过 10 条时标题栏显示「查看更多」，点击弹窗展示完整榜单。
-     排序、12 列字段与行样式与主表格完全一致（共用 rankTableHtml） */
+     排序、11 列字段与行样式与主表格完全一致（共用 rankTableHtml） */
   var full=known.concat(miss);
   document.getElementById('tRank').innerHTML=rankTableHtml(full.slice(0,10),tot,w,prevHasData,prevG);
   document.getElementById('rankTotal').textContent='共 '+known.length+' 个品牌';
@@ -2055,7 +2056,7 @@ function renderRank(){
 function rankTableHtml(list,tot,w,prevHasData,prevG){
   var h='<thead><tr><th class="c" style="width:44px">排名</th><th style="width:52px">品牌</th><th class="r" style="width:100px">当期结算金额</th><th class="r" style="width:90px">金额占比</th>'+
     '<th class="r" style="width:90px">加权均价</th><th class="c" style="width:64px">单位</th><th class="r" style="width:90px">覆盖项目</th><th class="r" style="width:90px">供应商数</th>'+
-    '<th class="r" style="width:90px">当期结算量</th><th class="r" style="width:90px">上期结算量</th><th class="r" style="width:90px">量的环比</th><th class="c" style="width:52px">操作</th></tr></thead><tbody>';
+    '<th class="r" style="width:90px">当期结算量</th><th class="r" style="width:90px">上期结算量</th><th class="r" style="width:90px">量的环比</th></tr></thead><tbody>';
   list.forEach(function(x,i){
     var rs=x.rows, q=sum(rs,function(r){return r.qty}), a=sum(rs,amtOf);
     var units=uniq(rs,function(r){return r.unit});
@@ -2079,8 +2080,7 @@ function rankTableHtml(list,tot,w,prevHasData,prevG){
       '<td class="r">'+uniq(rs,function(r){return r.supplier}).length+'</td>'+
       '<td class="r">'+(curQ===null?'—':fm(curQ))+'</td>'+
       '<td class="r">'+(prevQ===null?'—':fm(prevQ))+'</td>'+
-      '<td class="r">'+((curQ===null||prevQ===null||!prevQ)?'—':'<span class="'+(curQ>=prevQ?'up':'down')+'">'+(curQ>=prevQ?'+':'−')+fp(Math.abs(curQ/prevQ-1))+'</span>')+'</td>'+
-      '<td class="c"><span class="link" data-brand="'+esc(x.k)+'">详情</span></td></tr>';
+      '<td class="r">'+((curQ===null||prevQ===null||!prevQ)?'—':'<span class="'+(curQ>=prevQ?'up':'down')+'">'+(curQ>=prevQ?'+':'−')+fp(Math.abs(curQ/prevQ-1))+'</span>')+'</td></tr>';
   });
   return h+'</tbody>';
 }
