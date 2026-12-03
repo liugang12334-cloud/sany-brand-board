@@ -150,7 +150,7 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 .lx:hover{color:var(--red)}
 
 /* KPI */
-.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:13px 15px;position:relative;overflow:hidden}
 .kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--blue)}
 .kpi.warn:before{background:var(--orange)}
@@ -191,6 +191,20 @@ table.dt .c{text-align:center}
 .rankno{display:inline-block;width:19px;height:19px;line-height:19px;text-align:center;border-radius:4px;background:#F1F4F8;color:var(--t2);font-size:11px}
 .rankno.t1{background:#0E4E8C;color:#fff}.rankno.t2{background:#1668B8;color:#fff}.rankno.t3{background:#5B9BD5;color:#fff}
 .miss{color:var(--t3);font-style:italic}
+/* 品牌排行榜：前三名突出 + 占比条，表头与行节奏对齐看板其余模块 */
+.rank-panel .ph{margin-bottom:10px}
+.rank-dt th{padding:9px 10px;background:#F3F7FB;font-size:11px;border-bottom:1px solid var(--line)}
+.rank-dt td{padding:9px 10px}
+.rank-dt tbody tr.top-row td{background:#F1F7FD}
+.rank-dt tbody tr.top-row td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+.rank-dt tbody tr.miss-row td{background:#FCFCFD}
+.rank-dt tbody tr:hover td{background:#F7FBFF}
+.rank-dt .rankno{width:22px;height:22px;line-height:22px;border-radius:6px;font-weight:700;font-size:11.5px}
+.rank-dt .rname{font-weight:650;color:var(--txt)}
+.rank-dt .ramt{font-weight:700;color:var(--blue-d);font-size:12.5px}
+.rank-share{display:block;text-align:right}
+.rank-share .track{display:block;height:3px;border-radius:2px;background:#E9EFF5;margin-top:4px;overflow:hidden}
+.rank-share .track i{display:block;height:100%;background:linear-gradient(90deg,#5B9BD5,#1668B8);border-radius:2px}
 .tbl-scroll{overflow-x:auto}
 
 /* 抽屉 */
@@ -360,6 +374,12 @@ svg text{font-family:inherit}
   <div id="pageBoard">   <!-- 品牌看板页：指标明细已移至「管理后台」页（评审意见14） -->
   <section class="kpis" id="kpis"></section>
 
+  <div class="panel rank-panel" style="margin-bottom:12px">
+    <div class="ph"><h3>品牌排行榜</h3><span class="ps"></span>
+      <span class="pa"><span class="rcat"><span class="lab">品类　</span><select class="bsel" id="rankCat1"></select><span class="csep">›</span><select class="bsel" id="rankCat2"></select></span><span id="rankTotal"></span></span></div>
+    <div class="tbl-scroll"><table class="dt rank-dt" id="tRank"></table></div>
+  </div>
+
   <div class="row">
     <div class="panel">
       <div class="ph"><h3>结算金额趋势</h3><span class="ps" id="trendSub"></span><span class="pa"><span id="tfTriggers"></span><span id="trendPath" style="margin-left:8px"></span></span></div>
@@ -422,12 +442,6 @@ svg text{font-family:inherit}
       <div class="ph"><h3>供应商 TOP 10</h3><span class="ps" id="suppSub"></span><span class="pa" id="suppPath"></span></div>
       <div id="cSupp"></div>
     </div>
-  </div>
-
-  <div class="panel" style="margin-bottom:12px">
-    <div class="ph"><h3>品牌排行榜</h3><span class="ps"></span>
-      <span class="pa"><span class="rcat"><span class="lab">品类　</span><select class="bsel" id="rankCat1"></select><span class="csep">›</span><select class="bsel" id="rankCat2"></select></span><span id="rankTotal"></span></span></div>
-    <div class="tbl-scroll"><table class="dt" id="tRank"></table></div>
   </div>
 
   <div class="panel" style="margin-bottom:12px" id="bandPanel">   <!-- 品类价格带：不按品牌汇总，按 品类 › 小类 › 材料规格 逐层查看 -->
@@ -974,7 +988,6 @@ function calcKpi(rows){
   var mat=rows.filter(isMat);
   var amt=sum(rows,amtOf), matAmt=sum(mat,amtOf);
   var bg=groupAmt(mat.filter(function(r){return r.brand}),function(r){return r.brand});
-  var cr3=matAmt>0?sum(bg.slice(0,3),function(x){return x.amt})/matAmt:0;
   var missAmt=sum(mat.filter(function(r){return !r.brand}),amtOf);
   return {
     amt:amt, matAmt:matAmt, matShare:amt>0?matAmt/amt:0,
@@ -982,7 +995,7 @@ function calcKpi(rows){
     brands:uniq(mat,function(r){return r.brand}).length,
     projects:uniq(rows,function(r){return r.proj}).length,
     suppliers:uniq(rows,function(r){return r.supplier}).length,
-    cr3:cr3, miss:matAmt>0?missAmt/matAmt:0,
+    miss:matAmt>0?missAmt/matAmt:0,
     brandTop:bg
   };
 }
@@ -1467,7 +1480,6 @@ function renderKpi(rows){
     {l:taxName+'结算金额',v:fm(k.amt),s:momHtml,warn:false},
     {l:'结算清单项数',v:k.items.toLocaleString('zh-CN'),s:'覆盖项目 '+k.projects+' 个'},
     {l:'覆盖品牌数',v:k.brands,s:'供应商 '+k.suppliers+' 家（物资类口径）'},
-    {l:'Top3 品牌集中度',v:fp(k.cr3),s:'物资类',warn:k.cr3>.6},
     {l:'品牌缺失率（物资类）',v:fp(k.miss),s:'未识别品牌金额 '+fm(k.matAmt*k.miss),warn:k.miss>.05}
   ];
   document.getElementById('kpis').innerHTML=cards.map(function(c){
@@ -1968,6 +1980,7 @@ function renderRank(){
   var prevHasData=prevAll.length>0;
   var prevG=group(prevAll,brandOf);
   renderRankCat();
+  var maxAmt=list.length?list[0].amt:0;
   var h='<thead><tr><th class="c" style="width:44px">排名</th><th>品牌</th><th class="r">当期结算金额</th><th class="r">金额占比</th>'+
     '<th class="r">加权均价</th><th class="c">单位</th><th class="r">覆盖项目</th><th class="r">供应商数</th>'+
     '<th class="r">当期结算量</th><th class="r">上期结算量</th><th class="r">量的环比</th><th class="c">操作</th></tr></thead><tbody>';
@@ -1983,11 +1996,11 @@ function renderRank(){
         if(uniq(prs,function(r){return r.unit}).length===1)prevQ=sum(prs,function(r){return r.qty});
       }
     }
-    var missCls=x.k==='未识别品牌'?' class="miss"':'';
-    h+='<tr><td class="c"><span class="rankno'+(i===0?' t1':i===1?' t2':i===2?' t3':'')+'">'+(x.k==='未识别品牌'?'—':i+1)+'</span></td>'+
-      '<td><span class="link" data-brand="'+esc(x.k)+'"'+missCls+'>'+esc(x.k)+'</span></td>'+
-      '<td class="r"><b>'+fm(x.amt)+'</b></td>'+
-      '<td class="r">'+fp(tot?x.amt/tot:0)+'</td>'+
+    var isMiss=x.k==='未识别品牌', rowCls=i<3&&!isMiss?' class="top-row"':(isMiss?' class="miss-row"':'');
+    h+='<tr'+rowCls+'><td class="c"><span class="rankno'+(i===0?' t1':i===1?' t2':i===2?' t3':'')+'">'+(isMiss?'—':i+1)+'</span></td>'+
+      '<td><span class="link rname'+(isMiss?' miss':'')+'" data-brand="'+esc(x.k)+'">'+esc(x.k)+'</span></td>'+
+      '<td class="r"><span class="ramt">'+fm(x.amt)+'</span></td>'+
+      '<td class="r"><span class="rank-share">'+fp(tot?x.amt/tot:0)+'<span class="track"><i style="width:'+(maxAmt?Math.round(x.amt/maxAmt*100):0)+'%"></i></span></span></td>'+
       '<td class="r">'+(units.length===1?fprice(a/q):'—')+'</td>'+
       '<td class="c">'+(units.length===1?esc(units[0]):'多单位')+'</td>'+
       '<td class="r">'+uniq(rs,function(r){return r.proj}).length+'</td>'+
@@ -1999,7 +2012,7 @@ function renderRank(){
   });
   h+='</tbody>';
   document.getElementById('tRank').innerHTML=h;
-  document.getElementById('rankTotal').textContent='';
+  document.getElementById('rankTotal').textContent='共 '+known.length+' 个品牌';
 }
 
 /* 明细行的品类两列：取清单中心标准分类（一级 = 品类大类，二级 = 品类小类）；非物资类不在物料字典内 */
@@ -2778,7 +2791,7 @@ function selfTest(){
     return !!st&&st.n===rs.length;
   });
   var taxOk=state.tax==='excl'&&Math.abs(amtOf(ROWS[0])-ROWS[0].amount/1.13)<1e-6;
-  return {rows:ROWS.length, total:k.amt, matShare:k.matShare, cr3:k.cr3, miss:k.miss,
+  return {rows:ROWS.length, total:k.amt, matShare:k.matShare, miss:k.miss,
     catCheck:Math.abs(catSum-k.amt)<1, regCheck:Math.abs(regSum-k.amt)<1,
     isolateCheck:isolate,
     stdL1:STD_CAT.length, stdL2:Object.keys(STD_L2).length, stdMapOk:stdMapOk,
