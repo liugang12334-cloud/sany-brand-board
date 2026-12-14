@@ -393,6 +393,10 @@ table.dt .c{text-align:center}
 .rank-more-btn{padding:2px 9px;font-size:11px;color:var(--blue);border-color:#C6DDF0;background:#F4F9FD;flex:none}
 .rank-more-btn:hover{background:var(--blue-bg)}
 .rank-modal table.dt.rank-modal-dt th,.rank-modal table.dt.rank-modal-dt td{padding:7px 5px}
+/* V1.36 供应商弹窗搜索栏：复刻 bsearch 风格，位于标题栏与表格之间 */
+.supp-bar{display:flex;align-items:center;gap:10px;padding:10px 20px;border-bottom:1px solid var(--line);background:#fff;flex:none}
+.supp-bar .bsearch input{width:220px}
+.supp-bar-tip{font-size:11.5px;color:var(--t3)}
 .tbl-scroll{overflow-x:auto}
 
 /* 抽屉 */
@@ -878,7 +882,12 @@ table.sp-tbl .sp-bn:hover .sp-go{color:var(--blue)}
     <div><h2>全部供应商</h2><div class="alias" id="suppModalSub"></div></div>
     <div class="close" id="suppModalClose">×</div>
   </div>
-  <div class="modal-bd"><div class="mm-scroll"><div class="tbl-scroll"><table class="dt rank-dt rank-modal-dt" id="tSuppFull"></table></div></div></div>
+  <!-- V1.36：供应商搜索栏 + 分页条 -->
+  <div class="supp-bar">
+    <span class="bsearch"><input id="suppQ" placeholder="搜索供应商名称" autocomplete="off"><i class="bx" id="suppQx" title="清空搜索">×</i></span>
+    <span class="supp-bar-tip">按结算金额降序 · 点击供应商名称查看详情</span>
+  </div>
+  <div class="modal-bd"><div class="mm-scroll"><div class="tbl-scroll"><table class="dt rank-dt rank-modal-dt" id="tSuppFull"></table></div></div><div class="pager" id="suppPager"></div></div>
 </div>
 
 <!-- V1.4：趋势 品牌 / 品类 点击筛选弹窗 -->
@@ -1472,6 +1481,8 @@ var state={
   /* V1.31 排行榜分页：品牌榜 / 品类榜各自独立页码与每页条数，切换标签互不干扰 */
   rankBrandPage:1, rankBrandPageSize:20,
   rankCatPage:1, rankCatPageSize:20,
+  /* V1.36 全部供应商弹窗：q = 供应商名称搜索词，page/size = 分页 */
+  suppQ:'', suppPage:1, suppPageSize:20,
   /* V1.4 品类价格带：cats = 选中的品类编码数组（一级/二级/物料规格，空数组 = 全品类）；
      focus = 从品牌详情跳转过来时要高亮的品牌。物料/规格仅在【全部品类】控件内选择，模块内无独立规格参数 */
   band:{cats:[],focus:''},
@@ -2949,6 +2960,7 @@ function suppFullRows(){
 }
 function suppFullTableHtml(list){
   var h='<thead><tr><th class="c" style="width:56px">排名</th><th>供应商</th><th class="r">结算金额</th><th class="r">金额占比</th><th class="r">清单项</th><th class="r">覆盖项目</th><th class="r">关联品牌</th></tr></thead><tbody>';
+  if(!list.length)h+='<tr><td colspan="7" style="text-align:center;color:var(--t3);padding:24px 0">没有匹配的供应商，请调整搜索关键词</td></tr>';
   list.forEach(function(x){
     h+='<tr><td class="c"><span class="rankno'+(x.no<=3?' t'+x.no:'')+'">'+x.no+'</span></td>'+
        '<td><span class="rname" data-supp="'+esc(x.k)+'" title="点击查看供应商详情">'+esc(x.k)+'</span></td><td class="r ramt">'+fm(x.amt)+'</td>'+
@@ -2957,11 +2969,38 @@ function suppFullTableHtml(list){
   });
   return h+'</tbody>';
 }
+/* V1.36：搜索 + 分页。搜索按供应商名称模糊匹配（大小写不敏感），排名沿用全量降序名次 */
+function suppFilteredRows(){
+  var all=suppFullCtx?suppFullCtx.all:[];
+  var q=(state.suppQ||'').trim().toLowerCase();
+  if(!q)return all;
+  return all.filter(function(x){return x.k.toLowerCase().indexOf(q)>=0});
+}
+function suppPageInfo(){
+  var list=suppFilteredRows(), total=list.length, size=state.suppPageSize||20;
+  var pages=Math.max(1,Math.ceil(total/size));
+  var page=Math.max(1,Math.min(pages,state.suppPage||1));
+  return {total:total,pages:pages,page:page,size:size,list:list,slice:list.slice((page-1)*size,page*size)};
+}
+function renderSuppFull(){
+  var info=suppPageInfo();
+  state.suppPage=info.page;
+  document.getElementById('tSuppFull').innerHTML=suppFullTableHtml(info.slice);
+  var q=(state.suppQ||'').trim();
+  document.getElementById('suppModalSub').textContent=
+    q?('匹配 '+info.total+' 家供应商 · 关键词「'+q+'」· 按结算金额降序')
+      :('共 '+info.total+' 家供应商 · 与 TOP 10 同口径，按结算金额降序');
+  var xb=document.getElementById('suppQx'); if(xb)xb.classList.toggle('on',!!q);
+  var pg=document.getElementById('suppPager');
+  if(pg)pg.innerHTML=info.total?pagerHTML(info.total,info.page,info.size,[10,20,50,100]):'';
+  var sc=document.querySelector('#suppModal .mm-scroll'); if(sc)sc.scrollTop=0;
+}
 function openSuppMore(){
   var list=suppFullRows();
-  suppFullCtx={rows:list};
-  document.getElementById('suppModalSub').textContent='共 '+list.length+' 家供应商 · 与 TOP 10 同口径，按结算金额降序';
-  document.getElementById('tSuppFull').innerHTML=suppFullTableHtml(list);
+  suppFullCtx={all:list};
+  state.suppQ=''; state.suppPage=1;
+  var qi=document.getElementById('suppQ'); if(qi)qi.value='';
+  renderSuppFull();
   document.getElementById('suppMask').classList.add('on');
   document.getElementById('suppModal').classList.add('on');
   lockPage('supp');
@@ -4300,6 +4339,34 @@ document.getElementById('rankMask').addEventListener('click',closeRankMore);
 document.getElementById('suppMoreBtn').addEventListener('click',openSuppMore);
 document.getElementById('suppModalClose').addEventListener('click',closeSuppMore);
 document.getElementById('suppMask').addEventListener('click',closeSuppMore);
+/* V1.36 供应商搜索：输入即时过滤，清空按钮复位 */
+document.getElementById('suppQ').addEventListener('input',function(e){
+  state.suppQ=e.target.value; state.suppPage=1; renderSuppFull();
+});
+document.getElementById('suppQx').addEventListener('click',function(){
+  var qi=document.getElementById('suppQ'); qi.value=''; state.suppQ=''; state.suppPage=1; renderSuppFull(); qi.focus();
+});
+/* V1.36 供应商分页：翻页 / 每页条数 / 跳页 */
+document.getElementById('suppPager').addEventListener('click',function(e){
+  var btn=e.target.closest('button[data-pg]'); if(!btn||btn.disabled)return;
+  var p=parseInt(btn.getAttribute('data-pg'),10); if(isNaN(p))return;
+  var info=suppPageInfo();
+  p=Math.max(1,Math.min(info.pages,p));
+  if(p===state.suppPage)return;
+  state.suppPage=p; renderSuppFull();
+});
+document.getElementById('suppPager').addEventListener('change',function(e){
+  var info=suppPageInfo();
+  var s=e.target.closest('[data-pg-size]');
+  if(s){state.suppPageSize=+s.value||20;state.suppPage=1;renderSuppFull();return}
+  var j=e.target.closest('[data-pg-jump]'); if(!j)return;
+  var p=parseInt(j.value,10);
+  if(!isNaN(p)){
+    p=Math.max(1,Math.min(info.pages,p));
+    if(p!==state.suppPage){state.suppPage=p;renderSuppFull();return}
+  }
+  renderSuppFull();   /* 空值/越界输入复位到当前页 */
+});
 /* V1.30 供应商详情：TOP10 条形图名称 + 全部列表名称 */
 document.getElementById('cSupp').addEventListener('click',function(e){
   var t=e.target.closest('[data-supp]'); if(!t)return;
