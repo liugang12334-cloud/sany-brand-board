@@ -233,7 +233,7 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 .lx:hover{color:var(--red)}
 
 /* KPI */
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:13px 15px;position:relative;overflow:hidden}
 .kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--blue)}
 .kpi.warn:before{background:var(--orange)}
@@ -557,37 +557,43 @@ table.sp-tbl .sp-bn:hover .sp-go{color:var(--blue)}
 /* V1.29 半选态：部分子级被勾选的父级 */
 .tf-opt.partial .rk{border-color:var(--blue);background:#fff}
 .tf-opt.partial .rk::after{content:"−";color:var(--blue);font-weight:700;font-size:12px}
-/* V1.32 供应商详情弹窗：自适应高度 + 信息分区 + 结算金额主视觉 */
-#suppDetailModal{height:auto;max-height:min(82vh,640px);border-radius:14px;overflow:hidden}
-#suppDetailModal .modal-hd{padding:18px 22px 16px;gap:12px;align-items:center}
-.sd-hd-avatar{width:38px;height:38px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(135deg,#1668B8,#0E4E8C);color:#fff;font-size:15px;font-weight:700;box-shadow:0 4px 10px rgba(22,104,184,.22)}
+/* V1.38 供应商详情弹窗：重构版式 —— 加宽以容纳品类表、统一留白与字号层级、强化主视觉 */
+#suppDetailModal{height:auto;max-height:min(88vh,780px);border-radius:16px;overflow:hidden;box-shadow:0 24px 70px rgba(10,30,50,.3)}
+#suppDetailModal .modal-hd{padding:18px 24px 16px;gap:13px;align-items:center;
+  background:linear-gradient(180deg,#fff,#FBFCFE)}
+.sd-hd-avatar{width:42px;height:42px;flex:none;border-radius:11px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#1E7BC4,#0E4E8C);color:#fff;font-size:16px;font-weight:700;box-shadow:0 4px 12px rgba(22,104,184,.26)}
 .sd-hd-txt{min-width:0}
 #suppDetailModal .modal-hd h2{font-size:18px;font-weight:700;letter-spacing:.01em;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#suppDetailModal .modal-hd .alias{margin-top:5px;font-size:11.5px;color:var(--t3)}
+#suppDetailModal .modal-hd .alias{margin-top:4px;font-size:11.5px;color:var(--t3)}
 .sd-hd .close{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;
   font-size:20px;line-height:1;transition:background .15s,color .15s}
 .sd-hd .close:hover{background:#FCECEA;color:var(--red)}
 #suppDetailModal .modal-bd{display:block;overflow:visible}
-#suppDetailBody.mm-scroll{max-height:calc(min(82vh,640px) - 92px);overflow-y:auto;padding:16px 22px 22px;
-  background:linear-gradient(180deg,#F8FBFD,#F4F7FA)}
-.sd-hero{position:relative;overflow:hidden;border-radius:12px;padding:18px 20px 16px;color:#fff;
-  background:linear-gradient(120deg,#0E4E8C 0%,#1668B8 58%,#1E7BC4 100%);box-shadow:0 8px 22px rgba(22,104,184,.2)}
-.sd-hero::after{content:"";position:absolute;right:-34px;top:-46px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.10)}
-.sd-hero::before{content:"";position:absolute;right:26px;bottom:-56px;width:100px;height:100px;border-radius:50%;border:14px solid rgba(255,255,255,.08)}
+#suppDetailBody.mm-scroll{max-height:calc(min(88vh,780px) - 92px);overflow-y:auto;padding:18px 24px 24px;
+  background:linear-gradient(180deg,#F8FBFD,#F3F6FA)}
+.sd-hero{position:relative;overflow:hidden;border-radius:13px;padding:20px 22px 18px;color:#fff;
+  background:linear-gradient(118deg,#0C4679 0%,#1668B8 56%,#2387D0 100%);box-shadow:0 10px 26px rgba(22,104,184,.24)}
+.sd-hero::after{content:"";position:absolute;right:-40px;top:-52px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.09)}
+.sd-hero::before{content:"";position:absolute;right:34px;bottom:-62px;width:112px;height:112px;border-radius:50%;border:16px solid rgba(255,255,255,.07)}
 .sd-hero-top,.sd-hero-val,.sd-hero-foot{position:relative;z-index:1}
 .sd-hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.sd-hero-label{font-size:12px;color:rgba(255,255,255,.88);letter-spacing:.01em}
-.sd-hero-tag{flex:none;font-size:10px;padding:2px 8px;border:1px solid rgba(255,255,255,.42);border-radius:20px;color:rgba(255,255,255,.92)}
-.sd-hero-val{margin-top:8px;font-size:30px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums;line-height:1.15}
-.sd-hero-foot{margin-top:6px;font-size:11px;color:rgba(255,255,255,.75)}
-.sd-sec{display:flex;align-items:center;gap:8px;margin:16px 2px 8px;font-size:11px;color:var(--t3);font-weight:600;letter-spacing:.08em}
+.sd-hero-label{font-size:12px;color:rgba(255,255,255,.9);letter-spacing:.02em}
+.sd-hero-tag{flex:none;font-size:10px;padding:3px 9px;border:1px solid rgba(255,255,255,.45);border-radius:20px;color:rgba(255,255,255,.94);background:rgba(255,255,255,.08)}
+.sd-hero-val{margin-top:9px;font-size:33px;font-weight:700;letter-spacing:.01em;font-variant-numeric:tabular-nums;line-height:1.1}
+.sd-hero-foot{margin-top:7px;font-size:11px;color:rgba(255,255,255,.78)}
+.sd-sec{display:flex;align-items:center;gap:8px;margin:18px 2px 9px;font-size:11px;color:var(--t3);font-weight:600;letter-spacing:.08em}
 .sd-sec::before{content:"";width:3px;height:12px;border-radius:2px;background:var(--blue)}
-.sd-card{border:1px solid var(--line);border-radius:10px;background:#fff;padding:2px 14px;box-shadow:0 2px 8px rgba(16,40,60,.03)}
+.sd-sec-row{justify-content:space-between}
+.sd-sec-row::before{display:none}
+.sd-sec-row>span:first-child{display:flex;align-items:center;gap:8px}
+.sd-sec-row>span:first-child::before{content:"";width:3px;height:12px;border-radius:2px;background:var(--blue)}
+.sd-sec-sub{font-size:11px;color:var(--t3);font-weight:500;letter-spacing:0}
+.sd-card{border:1px solid var(--line);border-radius:11px;background:#fff;padding:3px 16px;box-shadow:0 2px 10px rgba(16,40,60,.035)}
 .supp-detail-dt{width:100%;border-collapse:collapse;font-size:12.5px}
 .supp-detail-dt th,.supp-detail-dt td{padding:11px 4px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:middle}
 .supp-detail-dt tr:last-child th,.supp-detail-dt tr:last-child td{border-bottom:0}
-.supp-detail-dt th{width:148px;color:var(--t3);font-weight:500;font-size:11.5px;white-space:nowrap}
+.supp-detail-dt th{width:150px;color:var(--t3);font-weight:500;font-size:11.5px;white-space:nowrap}
 .supp-detail-dt td{color:var(--txt);font-weight:600}
 .supp-detail-dt .code{display:inline-block;margin-left:7px;padding:1px 7px;border:1px solid var(--line);border-radius:20px;
   background:#F6F9FC;color:var(--t3);font-size:10px;font-weight:500;vertical-align:1px}
@@ -596,6 +602,33 @@ table.sp-tbl .sp-bn:hover .sp-go{color:var(--blue)}
   background:var(--blue-bg);border:1px solid #C9DDF0;color:var(--blue);font-size:11.5px;font-weight:650}
 .supp-detail-dt .no{display:inline-block;min-width:34px;text-align:center;padding:2px 9px;border-radius:20px;
   background:#F3F5F7;border:1px solid var(--line);color:var(--t3);font-size:11.5px;font-weight:500}
+/* V1.38 供应品类表 */
+.sd-cat-card{padding:0 16px}
+.sd-cat-dt{width:100%;border-collapse:collapse;font-size:12px}
+.sd-cat-dt thead th{padding:10px 4px;border-bottom:1px solid var(--line);color:var(--t3);font-size:11px;font-weight:600;
+  text-align:left;white-space:nowrap;background:#FBFCFE}
+.sd-cat-dt thead th.r{text-align:right}
+.sd-cat-dt thead th.c{text-align:center}
+.sd-cat-dt tbody td{padding:9px 4px;border-bottom:1px solid var(--line2);vertical-align:middle;color:var(--txt)}
+.sd-cat-dt tbody tr:last-child td{border-bottom:0}
+.sd-cat-dt tbody tr:hover td{background:#F7FBFF}
+.sd-cat-dt .rankno{width:19px;height:19px;line-height:19px;display:inline-block;border-radius:5px;text-align:center;
+  font-size:11px;font-weight:700;color:var(--t2);background:#EEF2F6}
+.sd-cat-dt .rankno.t1{background:#E8F1FB;color:#1668B8}
+.sd-cat-dt .rankno.t2{background:#EEF4FA;color:#3E7CB8}
+.sd-cat-dt .rankno.t3{background:#F2F5F8;color:#5B7A98}
+.sd-cat-dt .ramt{font-weight:700;color:var(--blue-d);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sd-cat-name{font-weight:600;color:var(--txt);line-height:1.35}
+.sd-cat-l1{font-size:10.5px;color:var(--t3);margin-top:2px}
+.sd-share{min-width:96px}
+.sd-share span{display:block;font-variant-numeric:tabular-nums;color:var(--t2);margin-bottom:3px}
+.sd-share i{display:block;height:4px;border-radius:3px;background:#EDF2F7;overflow:hidden}
+.sd-share i b{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#5B9FE0,#1668B8)}
+.sd-brands{display:flex;flex-wrap:wrap;gap:4px;max-width:220px}
+.sd-brand{display:inline-block;padding:1px 7px;border:1px solid #D8E6F3;border-radius:5px;background:#F2F8FD;
+  color:var(--blue-d);font-size:10.5px;font-weight:600;white-space:nowrap}
+.sd-brand-more{display:inline-block;padding:1px 6px;border-radius:5px;background:#F3F5F7;color:var(--t3);font-size:10.5px;white-space:nowrap}
+.sd-cat-pager{padding:10px 2px;background:#fff;border-top:1px solid var(--line2)}
 .tf-opt .amt{font-size:10.5px;color:var(--t3);font-variant-numeric:tabular-nums}
 .tf-opt.l2{padding-left:26px;font-size:11.5px}
 .tf-opt.l3{padding-left:26px;font-size:11px;color:var(--t3)}   /* V1.17：一级层已移除，三级缩进随之上提 */
@@ -632,7 +665,7 @@ table.sp-tbl .sp-bn:hover .sp-go{color:var(--blue)}
 .pager .pg-ell{color:var(--t3);padding:0 2px}
 .pager .pg-jump input{width:52px;text-align:center}
 @media(max-width:1360px){.rank-row{grid-template-columns:1fr}.rank-row #cSupp .chart{max-width:520px;margin:0 auto}}
-@media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.row,.row3{grid-template-columns:1fr}.dgrid{grid-template-columns:1fr}}
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(2,1fr)}.row,.row3{grid-template-columns:1fr}.dgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -866,7 +899,7 @@ table.sp-tbl .sp-bn:hover .sp-go{color:var(--blue)}
 
 <!-- V1.30 供应商详情弹窗（叠在供应商列表之上） -->
 <div class="mm-mask" id="suppDetailMask" style="z-index:72"></div>
-<div class="modal sd-modal" id="suppDetailModal" role="dialog" aria-modal="true" style="width:560px;z-index:73">
+<div class="modal sd-modal" id="suppDetailModal" role="dialog" aria-modal="true" style="width:780px;max-width:94vw;z-index:73">
   <div class="modal-hd sd-hd">
     <div class="sd-hd-avatar">供</div>
     <div class="sd-hd-txt"><h2 id="suppDetailName">供应商详情</h2><div class="alias" id="suppDetailSub"></div></div>
@@ -1483,6 +1516,8 @@ var state={
   rankCatPage:1, rankCatPageSize:20,
   /* V1.36 全部供应商弹窗：q = 供应商名称搜索词，page/size = 分页 */
   suppQ:'', suppPage:1, suppPageSize:20,
+  /* V1.38 供应商详情里的供应品类排行分页 */
+  sdCatPage:1, sdCatPageSize:8,
   /* V1.4 品类价格带：cats = 选中的品类编码数组（一级/二级/物料规格，空数组 = 全品类）；
      focus = 从品牌详情跳转过来时要高亮的品牌。物料/规格仅在【全部品类】控件内选择，模块内无独立规格参数 */
   band:{cats:[],focus:''},
@@ -2063,8 +2098,7 @@ function renderKpi(rows){
   var cards=[
     {l:taxName+'结算金额',v:fm(k.amt),s:momHtml,warn:false},
     {l:'结算清单项数',v:k.items.toLocaleString('zh-CN'),s:'覆盖项目 '+k.projects+' 个'},
-    {l:'覆盖品牌数',v:k.brands,s:'供应商 '+k.suppliers+' 家（物资类口径）'},
-    {l:'品牌缺失率（物资类）',v:fp(k.miss),s:'未识别品牌金额 '+fm(k.matAmt*k.miss),warn:k.miss>.05}
+    {l:'覆盖品牌数',v:k.brands,s:'供应商 '+k.suppliers+' 家（物资类口径）'}
   ];
   document.getElementById('kpis').innerHTML=cards.map(function(c){
     return '<div class="kpi'+(c.warn?' warn':'')+'"><div class="kl">'+c.l+'</div><div class="kv">'+c.v+'</div><div class="ks">'+c.s+'</div></div>';
@@ -2892,18 +2926,73 @@ function suppUSCC(name){
   for(var i=0;i<12;i++){h=(h*1103515245+12345)>>>0;s+=chars[h%chars.length]}
   return s;   /* 91 + 4 位地区 + 12 位主体标识 = 18 位统一社会信用代码 */
 }
+function suppPhone(name){
+  var hs=suppHash(name+'_tel'), seg=function(n){var s='';for(var i=0;i<n;i++){hs=(hs*1103515245+12345)>>>0;s+=String(hs%10)}return s};
+  return '1'+[3,5,7,8,9][hs%5]+seg(9);   /* 11 位手机号，确定性生成（演示字段） */
+}
 function suppProfile(name){
   var ct=1+suppHash(name+'_ct')%5;
   var m26=ROWS.filter(function(r){return r.supplier===name&&r.month&&r.month.indexOf('2026')===0});
   return {
     supplier_name:name,
     unified_social_code:suppUSCC(name),
+    contact_phone:suppPhone(name),
     company_type:ct,
     is_zc:(/直销/.test(name)||suppHash(name+'_zc')%4===0)?1:0,
     is_third_shop:(/商城|电商/.test(name)||suppHash(name+'_shop')%5===0)?1:0,
     has_data_2026:m26.length?1:0,
     amt_2026_wan:Math.round(sum(m26,amtOf)/1e4*100)/100
   };
+}
+/* V1.38 供应商供应品类：按二级品类(std)聚合该供应商全部清单行；
+   每个品类给出结算额 / 金额占比 / 涉及品牌(按金额排序) / 清单项数，按金额降序 */
+function suppCategories(name){
+  var rows=ROWS.filter(function(r){return r.supplier===name&&stdOf(r)});
+  var groups=groupAmt(rows,function(r){return r.std});
+  var total=sum(groups,function(g){return g.amt});
+  return groups.map(function(g,i){
+    var bm={};
+    g.rows.forEach(function(r){var b=brandOf(r);if(b!=='未识别品牌')bm[b]=(bm[b]||0)+amtOf(r)});
+    var brands=Object.keys(bm).sort(function(a,b){return bm[b]-bm[a]});
+    var sd=STD_L2[g.k];
+    return {no:i+1,code:g.k,name:sd?sd.name:g.k,l1:sd?sd.l1name:'',
+      amt:g.amt,share:total?g.amt/total:0,n:g.n,brands:brands};
+  });
+}
+/* V1.38 供应品类表格：排名 / 品类 / 结算额 / 占比条 / 主要品牌 / 清单项 */
+function suppCatTableHtml(list){
+  var h='<table class="dt sd-cat-dt"><thead><tr>'+
+    '<th class="c" style="width:46px">排名</th><th>供应品类</th><th class="r">结算金额</th>'+
+    '<th class="r" style="width:132px">金额占比</th><th>主要品牌</th><th class="r" style="width:64px">清单项</th></tr></thead><tbody>';
+  if(!list.length)h+='<tr><td colspan="6" style="text-align:center;color:var(--t3);padding:22px 0">该供应商暂无品类结算数据</td></tr>';
+  list.forEach(function(x){
+    var bnames=x.brands.slice(0,3), more=x.brands.length-3;
+    var bhtml=x.brands.length
+      ? bnames.map(function(b){return '<span class="sd-brand">'+esc(b)+'</span>'}).join('')+(more>0?'<span class="sd-brand-more" title="'+esc(x.brands.join('、'))+'">+' +more+'</span>':'')
+      : '<span class="miss">未识别品牌</span>';
+    h+='<tr><td class="c"><span class="rankno'+(x.no<=3?' t'+x.no:'')+'">'+x.no+'</span></td>'+
+       '<td><div class="sd-cat-name">'+esc(x.name)+'</div><div class="sd-cat-l1">'+esc(x.l1)+'</div></td>'+
+       '<td class="r ramt">'+fm(x.amt)+'</td>'+
+       '<td class="r"><div class="sd-share"><span>'+fp(x.share)+'</span><i><b style="width:'+Math.min(100,x.share*100).toFixed(1)+'%"></b></i></div></td>'+
+       '<td><div class="sd-brands">'+bhtml+'</div></td>'+
+       '<td class="r">'+x.n+'</td></tr>';
+  });
+  return h+'</tbody></table>';
+}
+var sdCatData=[];
+function suppCatInfo(){
+  var total=sdCatData.length, size=state.sdCatPageSize||8;
+  var pages=Math.max(1,Math.ceil(total/size)), page=Math.max(1,Math.min(pages,state.sdCatPage||1));
+  return {total:total,pages:pages,page:page,size:size,slice:sdCatData.slice((page-1)*size,page*size)};
+}
+function renderSuppCat(){
+  var body=document.getElementById('sdCatBody'); if(!body)return;
+  var info=suppCatInfo(); state.sdCatPage=info.page;
+  body.innerHTML=suppCatTableHtml(info.slice);
+  var pg=document.getElementById('sdCatPager');
+  if(pg)pg.innerHTML=info.total?pagerHTML(info.total,info.page,info.size,[8,15,30,60]):'';
+  var sub=document.getElementById('sdCatSub');
+  if(sub)sub.textContent=info.total?('共 '+info.total+' 个品类 · 按结算金额降序'):'暂无品类数据';
 }
 function openSuppDetail(name){
   var d=suppProfile(name);
@@ -2919,6 +3008,7 @@ function openSuppDetail(name){
   var baseRows=[
     ['供应商名称',esc(d.supplier_name)],
     ['社会统一信用代码','<span class="uscc">'+esc(d.unified_social_code)+'</span>'],
+    ['联系电话','<span class="uscc">'+esc(d.contact_phone)+'</span>'],
     ['单位性质',esc(SUPP_COMPANY_TYPE[d.company_type]||'其他企业')+' <span class="code">'+d.company_type+'</span>']
   ];
   var attrRows=[
@@ -2926,6 +3016,7 @@ function openSuppDetail(name){
     ['是否第三方店铺',yn(d.is_third_shop)],
     ['2026年是否有结算',yn(d.has_data_2026)]
   ];
+  sdCatData=suppCategories(name); state.sdCatPage=1;
   document.getElementById('suppDetailBody').innerHTML=
     '<div class="sd-hero">'+
       '<div class="sd-hero-top"><span class="sd-hero-label">2026年不含税结算金额（万元）</span><span class="sd-hero-tag">2026</span></div>'+
@@ -2933,7 +3024,10 @@ function openSuppDetail(name){
       '<div class="sd-hero-foot">'+(d.has_data_2026?'本年度有结算记录':'本年度暂无结算记录')+'</div>'+
     '</div>'+
     '<div class="sd-sec">基础信息</div><div class="sd-card">'+table(baseRows)+'</div>'+
-    '<div class="sd-sec">经营属性</div><div class="sd-card">'+table(attrRows)+'</div>';
+    '<div class="sd-sec">经营属性</div><div class="sd-card">'+table(attrRows)+'</div>'+
+    '<div class="sd-sec sd-sec-row"><span>供应品类</span><span class="sd-sec-sub" id="sdCatSub"></span></div>'+
+    '<div class="sd-card sd-cat-card"><div id="sdCatBody"></div><div class="pager sd-cat-pager" id="sdCatPager"></div></div>';
+  renderSuppCat();
   document.getElementById('suppDetailMask').classList.add('on');
   document.getElementById('suppDetailModal').classList.add('on');
   lockPage('suppDetail');
@@ -4378,6 +4472,26 @@ document.getElementById('tSuppFull').addEventListener('click',function(e){
 });
 document.getElementById('suppDetailClose').addEventListener('click',closeSuppDetail);
 document.getElementById('suppDetailMask').addEventListener('click',closeSuppDetail);
+/* V1.38 供应商详情里的供应品类分页：容器每次重建，故在静态 #suppDetailBody 上委托 */
+document.getElementById('suppDetailBody').addEventListener('click',function(e){
+  var btn=e.target.closest('#sdCatPager button[data-pg]'); if(!btn||btn.disabled)return;
+  var p=parseInt(btn.getAttribute('data-pg'),10); if(isNaN(p))return;
+  var info=suppCatInfo(); p=Math.max(1,Math.min(info.pages,p));
+  if(p===state.sdCatPage)return;
+  state.sdCatPage=p; renderSuppCat();
+});
+document.getElementById('suppDetailBody').addEventListener('change',function(e){
+  var info=suppCatInfo();
+  var s=e.target.closest('#sdCatPager [data-pg-size]');
+  if(s){state.sdCatPageSize=+s.value||8;state.sdCatPage=1;renderSuppCat();return}
+  var j=e.target.closest('#sdCatPager [data-pg-jump]'); if(!j)return;
+  var p=parseInt(j.value,10);
+  if(!isNaN(p)){
+    p=Math.max(1,Math.min(info.pages,p));
+    if(p!==state.sdCatPage){state.sdCatPage=p;renderSuppCat();return}
+  }
+  renderSuppCat();
+});
 /* 弹窗内品牌详情：与排行榜一致，基于当前品类范围数据打开抽屉 */
 document.getElementById('tRankFull').addEventListener('click',function(e){
   var g=e.target.closest('[data-brand]'); if(!g)return;
