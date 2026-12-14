@@ -442,11 +442,38 @@ svg text{font-family:inherit}
 .mm-brand-line{display:flex;align-items:center;gap:8px;min-height:26px}
 .mm-brand-lab{font-size:11px;color:var(--t3);flex:none}
 .mm-brand-line #mmBrandSelChips{padding-bottom:0}
-/* V1.39 明细弹窗组织筛选行 */
+/* V1.39 明细弹窗组织筛选行（V1.40 改为按钮+层级弹窗） */
 .mm-org-line{display:flex;align-items:center;gap:8px;min-height:24px;margin-top:7px;padding-top:7px;border-top:1px dashed var(--line2)}
-.mm-org-sel{height:24px;max-width:320px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:#fff;font-family:inherit;font-size:11.5px;color:var(--t2);cursor:pointer}
-.mm-org-sel:focus{outline:0;border-color:var(--blue)}
-.mm-org-sel.on{border-color:var(--blue);color:var(--blue);font-weight:600}
+.mm-org-btn{display:inline-flex;align-items:center;gap:6px;height:24px;max-width:300px;padding:0 9px;border:1px solid var(--line);
+  border-radius:6px;background:#fff;font-family:inherit;font-size:11.5px;color:var(--t2);cursor:pointer;flex:none;transition:border-color .15s,background .15s,color .15s}
+.mm-org-btn:hover{border-color:#9CC6E8;background:var(--blue-bg)}
+.mm-org-btn.on{border-color:#9CC6E8;background:var(--blue-bg);color:var(--blue);font-weight:600}
+.mm-org-btn-txt{max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mm-org-btn-caret{flex:none;width:0;height:0;border:4px solid transparent;border-top-color:#9FB0C0;margin-top:3px}
+.mm-org-btn.on .mm-org-btn-caret{border-top-color:var(--blue)}
+.mm-org-line #mmOrgChips{padding-bottom:0}
+/* V1.40 组织层级筛选弹窗：叠在明细弹窗之上 */
+#mmOrgMask{z-index:66}
+#mmOrgModal{width:540px;height:min(80vh,640px);z-index:67}
+.mm-org-hd-sub{font-size:11.5px;color:var(--t3);margin-left:2px}
+.mm-org-bar{display:flex;align-items:center;gap:10px;padding:10px 18px 0;background:#fff;flex:none}
+.mm-org-bar .ot-search{flex:1;padding:0;border:0}
+.mm-org-bar .ot-search .bx{right:8px;top:7px}
+.mm-org-stat{display:flex;align-items:center;gap:9px;padding:8px 18px 8px;background:#fff;flex:none;
+  font-size:10.5px;color:var(--t3);border-bottom:1px solid var(--line2)}
+.mm-org-stat b{color:var(--blue);cursor:pointer;font-weight:600}
+.mm-org-stat b:hover{text-decoration:underline}
+.mm-org-stat #mmOrgCnt{color:var(--t2);font-weight:600}
+.mm-org-tip{margin-left:auto;color:#A9B8C6}
+.mm-org-modal .modal-bd{background:#fff}
+.mm-org-tree{padding:6px 12px 10px;background:#fff}
+.mm-org-tree .ot-node{height:26px}
+.mm-org-tree .ot-grp{padding-left:6px}
+.mm-org-tree .ot-unit{padding-left:20px}
+.mm-org-tree .ot-sub{padding-left:38px}
+.mm-org-tree .ot-sub .ot-nm{color:var(--t3);font-size:11px}
+.mm-org-tree .ot-sub.on .ot-nm{color:var(--blue);font-weight:600}
+.mm-org-modal .tf-ft{padding:10px 18px}
 .modal-bd{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .mm-scroll{flex:1;min-height:0;overflow-y:auto;padding:14px 20px 20px}
 #rankFullCat{flex:1;min-height:0;overflow-y:auto;padding:14px 20px 20px}
@@ -876,14 +903,39 @@ table.sp-tbl .sp-bn:hover .sp-go{color:var(--blue)}
         <span class="mx-selchips" id="mmBrandSelChips"></span>
         <button type="button" class="mx-summary-open" id="mmBrandOpen" title="弹窗选择品牌（可搜索 / 多选）">选择品牌</button>
       </div>
-      <!-- V1.39 组织筛选：局属2级单位下拉，只影响本弹窗 -->
+      <!-- V1.40 组织筛选：点击弹窗，按「局 › 业务板块 › 局属2级单位 › 局属3级单位」层级勾选，只影响本弹窗 -->
       <div class="mm-org-line">
         <span class="mm-brand-lab">组织</span>
-        <select id="mmOrgSel" class="mm-org-sel" title="按局属2级单位筛选（只影响本弹窗）"><option value="">全部组织</option></select>
+        <button type="button" class="mm-org-btn" id="mmOrgOpen" title="按组织层级筛选（局属2级 / 3级单位，只影响本弹窗）">
+          <span class="mm-org-btn-txt" id="mmOrgBtnTxt">全部组织</span>
+          <span class="mm-org-btn-caret"></span>
+        </button>
+        <span class="mx-selchips" id="mmOrgChips"></span>
       </div>
     </div>
   </div>
   <div class="modal-bd" id="mmBody"></div>
+</div>
+
+<!-- V1.40 明细弹窗的组织筛选：层级弹窗（层级同【组织×品牌】左侧组织树） -->
+<div class="mm-mask" id="mmOrgMask"></div>
+<div class="tf-modal mm-org-modal" id="mmOrgModal" role="dialog" aria-modal="true">
+  <div class="tf-hd">
+    <h2>选择组织</h2>
+    <div class="mm-org-hd-sub">局属2级 / 3级单位 · 只影响当前明细弹窗</div>
+    <div class="close" id="mmOrgClose">×</div>
+  </div>
+  <div class="mm-org-bar">
+    <div class="ot-search mm-org-search"><input type="text" id="mmOrgQ" placeholder="搜索组织名称"><i class="bx" id="mmOrgQx">×</i></div>
+  </div>
+  <div class="mm-org-stat" id="mmOrgStat">
+    <span id="mmOrgCnt">全部组织</span>
+    <b id="mmOrgPickAll" title="全选当前搜索结果里的二级单位">全选</b>
+    <b id="mmOrgClearAll" title="清空组织筛选，恢复全部组织">清空</b>
+    <span class="mm-org-tip">勾选二级单位＝该单位下全部三级单位</span>
+  </div>
+  <div class="modal-bd"><div class="ot-body mm-org-tree" id="mmOrgTree"></div></div>
+  <div class="tf-ft"><button class="btn pri" id="mmOrgDone">完成</button></div>
 </div>
 
 <!-- V1.24 矩阵「物料/规格」列点击：该规格的品牌明细（弹窗） -->
@@ -2182,10 +2234,21 @@ function mmCatMatch(r,code){
   var l2=STD_L2[code];
   return l2?r.std===code:(!!stdOf(r)&&stdOf(r).l1===code);
 }
-/* V1.39 组织筛选：按局属2级单位 org id 过滤（空数组 = 全部），叠在品牌筛选之上 */
-function mmOrgRows(){
+/* V1.40 组织筛选：支持「整二级单位」（'U17'）与「单个三级单位」（'U17|分公司'）两种粒度；
+   monthModal.orgUnits 为空数组 = 全部组织 */
+function mmOrgMatch(r){
+  var list=monthModal.orgUnits||[];
+  if(!list.length)return true;
+  var id=orgOf(r);
+  return list.indexOf(id)>=0||list.indexOf(id+'|'+(r.sub||''))>=0;
+}
+function mmOrgRows(){return monthModal.rows.filter(mmOrgMatch)}
+/* 组织树取数：只叠加品牌 / 品类筛选，不叠加组织筛选本身，
+   否则勾掉某个单位后树里其他单位会全部变成 0 */
+function mmOrgScope(){
   var rs=monthModal.rows;
-  if(monthModal.orgUnits&&monthModal.orgUnits.length)rs=rs.filter(function(r){return monthModal.orgUnits.indexOf(orgOf(r))>=0});
+  if(monthModal.brands.length)rs=rs.filter(function(r){return monthModal.brands.indexOf(brandOf(r))>=0});
+  if(monthModal.cat)rs=rs.filter(function(r){return mmCatMatch(r,monthModal.cat)});
   return rs;
 }
 function mmBrandRows(){
@@ -2284,15 +2347,211 @@ function renderMMTree(){
   if(non.length)h+='<div class="mm-tree-item'+(cur==='__nonmat__'?' on':'')+'" data-cat="__nonmat__"><span class="nm">非物资类</span><span class="amt">'+fm(sum(non,amtOf))+'</span></div>';
   document.getElementById('mmTree').innerHTML=h;
 }
-/* V1.39 组织下拉：选项 = 当前范围全部行的局属2级单位（按金额降序），仅本弹窗生效 */
-function renderMMOrgSel(){
-  var el=document.getElementById('mmOrgSel'); if(!el)return;
-  var cur=(monthModal.orgUnits&&monthModal.orgUnits[0])||'';
-  el.innerHTML='<option value="">全部组织</option>'+mmOrgAll().map(function(id){
-    return '<option value="'+esc(id)+'">'+esc(orgUnitName(id))+'</option>';
-  }).join('');
-  el.value=cur;
-  el.classList.toggle('on',!!cur);
+/* ---------- V1.40 组织层级筛选弹窗 ----------
+   层级：局（ORG_ROOT）› 6 个业务板块（ORG_TREE）› 局属2级单位 › 局属3级单位（分公司，取自行数据），
+   与【组织×品牌】左侧组织树同一套层级；勾选结果写回 monthModal.orgUnits，只影响本弹窗。 */
+var mmOrgQ='', mmOrgOpenMap={};
+function mmOrgList(){return (monthModal.orgUnits||[]).slice()}
+function mmOrgTokParts(t){var i=t.indexOf('|');return i<0?[t,'']:[t.slice(0,i),t.slice(i+1)]}
+function mmOrgTokShort(t){var p=mmOrgTokParts(t);return p[1]?(orgShort(p[0])+' › '+p[1]):orgShort(p[0])}
+function mmOrgTokFull(t){var p=mmOrgTokParts(t);return p[1]?(orgUnitName(p[0])+' › '+p[1]):orgUnitName(p[0])}
+/* 触发器：按钮文案 = 全部组织 / 单个名称 / 已选 N 项；已选项以 chip 逐个可移除 */
+function renderMMOrgBtn(){
+  var list=mmOrgList(), btn=document.getElementById('mmOrgOpen'), txt=document.getElementById('mmOrgBtnTxt');
+  if(btn&&txt){
+    if(!list.length){
+      txt.textContent='全部组织'; btn.classList.remove('on');
+      btn.title='按组织层级筛选（局属2级 / 3级单位，只影响本弹窗）';
+    }else{
+      txt.textContent=list.length===1?mmOrgTokShort(list[0]):('已选 '+list.length+' 项组织');
+      btn.classList.add('on'); btn.title=list.map(mmOrgTokFull).join('、');
+    }
+  }
+  var box=document.getElementById('mmOrgChips'); if(!box)return;
+  /* 单个已选时按钮已显示名称，不再重复出 chip；多选时按钮显示计数、chip 逐个可移除 */
+  box.innerHTML=list.length>1
+    ? list.map(function(t){
+        return '<span class="mx-selchip" data-mm-org-rm="'+esc(t)+'" title="'+esc(mmOrgTokFull(t)+'　点击移除')+'">'+
+          esc(mmOrgTokShort(t))+'<span class="x">×</span></span>';
+      }).join('')
+    : '';
+}
+/* 组织树数据：按当前品牌 / 品类范围聚合二级与三级单位金额（金额只用于展示与排序） */
+function mmOrgTreeData(){
+  var rs=mmOrgScope(), by={}, order=[];
+  rs.forEach(function(r){
+    var id=orgOf(r); if(!id)return;
+    var u=by[id];
+    if(!u){u=by[id]={id:id,amt:0,n:0,subs:{},subOrder:[]};order.push(id)}
+    u.amt+=amtOf(r); u.n++;
+    var s=r.sub||'未标注分公司';
+    if(!u.subs[s]){u.subs[s]={name:s,amt:0,n:0};u.subOrder.push(s)}
+    u.subs[s].amt+=amtOf(r); u.subs[s].n++;
+  });
+  var mk=function(id){
+    var u=by[id];
+    return {id:id,name:orgUnitName(id),short:orgShort(id),amt:u.amt,n:u.n,
+      subs:u.subOrder.map(function(s){return u.subs[s]}).sort(function(a,b){return b.amt-a.amt})};
+  };
+  var groups=[], seen={};
+  ORG_TREE.forEach(function(g){
+    var units=g.units.filter(function(id){return by[id]}).map(mk).sort(function(a,b){return b.amt-a.amt});
+    if(!units.length)return;
+    units.forEach(function(u){seen[u.id]=1});
+    groups.push({id:g.id,name:g.name,units:units});
+  });
+  var rest=order.filter(function(id){return !seen[id]});
+  if(rest.length)groups.push({id:'GX',name:'其他单位',units:rest.map(mk).sort(function(a,b){return b.amt-a.amt})});
+  return groups;
+}
+/* 二级单位勾选态：整单位 on / 仅部分三级单位 part */
+function mmOrgUnitCls(u,list){
+  if(list.indexOf(u.id)>=0)return 'on';
+  return u.subs.some(function(s){return list.indexOf(u.id+'|'+s.name)>=0})?'part':'';
+}
+function renderMMOrgTree(){
+  var box=document.getElementById('mmOrgTree'); if(!box)return;
+  var groups=mmOrgTreeData(), list=mmOrgList();
+  var q=(mmOrgQ||'').trim().toLowerCase();
+  var allUnits=[]; groups.forEach(function(g){g.units.forEach(function(u){allUnits.push(u)})});
+  var total=allUnits.length, onUnits=0, onSubs=0;
+  allUnits.forEach(function(u){
+    if(list.indexOf(u.id)>=0)onUnits++;
+    else u.subs.forEach(function(s){if(list.indexOf(u.id+'|'+s.name)>=0)onSubs++});
+  });
+  var cnt=document.getElementById('mmOrgCnt');
+  if(cnt)cnt.textContent=(!onUnits&&!onSubs)
+    ? ('全部 '+total+' 个二级单位')
+    : ('已选 '+(onUnits?onUnits+' 个二级单位':'')+(onUnits&&onSubs?' + ':'')+(onSubs?onSubs+' 个三级单位':''));
+  var rootCls=(total&&onUnits===total&&!onSubs)?'on':((onUnits||onSubs)?'part':'');
+  var rootOpen=mmOrgOpenMap['__root']!==false;
+  var h='<div class="ot-node ot-root '+rootCls+'" data-org-root="1">'+
+    '<span class="ot-caret'+(rootOpen?' open':'')+'"></span><span class="ot-cb"></span>'+
+    '<span class="ot-nm" title="'+esc(ORG_ROOT)+'">'+esc(ORG_ROOT)+'</span>'+
+    '<span class="ot-n">'+onUnits+'/'+total+'</span></div>';
+  var shown=0;
+  if(rootOpen)groups.forEach(function(g){
+    var units=g.units.filter(function(u){
+      if(!q)return true;
+      return (u.short+u.name).toLowerCase().indexOf(q)>=0||
+        u.subs.some(function(s){return s.name.toLowerCase().indexOf(q)>=0});
+    });
+    if(!units.length)return;
+    var gOn=0,gPart=0;
+    g.units.forEach(function(u){var c=mmOrgUnitCls(u,list);if(c==='on')gOn++;else if(c==='part')gPart++});
+    var gCls=(gOn===g.units.length)?'on':((gOn||gPart)?'part':'');
+    var gOpen=q?true:(mmOrgOpenMap['g:'+g.id]!==false);
+    h+='<div class="ot-node ot-grp '+gCls+'" data-grp="'+esc(g.id)+'">'+
+      '<span class="ot-caret'+(gOpen?' open':'')+'"></span><span class="ot-cb"></span>'+
+      '<span class="ot-nm" title="'+esc(g.name)+'">'+esc(g.name)+'</span>'+
+      '<span class="ot-n">'+gOn+'/'+g.units.length+'</span></div>';
+    if(!gOpen)return;
+    units.forEach(function(u){
+      var cls=mmOrgUnitCls(u,list);
+      var uOpen=q?true:!!mmOrgOpenMap['u:'+u.id];
+      shown++;
+      h+='<div class="ot-node ot-unit '+cls+(q?' hit':'')+'" data-org-unit="'+esc(u.id)+'">'+
+        '<span class="ot-caret'+(u.subs.length?(uOpen?' open':''):' leaf')+'"></span><span class="ot-cb"></span>'+
+        '<span class="ot-nm" title="'+esc(u.name)+'">'+esc(u.short)+'</span>'+
+        '<span class="ot-n">'+fm(u.amt)+'</span></div>';
+      if(!uOpen)return;
+      u.subs.forEach(function(s){
+        var on=cls==='on'||list.indexOf(u.id+'|'+s.name)>=0;
+        h+='<div class="ot-node ot-sub'+(on?' on':'')+'" data-org-unit="'+esc(u.id)+'" data-org-sub="'+esc(s.name)+'">'+
+          '<span class="ot-caret leaf"></span><span class="ot-cb"></span>'+
+          '<span class="ot-nm" title="'+esc(s.name)+'">'+esc(s.name)+'</span>'+
+          '<span class="ot-n">'+fm(s.amt)+'</span></div>';
+      });
+    });
+  });
+  if(!shown)h+='<div class="org-empty">'+(q?('没有匹配「'+esc(q)+'」的组织'):'当前范围没有可筛选的组织')+'</div>';
+  box.innerHTML=h;
+  var qx=document.getElementById('mmOrgQx'); if(qx)qx.classList.toggle('on',!!q);
+}
+/* 勾选写回：空数组即“全部组织”，与筛选未生效等价 */
+function mmOrgSet(list){
+  var uniq=[]; list.forEach(function(t){if(t&&uniq.indexOf(t)<0)uniq.push(t)});
+  monthModal.orgUnits=uniq;
+  renderMonthModal();
+  renderMMOrgTree();
+}
+function mmOrgUnitSubs(id){
+  var out=[];
+  mmOrgTreeData().forEach(function(g){g.units.forEach(function(u){if(u.id===id)out=u.subs.map(function(s){return s.name})})});
+  return out;
+}
+function mmOrgToggleUnit(id){
+  var list=mmOrgList(), toks=mmOrgUnitSubs(id).map(function(s){return id+'|'+s});
+  var whole=list.indexOf(id)>=0;
+  list=list.filter(function(t){return t!==id&&toks.indexOf(t)<0});
+  if(!whole)list.push(id);
+  mmOrgSet(list);
+}
+function mmOrgToggleSub(id,name){
+  var list=mmOrgList(), subs=mmOrgUnitSubs(id);
+  var allToks=subs.map(function(s){return id+'|'+s}), tok=id+'|'+name;
+  if(list.indexOf(id)>=0){                       /* 整单位已选 → 取消该三级单位，其余三级单位落到明细 */
+    list=list.filter(function(t){return t!==id});
+    allToks.forEach(function(t){if(t!==tok&&list.indexOf(t)<0)list.push(t)});
+  }else if(list.indexOf(tok)>=0){
+    list=list.filter(function(t){return t!==tok});
+  }else{
+    list.push(tok);
+  }
+  /* 该单位下三级单位全被选中时收起为整单位，保持界面简洁 */
+  var selAll=allToks.length&&allToks.every(function(t){return list.indexOf(t)>=0});
+  if(selAll){
+    list=list.filter(function(t){return allToks.indexOf(t)<0});
+    if(list.indexOf(id)<0)list.push(id);
+  }
+  mmOrgSet(list);
+}
+function mmOrgToggleGroup(gid){
+  var g=mmOrgTreeData().filter(function(x){return x.id===gid})[0]; if(!g)return;
+  var list=mmOrgList(), ids=g.units.map(function(u){return u.id});
+  var on=g.units.filter(function(u){return mmOrgUnitCls(u,list)==='on'}).length;
+  list=list.filter(function(t){return ids.indexOf(mmOrgTokParts(t)[0])<0});
+  if(on!==g.units.length)ids.forEach(function(id){list.push(id)});
+  mmOrgSet(list);
+}
+function mmOrgToggleAll(){
+  var list=mmOrgList(), units=[];
+  mmOrgTreeData().forEach(function(g){g.units.forEach(function(u){units.push(u)})});
+  var all=units.length&&units.every(function(u){return mmOrgUnitCls(u,list)==='on'});
+  mmOrgSet(all?[]:units.map(function(u){return u.id}));
+}
+/* 「全选」＝勾上当前搜索结果：二级单位命中则整单位勾选，仅三级单位命中则只勾该三级单位 */
+function mmOrgPickVisible(){
+  var q=(mmOrgQ||'').trim().toLowerCase();
+  if(!q){mmOrgSet([]);return}
+  var list=mmOrgList();
+  mmOrgTreeData().forEach(function(g){g.units.forEach(function(u){
+    var hitUnit=(u.short+u.name).toLowerCase().indexOf(q)>=0;
+    var hitSubs=u.subs.some(function(s){return s.name.toLowerCase().indexOf(q)>=0});
+    if(!hitUnit&&!hitSubs)return;
+    if(hitUnit){
+      list=list.filter(function(t){return mmOrgTokParts(t)[0]!==u.id});
+      list.push(u.id);
+    }else{
+      list=list.filter(function(t){return t!==u.id});
+      u.subs.forEach(function(s){
+        if(s.name.toLowerCase().indexOf(q)>=0&&list.indexOf(u.id+'|'+s.name)<0)list.push(u.id+'|'+s.name);
+      });
+    }
+  })});
+  mmOrgSet(list);
+}
+function openMMOrg(){
+  mmOrgQ=''; mmOrgOpenMap={};
+  var q=document.getElementById('mmOrgQ'); if(q)q.value='';
+  renderMMOrgTree();
+  document.getElementById('mmOrgMask').classList.add('on');
+  document.getElementById('mmOrgModal').classList.add('on');
+}
+function closeMMOrg(){
+  document.getElementById('mmOrgMask').classList.remove('on');
+  document.getElementById('mmOrgModal').classList.remove('on');
+  var box=document.getElementById('mmOrgTree'); if(box)box.innerHTML='';
 }
 function renderMonthModal(){
   var all=monthModal.rows, rs=mmRows();
@@ -2301,7 +2560,7 @@ function renderMonthModal(){
     '　结算金额 '+fm(baseTotal)+'　·　'+all.length+' 条清单项'+
     (mmFiltered()?('　｜　筛选后 '+fm(total)+'（占 '+fp(baseTotal?total/baseTotal:0)+'）'):'');
   renderMMBrandChips();
-  renderMMOrgSel();
+  renderMMOrgBtn();
   document.getElementById('mmBody').innerHTML='<div class="mm-cat-layout"><div class="mm-tree" id="mmTree"></div>'+
     '<div class="mm-data">'+mmNote()+mmCatTableHtml(rs,baseTotal,total)+'</div></div>';
   renderMMTree();
@@ -2312,6 +2571,7 @@ function openMonthModal(month,scopeRows,scopeType){
   var rows=(scopeType==='channel')?scopeRows:scopeRows.filter(function(r){return r.month===month});
   if(!rows.length)return;
   monthModal={open:true,month:month,rows:rows,brands:[],cat:'',orgUnits:[],scopeType:scopeType||'month'};
+  mmOrgQ=''; mmOrgOpenMap={};
   document.getElementById('mmTitle').textContent=month+' 结算金额明细';
   renderMonthModal();
   document.getElementById('mmMask').classList.add('on');
@@ -2320,6 +2580,7 @@ function openMonthModal(month,scopeRows,scopeType){
 }
 function closeMonthModal(){
   monthModal.open=false;
+  closeMMOrg();                       /* V1.40：组织层级弹窗随明细弹窗一起关闭 */
   document.getElementById('mmMask').classList.remove('on');
   document.getElementById('mm').classList.remove('on');
   unlockPage('mm');
@@ -4647,10 +4908,48 @@ function openMMBrandPicker(){
   });
 }
 document.getElementById('mmBrandOpen').addEventListener('click',openMMBrandPicker);
-/* V1.39 组织筛选：单选局属2级单位，只影响本弹窗，与品牌/品类叠加 */
-document.getElementById('mmOrgSel').addEventListener('change',function(){
-  monthModal.orgUnits=this.value?[this.value]:[];
-  renderMonthModal();
+/* V1.40 组织筛选：弹窗 + 层级勾选，只影响本弹窗，与品牌 / 品类叠加 */
+document.getElementById('mmOrgOpen').addEventListener('click',openMMOrg);
+document.getElementById('mmOrgClose').addEventListener('click',closeMMOrg);
+document.getElementById('mmOrgDone').addEventListener('click',closeMMOrg);
+document.getElementById('mmOrgMask').addEventListener('click',closeMMOrg);
+document.getElementById('mmOrgClearAll').addEventListener('click',function(){mmOrgSet([])});
+document.getElementById('mmOrgPickAll').addEventListener('click',mmOrgPickVisible);
+document.getElementById('mmOrgQ').addEventListener('input',function(){
+  mmOrgQ=this.value; renderMMOrgTree();
+});
+document.getElementById('mmOrgQx').addEventListener('click',function(){
+  mmOrgQ=''; document.getElementById('mmOrgQ').value=''; renderMMOrgTree();
+});
+/* 树节点：caret 展开 / 收起，其余区域点击＝切换勾选（父级联动子级） */
+document.getElementById('mmOrgTree').addEventListener('click',function(e){
+  var node=e.target.closest('.ot-node'); if(!node)return;
+  var onCaret=!!e.target.closest('.ot-caret');
+  var uid=node.getAttribute('data-org-unit')||'', sub=node.getAttribute('data-org-sub');
+  if(onCaret){
+    if(node.hasAttribute('data-org-root')){
+      mmOrgOpenMap['__root']=(mmOrgOpenMap['__root']===false);
+      renderMMOrgTree();
+    }else if(node.hasAttribute('data-grp')){
+      var gk='g:'+node.getAttribute('data-grp');
+      mmOrgOpenMap[gk]=(mmOrgOpenMap[gk]===false);
+      renderMMOrgTree();
+    }else if(uid&&sub===null){
+      mmOrgOpenMap['u:'+uid]=!mmOrgOpenMap['u:'+uid];
+      renderMMOrgTree();
+    }
+    return;
+  }
+  if(node.hasAttribute('data-org-root')){mmOrgToggleAll();return}
+  if(node.hasAttribute('data-grp')){mmOrgToggleGroup(node.getAttribute('data-grp'));return}
+  if(sub!==null&&sub!==undefined){mmOrgToggleSub(uid,sub);return}
+  if(uid){mmOrgToggleUnit(uid)}
+});
+/* 已选组织 chip 单个移除 */
+document.getElementById('mmOrgChips').addEventListener('click',function(e){
+  var x=e.target.closest('[data-mm-org-rm]'); if(!x)return;
+  var t=x.getAttribute('data-mm-org-rm');
+  mmOrgSet(mmOrgList().filter(function(v){return v!==t}));
 });
 document.getElementById('mmBrandSelChips').addEventListener('click',function(e){
   var x=e.target.closest('[data-mm-rm]'); if(!x)return;
@@ -4665,6 +4964,7 @@ document.getElementById('mmBody').addEventListener('click',function(e){
 document.addEventListener('keydown',function(e){
   if(e.key!=='Escape')return;
   /* V1.25：抽屉可叠加在弹窗之上，先关最上层（抽屉），弹窗保持打开 */
+  if(document.getElementById('mmOrgModal').classList.contains('on')){closeMMOrg();return}
   if(document.getElementById('drawer').classList.contains('on')){closeDrawer();return}
   if(spModal.open){closeSpecModal();return}
   if(document.getElementById('suppDetailModal').classList.contains('on')){closeSuppDetail();return}
