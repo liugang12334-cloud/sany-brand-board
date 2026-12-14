@@ -1936,29 +1936,32 @@ function goBandFromBrand(name){
    ===================================================================== */
 var dCtx={name:'',rows:[],scope:[]};
 function dBandRows(){return dCtx.rows.filter(function(r){return isMat(r)&&stdOf(r)&&r.price>0})}
-/* 品牌详情里的价格带：品类 › 小类 两级单选；物料/规格不在此展示、不传参、不参与联动 */
+/* 品牌详情里的价格带：V1.34 移除一级品类筛选项，只保留二级品类单选（平铺全部有数据的二级）；
+   物料/规格不在此展示、不传参、不参与联动。c1 仍作为内部字段保留用于路径文案与默认落点，但不再是可选项。 */
 function dBandCtx(b,rows){
   var opts=catOptionsAll(rows);
-  if(!opts.some(function(g){return g.code===b.c1})){b.c1='';b.c2=''}
-  var g=opts.filter(function(x){return x.code===b.c1})[0];
-  if(b.c2&&(!g||!g.l2.some(function(c){return c[0]===b.c2})))b.c2='';
-  var inC1=g?rows.filter(function(r){return stdOf(r).l1===b.c1}):rows;
-  var inC2=b.c2?inC1.filter(function(r){return r.std===b.c2}):[];
-  return {opts:opts,g:g,inC1:inC1,inC2:inC2};
+  var valid={}; opts.forEach(function(g){g.l2.forEach(function(c){valid[c[0]]=1})});
+  if(b.c2&&!valid[b.c2])b.c2='';
+  var inC2=b.c2?rows.filter(function(r){return isMat(r)&&r.std===b.c2}):[];
+  return {opts:opts,inC2:inC2};
 }
 function fillBandSelects(els,b,ctx){
-  var g=ctx.g;
-  els[0].innerHTML='<option value="">全部品类（请选择）</option>'+ctx.opts.map(function(x){return '<option value="'+x.code+'">'+esc(x.name)+'</option>'}).join('');
-  els[0].value=b.c1;
-  els[1].innerHTML=!g?'<option value="">—</option>':'<option value="">全部小类</option>'+g.l2.map(function(c){return '<option value="'+c[0]+'">'+esc(c[1])+'</option>'}).join('');
-  els[1].value=b.c2; els[1].disabled=!g;
-  els.forEach(function(e){e.classList.toggle('on',!!e.value)});
+  var dup=l2DupNames(), sel=els[0];
+  var items=[];
+  ctx.opts.forEach(function(g){g.l2.forEach(function(c){
+    items.push({code:c[0],name:c[1],l1:g.name});
+  })});
+  sel.innerHTML='<option value="">全部二级品类</option>'+items.map(function(it){
+    return '<option value="'+esc(it.code)+'">'+esc(it.name)+(dup[it.name]?'（'+esc(it.l1)+'）':'')+'</option>';
+  }).join('');
+  sel.value=b.c2;
+  sel.classList.toggle('on',!!sel.value);
 }
 function renderDBand(){
   var body=document.getElementById('dBandBody'); if(!body)return;
   var b=state.dBand, rows=dBandRows();
-  var ctx=dBandCtx(b,rows), inC1=ctx.inC1, inC2=ctx.inC2;
-  fillBandSelects(['dBandC1','dBandC2'].map(function(id){return document.getElementById(id)}),b,ctx);
+  var ctx=dBandCtx(b,rows), inC2=ctx.inC2;
+  fillBandSelects([document.getElementById('dBandC2')],b,ctx);
   var h='', items, title, hint='', cur=null, listTitle;
   if(b.c2){
     cur=inC2; title='该小类下各品牌的价格带'; hint=''; listTitle='品牌';
@@ -1970,12 +1973,8 @@ function renderDBand(){
       it.attr='class="'+(self?'focus':(unk?'':'clk'))+'"'+
         (!self&&!unk?' data-band="brand" data-key="'+esc(it.key)+'" title="点击查看该品牌详情"':'');
     });
-  }else if(b.c1){
-    cur=inC1; title='该品牌在该品类下各小类的价格带'; listTitle='小类';
-    items=bandItems(inC1,stdKeyOf,function(k){return esc(STD_L2[k].name)});
-    items.forEach(function(it){it.attr=bandRowAttr('l2',it.key)});
   }else{
-    /* V1.26：与看板「品类价格带」一致，不再展示一级大类价格带，默认直接看二级品类 */
+    /* V1.34：移除一级品类筛选后，未选二级时统一默认展示各二级品类价格带（与原看板 V1.26 口径一致） */
     title='该品牌在各二级品类的价格带'; listTitle='二级品类';
     items=bandItems(rows,stdKeyOf,function(k){return esc(STD_L2[k].name)});
     items.forEach(function(it){it.attr=bandRowAttr('l2',it.key)});
@@ -3702,7 +3701,7 @@ function openBrand(name,scopeRows,leafCtx){
   h+='<div class="panel" style="margin-bottom:12px"><div class="ph"><h3>供应商分布</h3><span class="ps">品牌-供应商绑定</span></div>'+chartBars(suppData,{labelW:126,width:786})+'</div>';
   /* 价格带模块：单独成模块，位于「项目清单 TOP 10」上方（评审意见：调整位置） */
   h+='<div class="panel" id="dBandPanel" style="margin-bottom:12px"><div class="ph"><h3>价格带</h3>'+
-    '<span class="pa"><span class="rcat"><select class="bsel" id="dBandC1"></select><span class="csep">›</span><select class="bsel" id="dBandC2"></select></span></span></div>'+
+    '<span class="pa"><span class="rcat"><select class="bsel" id="dBandC2" title="选择二级品类"></select></span></span></div>'+
     '<div id="dBandBody"></div></div>';
   h+='<div class="panel" style="margin-bottom:12px"><div class="ph"><h3>项目清单 TOP 10</h3><span class="ps">按金额降序</span></div>'+
     '<div class="tbl-scroll"><table class="dt"><thead><tr><th>项目</th><th>区域</th><th>分公司</th><th class="r">金额</th><th class="r">占比</th><th class="r">清单项</th></tr></thead><tbody>'+
@@ -4375,9 +4374,9 @@ document.getElementById('cBand').addEventListener('change',function(e){
    以及两个跳转：右侧小块 → 滚到下方价格带模块；价格带模块 → 看板页「品类价格带」（定位到该品牌并高亮） */
 document.getElementById('dBody').addEventListener('change',function(e){
   var t=e.target, b=state.dBand;
-  if(t.id==='dBandC1'){b.c1=t.value;b.c2=''}
-  else if(t.id==='dBandC2')b.c2=t.value;
+  if(t.id==='dBandC2')b.c2=t.value;   /* V1.34：仅二级单选；c1 作为内部字段同步供路径/默认落点使用 */
   else return;
+  if(b.c2&&STD_L2[b.c2])b.c1=STD_L2[b.c2].l1; else if(!b.c2)b.c1='';
   renderDBand();
 });
 document.getElementById('dBody').addEventListener('click',function(e){
