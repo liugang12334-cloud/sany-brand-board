@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>品牌看板 · 演示原型 V1.4</title>
+<title>品牌看板 · 演示原型 V1.5</title>
 <style>
 :root{
   --bg:#F4F7FA; --card:#fff; --line:#E3E9EF; --line2:#EFF3F7;
@@ -46,6 +46,9 @@ table.dt.band-tbl tbody tr.clk{cursor:pointer}
 table.dt.band-tbl tbody tr.clk:hover{background:#F0F6FC}
 table.dt.band-tbl tbody tr.focus td{background:#FFF4E5}
 table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--orange)}
+/* V1.26 品类价格带分页条：贴在清单下方 */
+#bandPager{margin-top:8px;border:1px solid var(--line2);border-radius:8px;padding:7px 10px;background:#FBFCFE}
+#bandPager .pg-info{color:var(--t2)}
 .badge{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:11px;padding:2px 10px;font-size:11px}
 .wrap{max-width:1560px;margin:0 auto;padding:16px 22px 40px}
 
@@ -111,6 +114,87 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 .chip.half .ck{border-color:var(--blue)}
 .chip.half .ck::after{content:"";position:absolute;left:2px;top:4px;width:5px;height:2px;background:var(--blue)}
 .chip.l1.active{box-shadow:inset 0 -2px 0 var(--blue)}
+/* V1.8 区域×品牌：筛选区为单行制（区域一行；品牌/品类按标签切换一行） */
+.mx-filters{padding:5px 0 3px}
+.mx-line{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0;padding:5px 0;border-bottom:1px dashed var(--line2)}
+.mx-line:last-of-type{border-bottom:0}
+.mx-line[hidden]{display:none}
+.mx-lb{font-size:11.5px;color:var(--t2);font-weight:600;flex:none;min-width:24px}
+.mx-line-chips{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:2px;margin:0}
+.mx-line-chips::-webkit-scrollbar{height:4px}
+.mx-line-chips::-webkit-scrollbar-thumb{background:#D3DEE9;border-radius:2px}
+.mx-line-chips .chip{flex:none}
+.mx-ops{flex:none;font-size:10.5px;color:var(--t3);white-space:nowrap}
+.mx-ops b{color:var(--blue);cursor:pointer;font-weight:600}
+.mx-ops b:hover{text-decoration:underline}
+.mx-ops i{font-style:normal;color:#C6D0DA;margin:0 2px}
+/* ===== V1.12 组织树（局 › 业务板块 › 二级单位）：左侧树 + 右侧矩阵 ===== */
+.org-wrap{display:flex;gap:10px;align-items:flex-start}
+.org-main{flex:1;min-width:0}
+.org-tree{flex:0 0 232px;min-width:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;
+  background:#FBFDFF;position:sticky;top:8px;max-height:min(760px,calc(100vh - 120px))}
+.ot-hd{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:7px 10px 6px;border-bottom:1px solid var(--line2)}
+.ot-hd .ot-title{font-size:12px;font-weight:600;color:var(--t1)}
+.ot-cnt{font-size:10.5px;color:var(--t3)}
+.ot-search{position:relative;padding:6px 8px;border-bottom:1px solid var(--line2)}
+.ot-search input{width:100%;height:26px;box-sizing:border-box;border:1px solid var(--line);border-radius:6px;
+  background:#fff;color:var(--t1);font-size:11.5px;padding:0 22px 0 8px;outline:none}
+.ot-search input:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(22,105,199,.08)}
+.ot-search .bx{position:absolute;right:15px;top:12px;font-style:normal;font-size:12px;color:var(--t3);cursor:pointer;display:none}
+.ot-search .bx.on{display:block}
+.ot-body{flex:1;min-height:0;min-width:0;overflow:auto;padding:4px 0 6px}
+.ot-body::-webkit-scrollbar{width:6px}
+.ot-body::-webkit-scrollbar-thumb{background:#D3DEE9;border-radius:3px}
+.ot-node{display:flex;align-items:center;gap:5px;height:24px;padding-right:8px;cursor:pointer;
+  font-size:11.5px;color:var(--t2);white-space:nowrap;user-select:none}
+.ot-node:hover{background:#EDF4FB}
+.ot-node .ot-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ot-node .ot-n{flex:none;font-size:10px;color:#9FB0C0;font-variant-numeric:tabular-nums}
+.ot-node.on .ot-nm{color:var(--t1);font-weight:600}
+.ot-node.hit .ot-nm{color:#0E4F9B}
+.ot-root{padding-left:8px;font-weight:600;color:var(--t1)}
+.ot-grp{padding-left:8px;font-weight:600;color:var(--t1)}
+.ot-unit{padding-left:25px}
+.ot-unit .ot-nm{color:var(--t2)}
+.ot-caret{flex:none;width:12px;height:12px;position:relative}
+.ot-caret:before{content:'';position:absolute;left:2px;top:4px;width:0;height:0;
+  border:4px solid transparent;border-left-color:#9FB0C0;transform-origin:2px 4px;transition:transform .15s}
+.ot-caret.open:before{transform:rotate(90deg)}
+.ot-caret.leaf:before{border-color:transparent}
+.ot-cb{flex:none;width:13px;height:13px;border:1px solid #C6D2DE;border-radius:3px;background:#fff;position:relative}
+.ot-node.on .ot-cb{background:var(--blue);border-color:var(--blue)}
+.ot-node.on .ot-cb:after{content:'';position:absolute;left:4px;top:1px;width:4px;height:8px;
+  border:solid #fff;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.ot-node.part .ot-cb{border-color:var(--blue);background:#fff}
+.ot-node.part .ot-cb:after{content:'';position:absolute;left:2px;top:5px;width:7px;height:2px;background:var(--blue);border-radius:1px}
+.ot-foot{display:flex;align-items:center;gap:4px;padding:6px 10px;border-top:1px solid var(--line2);font-size:10.5px;color:var(--t3)}
+.ot-foot b{color:var(--blue);cursor:pointer;font-weight:600}
+.ot-foot b:hover{text-decoration:underline}
+.ot-foot i{font-style:normal;color:#C6D0DA}
+.ot-foot .ot-hint{margin-left:auto;color:#A9B8C6}
+.org-empty{padding:10px 12px;font-size:11px;color:var(--t3)}
+@media (max-width:1200px){.org-tree{flex-basis:186px}.ot-unit{padding-left:22px}}
+/* 窄屏优先保证组织名完整：暂不显示行尾金额（悬停 title 仍有全称） */
+@media (max-width:1100px){.ot-unit .ot-n{display:none}}
+.mx-summary-open{font-size:11px;padding:3px 10px;border:1px dashed #9CC6E8;border-radius:6px;background:var(--blue-bg);color:var(--blue);cursor:pointer;font-family:inherit;font-weight:600;flex:none;white-space:nowrap}
+.mx-summary-open:hover{background:#E4F0FB;border-style:solid}
+.mx-summary-state{font-size:10.5px;color:var(--t3);flex:none;white-space:nowrap}
+.mx-selchips{display:flex;flex-wrap:nowrap;gap:4px;min-width:0;flex:1;overflow-x:auto;overflow-y:hidden;padding-bottom:2px}
+.mx-selchips::-webkit-scrollbar{height:4px}
+.mx-selchips::-webkit-scrollbar-thumb{background:#D3DEE9;border-radius:2px}
+.mx-selchip{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;padding:2px 4px 2px 8px;border:1px solid #9CC6E8;border-radius:11px;background:var(--blue-bg);color:var(--blue);white-space:nowrap;flex:none}
+.mx-selchip .x{cursor:pointer;font-size:12px;line-height:1;color:#6E9BC4;padding:0 1px}
+.mx-selchip .x:hover{color:var(--red)}
+.mx-selmore{font-size:10.5px;color:var(--t3);white-space:nowrap;flex:none}
+.mx-summary-clear,.mx-clear{font-size:10.5px;color:var(--blue);cursor:pointer;flex:none;white-space:nowrap}
+.mx-summary-clear:hover,.mx-clear:hover{text-decoration:underline}
+.mx-cat-pick{flex:none;max-width:280px}
+.mx-cat-tip{font-size:10.5px;color:var(--t3);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mx-cat-tip.on{color:var(--blue);font-weight:600}
+#heatCatClear,#orgCatClear{color:var(--blue);margin-left:auto}
+.mx-panel{margin:6px 0 2px;padding:9px 10px;border:1px solid var(--line2);border-radius:7px;background:#FBFCFE}
+.mx-panel[hidden]{display:none}
+.mx-panel .chips{margin-top:7px;max-height:150px}
 .seg.mini{padding:2px}
 .seg.mini button{padding:3px 12px;font-size:11.5px}
 .ph .lab{font-size:11px;color:var(--t3)}
@@ -161,6 +245,7 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 
 /* 面板 */
 .row{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-bottom:12px}
+.row-one{grid-template-columns:1fr}
 .row3{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
 /* 排行榜 + 供应商同排：榜单为主，供应商为辅；窄屏自动堆叠 */
 .rank-row{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(360px,1fr);gap:12px;margin-bottom:12px;align-items:stretch}
@@ -171,7 +256,30 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 .rank-row .rank-dt th,.rank-row .rank-dt td{padding:7px 4px;font-size:11.5px}
 .rank-row .rank-dt .rankno{width:18px;height:18px;line-height:18px}
 .rank-row #cSupp .chart{max-width:100%}
-#cChannel .chart{max-width:560px;margin:0 auto}
+/* V1.18 结算金额趋势 + 采购渠道结构并排：两张卡片等高 */
+/* V1.20 渠道结构内部：环图 + 图例作为一个整体水平/垂直居中，图例右对齐数值，不再把标签与数值拉到两端 */
+#channelPanel{display:flex;flex-direction:column}
+#channelPanel #cChannel{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:2px 0}
+.donut-wrap{display:flex;align-items:center;justify-content:center;gap:44px;flex-wrap:wrap;width:100%}
+.donut-ring{position:relative;flex:none;width:212px;height:212px}
+.donut-ring svg{display:block;width:100%;height:100%}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;pointer-events:none}
+.donut-center span{font-size:11px;color:var(--t3);letter-spacing:.6px}
+.donut-center b{font-size:19px;font-weight:660;color:var(--txt);font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.donut-legend{list-style:none;margin:0;padding:0;min-width:186px}
+.donut-legend li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:7px;cursor:pointer;transition:background .12s}
+.donut-legend li:hover{background:#F5F8FC}
+.donut-legend .dot{width:9px;height:9px;border-radius:2px;flex:none}
+.donut-legend .dl-nm{font-size:13px;color:var(--txt);flex:1 1 auto;white-space:nowrap}
+.donut-legend .dl-num{display:flex;flex-direction:column;align-items:flex-end;gap:1px;margin-left:18px}
+.donut-legend .dl-num b{font-size:13px;font-weight:660;color:var(--txt);font-variant-numeric:tabular-nums;line-height:1.2}
+.donut-legend .dl-num em{font-size:10.5px;font-style:normal;color:var(--t3);font-variant-numeric:tabular-nums;line-height:1.2}
+@media(max-width:1360px){
+  .donut-ring{width:176px;height:176px}
+  .donut-wrap{gap:26px}
+  .donut-legend{min-width:158px}
+  .donut-legend li{padding:8px 10px}
+}
 .panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:13px 15px;min-width:0}
 .ph{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;min-width:0}
 .ph h3{margin:0;font-size:13.5px;font-weight:640;white-space:nowrap;flex:none}
@@ -202,6 +310,75 @@ table.dt .c{text-align:center}
 .miss{color:var(--t3);font-style:italic}
 /* 品牌排行榜：前三名突出 + 占比条，表头与行节奏对齐看板其余模块 */
 .rank-panel .ph{margin-bottom:10px}
+/* V1.5 排行榜双标签：品牌排行榜 / 品类排行榜，复用 .seg 组件规范 */
+.rank-tabs{flex:none}
+.rank-tabs button{font-size:11.5px;padding:4px 12px}
+/* 品类排行榜：紧凑单行榜单 + 行内展开（可容纳几十个品类，搜索/排序/展开而不铺长卡片） */
+#rankCatView{display:block;min-width:0}
+/* 作者样式的 display 会覆盖浏览器默认 [hidden]{display:none}，需显式声明隐藏态 */
+#rankCatView[hidden],#rankFullCat[hidden],#rankFullBrand[hidden]{display:none}
+/* 品牌榜/品类榜切换时面板高度保持一致：两视图共用固定高度，超出部分内部滚动 */
+#rankBrandView,#rankCatView{height:470px;overflow-y:auto;overflow-x:hidden}
+#rankBrandView .tbl-scroll,#rankCatView .tbl-scroll{overflow-x:auto;overflow-y:hidden}
+/* V1.14 品牌榜全量平铺（41 个品牌）：表头在面板内吸顶，横向溢出交给面板自身滚动 */
+#rankBrandView{overflow:auto}
+#rankBrandView .tbl-scroll{overflow:visible}
+#rankBrandView .rank-dt thead th{position:sticky;top:0;z-index:3;box-shadow:inset 0 -1px 0 var(--line)}
+/* 品类榜 98 个大类全量平铺：工具栏/面包屑在主视图内吸顶，表头按 head 实测高度跟随吸顶 */
+#rankCatView .crank-head{position:sticky;top:0;z-index:4;background:var(--card);padding-bottom:2px}
+#rankCatView .tbl-scroll{overflow:visible}
+#rankCatView .crank-tbl thead th{position:sticky;top:var(--crank-head-h,44px);z-index:3;background:#F3F7FB;box-shadow:inset 0 -1px 0 var(--line)}
+.crank-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+/* V1.13 排序控件：方角「排序 | 按金额 | 按品牌数」按钮组——表单控件观感，
+   刻意区别于顶部「品牌排行榜 / 品类排行榜」的蓝色胶囊 tab（.seg） */
+.crank-sort{display:inline-flex;align-items:center;border:1px solid var(--line2);border-radius:4px;overflow:hidden;background:#fff}
+.crank-sort i{font-style:normal;font-size:10px;color:var(--t3);padding:0 7px 0 8px;line-height:24px;background:#F5F8FC;border-right:1px solid var(--line2);letter-spacing:.5px}
+.crank-sort button{border:0;background:transparent;font-size:11px;color:var(--t2);padding:4px 11px;line-height:16px;
+  cursor:pointer;font-family:inherit;white-space:nowrap}
+.crank-sort button+button{border-left:1px solid var(--line2)}
+.crank-sort button.on{background:#E9F2FB;color:var(--blue);font-weight:600}
+.crank-sort button:hover:not(.on){background:#F7FBFF;color:var(--blue)}
+.crank-tip{font-size:10.5px;color:var(--t3);margin-left:auto}
+/* V1.10 暂无数据的二级品类：工具栏一键展开/收起 + 表尾覆盖说明 */
+.crank-zero-btn{font-size:10.5px;font-weight:500;color:var(--blue);cursor:pointer;padding:2px 0;white-space:nowrap}
+.crank-zero-btn:hover{text-decoration:underline}
+.crank-crumb{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;color:var(--t3);min-height:18px;margin-bottom:4px}
+/* V1.15：面包屑并入排序行——靠右、不再占独立行高（根层为空时整块 display:none，右侧不留空） */
+.crank-toolbar .crank-crumb{margin-left:auto;margin-bottom:0;min-height:0;justify-content:flex-end}
+/* 根层没有面包屑内容，空节点不再占高度（否则吸顶偏移会多出 22px 留缝） */
+.crank-crumb:empty{display:none}
+.crank-crumb .csep{color:#B6C3D0}
+.crank-crumb .lcrumb{font-size:11px}
+.crank-crumb .root{color:var(--blue);cursor:pointer}
+.crank-crumb .cur{color:var(--t1);font-weight:600}
+.crank-tbl{width:100%;border-collapse:collapse;font-size:11.5px}
+.crank-tbl th{padding:6px 6px;background:#F3F7FB;font-size:11px;border-bottom:1px solid var(--line);white-space:nowrap}
+.crank-tbl td{padding:6px 6px;border-bottom:1px solid #EEF2F6}
+.crank-tbl .c{text-align:center}.crank-tbl .r{text-align:right}
+.crank-row{cursor:pointer}
+.crank-row:hover td{background:#F7FBFF}
+.crank-row.open td{background:#EFF6FD}
+.crank-nm{font-weight:600;color:var(--blue-d)}
+.crank-top{color:var(--t1)}
+.crank-topamt{color:var(--t3);font-size:10.5px;margin-left:5px}
+/* V1.33 头部品牌 TOP3：三个品牌纵向排列，用竖直细线形状隔开；品牌名可点击 */
+.crank-t3{display:inline-flex;align-items:center;gap:0;white-space:nowrap}
+.crank-t3 .t3-item{display:flex;flex-direction:column;gap:0;line-height:1.25}
+.t3-sep{display:inline-block;width:1px;height:20px;background:var(--line2);margin:0 8px;flex:none}
+.t3-brand{color:var(--blue-d);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;text-decoration-color:#C6DDF0}
+.t3-brand:hover{color:var(--blue);text-decoration-color:var(--blue);text-decoration-thickness:2px}
+.t3-amt{color:var(--t3);font-size:9.5px}
+.crank-caret{color:var(--t3);font-size:10px}
+/* 无数据的标准大类（全量展示时末尾补齐）：不排名、不可下钻、整体置灰 */
+.crank-row.is-zero{cursor:default}
+.crank-row.is-zero td,.crank-row.is-zero .crank-nm{color:var(--t3)}
+.crank-row.is-zero .crank-nm{font-weight:500}
+.crank-row.is-zero:hover td{background:transparent}
+.crank-dash{color:#C6D0DA}
+.crank-exp>td{padding:0;background:#FBFDFF}
+.crank-exp-box{padding:6px 10px 8px;border-left:3px solid var(--blue)}
+.crank-exp-box .chart{margin:0 auto}
+.crank-foot{font-size:10.5px;color:var(--t3);padding:5px 2px}
 .rank-dt th{padding:7px 5px;background:#F3F7FB;font-size:11px;border-bottom:1px solid var(--line)}
 .rank-dt td{padding:7px 5px}
 .rank-dt tbody tr.top-row td{background:#F1F7FD}
@@ -223,6 +400,12 @@ table.dt .c{text-align:center}
 .mask.on{display:block}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:860px;max-width:94vw;background:var(--bg);z-index:50;transform:translateX(105%);transition:transform .26s ease;box-shadow:-6px 0 30px rgba(10,30,50,.18);display:flex;flex-direction:column}
 .drawer.on{transform:translateX(0)}
+/* V1.25：品牌抽屉可从弹窗内部唤起——叠加到弹窗之上（弹窗保持打开），遮罩减弱让下层弹窗仍可见 */
+#mask.stack{z-index:79;background:rgba(16,32,48,.12)}
+#drawer.stack{z-index:80}
+/* V1.25：任一弹窗 / 抽屉打开时锁住页面滚动，滚轮只作用于弹窗内部 */
+html.wb-lock,html.wb-lock body{overflow:hidden}
+html.wb-lock{scrollbar-gutter:stable}
 .dh{background:#fff;border-bottom:1px solid var(--line);padding:15px 22px;display:flex;align-items:flex-start;gap:12px}
 .dh h2{margin:0;font-size:18px;font-weight:650}
 .dh .alias{font-size:11.5px;color:var(--t3);margin-top:4px}
@@ -251,20 +434,42 @@ svg text{font-family:inherit}
 .modal-hd .close:hover{color:var(--red)}
 .mm-tools{display:flex;align-items:flex-start;gap:10px;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line2);flex:none}
 .mm-brand-box{flex:1;min-width:0}
-.mm-brand-hd{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--t3);margin-bottom:6px}
-.mm-brand-hd .ops{margin-left:auto;display:flex;gap:10px}
-.mm-brand-hd .ops b{color:var(--blue);cursor:pointer;font-weight:600}
-.mm-brand-hd .ops b:hover{text-decoration:underline}
-.mm-chips{display:flex;flex-wrap:wrap;gap:5px;max-height:62px;overflow-y:auto}
+/* V1.23 弹窗内品牌筛选改为「一行摘要 + 弹窗多选」，与矩阵的品牌行一致 */
+.mm-brand-line{display:flex;align-items:center;gap:8px;min-height:26px}
+.mm-brand-lab{font-size:11px;color:var(--t3);flex:none}
+.mm-brand-line #mmBrandSelChips{padding-bottom:0}
 .modal-bd{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .mm-scroll{flex:1;min-height:0;overflow-y:auto;padding:14px 20px 20px}
+#rankFullCat{flex:1;min-height:0;overflow-y:auto;padding:14px 20px 20px}
 .mm-cat-layout{flex:1;min-height:0;display:grid;grid-template-columns:270px 1fr}
 .mm-tree{border-right:1px solid var(--line);background:#fff;overflow-y:auto;padding:10px 8px}
 .mm-tree-item{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:5px;font-size:11.5px;color:var(--t2);cursor:pointer;white-space:nowrap}
 .mm-tree-item:hover{background:#F0F6FC}
 .mm-tree-item.on{background:var(--blue-bg);color:var(--blue);font-weight:600}
 .mm-tree-item.l2{padding-left:22px;font-size:11px}
-.mm-tree-item.l3{padding-left:36px;font-size:10.5px;color:var(--t3)}
+.mm-tree-item.l3{padding-left:26px;font-size:10.5px;color:var(--t3)}
+.mm-tree-item .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* V1.22 矩阵品类列下钻到物料/规格时的面包屑 */
+.mx-crumb-nm{color:var(--txt);font-weight:600}
+.mx-crumb-back{color:var(--blue);cursor:pointer;margin-left:8px;text-decoration:none}
+.mx-crumb-back:hover{text-decoration:underline}
+/* V1.25 矩阵下钻路由条：品类 › 二级品类 › 物料/规格，逐级可点返回 */
+.mx-route{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 4px;padding:5px 10px;
+  border:1px solid #DCE7F2;border-left:3px solid var(--blue);border-radius:6px;
+  background:linear-gradient(90deg,#F3F8FE,#FCFDFF);font-size:11.5px;color:var(--t2)}
+.mx-route[hidden]{display:none}
+.mx-route .mr-lab{font-size:10px;color:var(--t3);letter-spacing:.4px;flex:none;margin-right:1px}
+.mx-route .mr-step{white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.mx-route .mr-step.cur{color:var(--txt);font-weight:600}
+.mx-route .mr-step.link{color:var(--blue);cursor:pointer;font-weight:600}
+.mx-route .mr-step.link:hover{text-decoration:underline}
+.mx-route .mr-sep{color:#A9BACB;flex:none}
+.mx-route .mr-back{margin-left:auto;color:var(--blue);font-weight:600;cursor:pointer;white-space:nowrap;
+  padding:2px 10px;border:1px solid #9CC6E8;border-radius:5px;background:#fff;font-size:11px}
+.mx-route .mr-back:hover{background:var(--blue-bg)}
+.mx-route .mr-hint{font-size:10.5px;color:var(--t3);white-space:nowrap}
+.heat-table th.hcat.nodrill{cursor:default}
+.mm-tree-item .amt{flex:none}
 .mm-tree-item.l3.on{color:var(--blue);font-weight:600}
 .mm-tree-item .amt{margin-left:auto;color:var(--t3);font-size:10.5px;font-variant-numeric:tabular-nums}
 .mm-tree-item.on .amt{color:#6E9BC4}
@@ -278,6 +483,35 @@ svg text{font-family:inherit}
 .modal table.dt th,.modal table.dt td{padding:6px 9px}
 .modal tr.mm-sub td{background:#E6EEF5;color:var(--t2);font-weight:600}
 .modal tr.mm-total td{background:var(--blue-bg);color:var(--blue);font-weight:700}
+/* V1.24 矩阵规格列点击：该规格的品牌明细弹窗 */
+.sp-modal{width:900px;height:auto;max-height:86vh}
+.sp-bd{flex:1;min-height:0;overflow:auto;padding:16px 20px 20px}
+.sp-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.sp-kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;min-width:0}
+.sp-kpi .kl{font-size:11px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-kpi .kv{font-size:19px;font-weight:660;margin-top:4px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sp-kpi .kv small{font-size:11.5px;font-weight:500;color:var(--t2);margin-left:2px}
+.sp-kpi .ks{font-size:10.5px;color:var(--t3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-tbl-wrap{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+table.sp-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+table.sp-tbl th{background:#F7F9FC;color:var(--t2);font-size:11px;font-weight:600;text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.sp-tbl th.r,table.sp-tbl td.r{text-align:right}
+table.sp-tbl th.sortable{cursor:pointer;user-select:none}
+table.sp-tbl th.sortable:hover{color:var(--blue)}
+table.sp-tbl th .ar{font-size:8.5px;color:var(--blue);margin-left:3px}
+table.sp-tbl th:first-child,table.sp-tbl td:first-child{width:30%}
+table.sp-tbl td{padding:8px 12px;border-bottom:1px solid var(--line2);font-variant-numeric:tabular-nums}
+table.sp-tbl tbody tr:hover{background:#F7FAFD}
+table.sp-tbl tfoot td{padding:9px 12px;background:#F7F9FC;border-top:1px solid var(--line);font-weight:600;color:var(--txt)}
+table.sp-tbl .sp-bn{color:var(--txt);cursor:pointer;white-space:nowrap}
+table.sp-tbl .sp-bn:hover{color:var(--blue)}
+table.sp-tbl .sp-go{font-size:11px;color:var(--t3);margin-left:5px}
+table.sp-tbl .sp-bn:hover .sp-go{color:var(--blue)}
+.sp-empty{padding:26px;text-align:center;color:var(--t3);font-size:12px}
+@media(max-width:1000px){
+  .sp-modal{width:94vw}
+  .sp-kpis{grid-template-columns:repeat(2,1fr)}
+}
 /* V1.4：趋势 品牌/品类 点击筛选弹窗 */
 #tfTriggers{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:min(56vw,620px);vertical-align:middle}
 .tf-lbl{display:inline-block;min-width:0;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
@@ -316,11 +550,53 @@ svg text{font-family:inherit}
 .tf-opt .rk{width:15px;height:15px;border:1.5px solid #C3CFDA;border-radius:4px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1;color:#fff}
 .tf-opt.on .rk{border-color:var(--blue);background:var(--blue)}
 .tf-opt.on .rk::after{content:"✓"}
+/* V1.29 半选态：部分子级被勾选的父级 */
+.tf-opt.partial .rk{border-color:var(--blue);background:#fff}
+.tf-opt.partial .rk::after{content:"−";color:var(--blue);font-weight:700;font-size:12px}
+/* V1.32 供应商详情弹窗：自适应高度 + 信息分区 + 结算金额主视觉 */
+#suppDetailModal{height:auto;max-height:min(82vh,640px);border-radius:14px;overflow:hidden}
+#suppDetailModal .modal-hd{padding:18px 22px 16px;gap:12px;align-items:center}
+.sd-hd-avatar{width:38px;height:38px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#1668B8,#0E4E8C);color:#fff;font-size:15px;font-weight:700;box-shadow:0 4px 10px rgba(22,104,184,.22)}
+.sd-hd-txt{min-width:0}
+#suppDetailModal .modal-hd h2{font-size:18px;font-weight:700;letter-spacing:.01em;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#suppDetailModal .modal-hd .alias{margin-top:5px;font-size:11.5px;color:var(--t3)}
+.sd-hd .close{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:20px;line-height:1;transition:background .15s,color .15s}
+.sd-hd .close:hover{background:#FCECEA;color:var(--red)}
+#suppDetailModal .modal-bd{display:block;overflow:visible}
+#suppDetailBody.mm-scroll{max-height:calc(min(82vh,640px) - 92px);overflow-y:auto;padding:16px 22px 22px;
+  background:linear-gradient(180deg,#F8FBFD,#F4F7FA)}
+.sd-hero{position:relative;overflow:hidden;border-radius:12px;padding:18px 20px 16px;color:#fff;
+  background:linear-gradient(120deg,#0E4E8C 0%,#1668B8 58%,#1E7BC4 100%);box-shadow:0 8px 22px rgba(22,104,184,.2)}
+.sd-hero::after{content:"";position:absolute;right:-34px;top:-46px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.10)}
+.sd-hero::before{content:"";position:absolute;right:26px;bottom:-56px;width:100px;height:100px;border-radius:50%;border:14px solid rgba(255,255,255,.08)}
+.sd-hero-top,.sd-hero-val,.sd-hero-foot{position:relative;z-index:1}
+.sd-hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sd-hero-label{font-size:12px;color:rgba(255,255,255,.88);letter-spacing:.01em}
+.sd-hero-tag{flex:none;font-size:10px;padding:2px 8px;border:1px solid rgba(255,255,255,.42);border-radius:20px;color:rgba(255,255,255,.92)}
+.sd-hero-val{margin-top:8px;font-size:30px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums;line-height:1.15}
+.sd-hero-foot{margin-top:6px;font-size:11px;color:rgba(255,255,255,.75)}
+.sd-sec{display:flex;align-items:center;gap:8px;margin:16px 2px 8px;font-size:11px;color:var(--t3);font-weight:600;letter-spacing:.08em}
+.sd-sec::before{content:"";width:3px;height:12px;border-radius:2px;background:var(--blue)}
+.sd-card{border:1px solid var(--line);border-radius:10px;background:#fff;padding:2px 14px;box-shadow:0 2px 8px rgba(16,40,60,.03)}
+.supp-detail-dt{width:100%;border-collapse:collapse;font-size:12.5px}
+.supp-detail-dt th,.supp-detail-dt td{padding:11px 4px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:middle}
+.supp-detail-dt tr:last-child th,.supp-detail-dt tr:last-child td{border-bottom:0}
+.supp-detail-dt th{width:148px;color:var(--t3);font-weight:500;font-size:11.5px;white-space:nowrap}
+.supp-detail-dt td{color:var(--txt);font-weight:600}
+.supp-detail-dt .code{display:inline-block;margin-left:7px;padding:1px 7px;border:1px solid var(--line);border-radius:20px;
+  background:#F6F9FC;color:var(--t3);font-size:10px;font-weight:500;vertical-align:1px}
+.supp-detail-dt .uscc{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.supp-detail-dt .yes{display:inline-block;min-width:34px;text-align:center;padding:2px 9px;border-radius:20px;
+  background:var(--blue-bg);border:1px solid #C9DDF0;color:var(--blue);font-size:11.5px;font-weight:650}
+.supp-detail-dt .no{display:inline-block;min-width:34px;text-align:center;padding:2px 9px;border-radius:20px;
+  background:#F3F5F7;border:1px solid var(--line);color:var(--t3);font-size:11.5px;font-weight:500}
 .tf-opt .amt{font-size:10.5px;color:var(--t3);font-variant-numeric:tabular-nums}
 .tf-opt.l2{padding-left:26px;font-size:11.5px}
-.tf-opt.l3{padding-left:42px;font-size:11px;color:var(--t3)}
+.tf-opt.l3{padding-left:26px;font-size:11px;color:var(--t3)}   /* V1.17：一级层已移除，三级缩进随之上提 */
 .tf-opt.l3.on{color:var(--blue)}
-.tf-opt .grp{font-size:10px;color:var(--t3);border:1px solid var(--line2);border-radius:4px;padding:1px 5px}
+.tf-opt .grp{font-size:10px;color:var(--t3);border:1px solid var(--line2);border-radius:4px;padding:1px 5px;margin-left:7px;background:#F7FAFD}
 .tf-empty{padding:24px;text-align:center;color:var(--t3);font-size:12px}
 .tf-ft{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line);background:#fff;border-radius:0 0 12px 12px}
 /* 指标明细筛选条 + 多维弹窗 */
@@ -390,72 +666,119 @@ svg text{font-family:inherit}
 
   <div class="rank-row">
     <div class="panel rank-panel">
-      <div class="ph"><h3>品牌排行榜</h3><button class="btn rank-more-btn" id="rankMoreBtn" type="button" style="display:none">查看更多</button><span class="ps"></span>
+      <div class="ph"><span class="seg rank-tabs" id="rankTabs"><button type="button" data-v="brand" class="on">品牌排行榜</button><button type="button" data-v="cat">品类排行榜</button></span><button class="btn rank-more-btn" id="rankMoreBtn" type="button" style="display:none">查看更多</button><span class="ps" id="rankViewSub"></span>
         <span class="pa"><span class="rcat"><span class="df-field"><input type="text" class="df-txt" id="rankCatTxt" readonly value="全部品类" title="全部品类"><button class="df-q" data-cat-ctrl="rank" title="选择品类"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14 14"/></svg></button></span></span><span id="rankTotal"></span></span></div>
-      <div class="tbl-scroll"><table class="dt rank-dt" id="tRank"></table></div>
+      <div id="rankBrandView"><div class="tbl-scroll"><table class="dt rank-dt" id="tRank"></table></div></div>
+      <div id="rankCatView" hidden></div>
+      <div class="pager" id="rankPager"></div>
     </div>
     <div class="panel supp-panel" id="suppPanel">
-      <div class="ph"><h3>供应商 TOP 10</h3><span class="ps" id="suppSub"></span><span class="pa" id="suppPath"></span></div>
+      <div class="ph"><h3>供应商 TOP 10</h3><span class="ps" id="suppSub"></span><span class="pa"><button class="btn rank-more-btn" id="suppMoreBtn" type="button">查看更多</button><span id="suppPath"></span></span></div>
       <div id="cSupp"></div>
     </div>
   </div>
 
+  <!-- V1.18 结算金额趋势 + 采购渠道结构并排（左 1.5 : 右 1）；≤1200px 自动上下堆叠 -->
   <div class="row">
     <div class="panel">
       <div class="ph"><h3>结算金额趋势</h3><span class="ps" id="trendSub"></span><span class="pa"><span id="tfTriggers"></span><span id="trendPath" style="margin-left:8px"></span></span></div>
       <div id="cTrend"></div>
       <div class="legend" id="trendLegend"></div>
     </div>
-    <div class="panel">
-      <div class="ph"><h3>品类构成</h3><span class="ps" id="catSub"></span><span class="pa" id="catPath"></span></div>
-      <div id="cCat"></div>
+    <div class="panel" id="channelPanel">
+      <div class="ph"><h3>采购渠道结构</h3><span class="ps" id="channelSub"></span><span class="pa" id="channelPath"></span></div>
+      <div id="cChannel"></div>
     </div>
   </div>
 
   <div class="panel heat-panel">
     <div class="ph"><h3 id="heatTitle">区域 × 品牌</h3><span class="ps" id="heatSub"></span>
       <span class="pa"><span id="heatPath"></span><span class="seg mini" id="heatColSeg"><button data-v="brand" class="on">品牌</button><button data-v="cat">品类</button></span></span></div>
-    <div class="picker">
-      <div class="picker-hd"><span>区域（可多选）</span><span class="picker-ops"><b id="heatRegAll">全选</b> / <b id="heatRegNone">清空</b></span></div>
-      <div class="chips" id="heatRegChips"></div>
-    </div>
-    <div class="picker">
-      <div class="picker-hd"><span>品牌（可多选，默认 Top 12）</span>
-        <span class="btools">
+    <!-- V1.8 区域 × 品牌：筛选区单行制——「品牌」标签只保留 区域 / 品牌，「品类」标签只保留 区域 / 品类 -->
+    <div class="mx-filters" id="heatFilters">
+      <div class="mx-line" id="mxRegLine">
+        <span class="mx-lb">区域</span>
+        <div class="chips mx-line-chips" id="heatRegChips"></div>
+        <span class="mx-ops"><b id="heatRegAll">全选</b><i>/</i><b id="heatRegNone">清空</b></span>
+      </div>
+      <!-- 品牌行：入口 + 回显同处一行（仅「品牌」标签显示） -->
+      <div class="mx-line" id="heatBrandSummary">
+        <span class="mx-lb">品牌</span>
+        <button type="button" class="mx-summary-open" id="heatBrandOpen" title="弹窗选择品牌（可搜索、多选）">选择品牌</button>
+        <span class="mx-selchips" id="heatBrandSelChips"></span>
+        <span class="mx-summary-state" id="heatBrandState"></span>
+        <b class="mx-summary-clear" id="heatBrandClear" title="清空已选品牌（恢复默认 Top12）">清空</b>
+      </div>
+      <!-- 品类行：入口 + 回显同处一行（仅「品类」标签显示） -->
+      <div class="mx-line" id="mxCatLine" hidden>
+        <span class="mx-lb">品类</span>
+        <span class="df-field mx-cat-pick"><input type="text" class="df-txt" id="heatBrandCat" readonly value="全部品类" title="全部品类"><button class="df-q" data-mx-cat="region" title="选择品类（大类 › 小类 › 物料/规格）"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14 14"/></svg></button></span>
+        <span class="mx-cat-tip" id="heatCatTip">全部品类</span>
+        <b class="mx-clear" id="heatCatClear" title="清空品类筛选">清空品类</b>
+      </div>
+      <!-- 品牌展开面板：默认收起 -->
+      <div class="mx-panel" id="heatBrandPanel" hidden>
+        <div class="btools">
           <span class="bsearch"><input id="heatBrandQ" placeholder="搜索品牌 / 别名 / 品类" autocomplete="off"><i class="bx" id="heatBrandQx" title="清空搜索">×</i></span>
-          <span class="df-field"><input type="text" class="df-txt" id="heatBrandCat" readonly value="全部品类"><button class="df-q" data-mx-cat="region" title="选择品类"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14 14"/></svg></button></span>
-        </span>
-        <span class="picker-ops"><b id="heatBrandTop">Top12</b> / <b id="heatBrandAll">全选</b> / <b id="heatBrandNone">清空</b></span></div>
-      <div class="chips" id="heatBrandChips"></div>
-      <div class="bs-hint" id="heatBrandHint"></div>
+          <span class="picker-ops"><b id="heatBrandTop">Top12</b> / <b id="heatBrandAll">全选</b> / <b id="heatBrandNone">清空</b></span>
+        </div>
+        <div class="chips" id="heatBrandChips"></div>
+        <div class="bs-hint" id="heatBrandHint"></div>
+      </div>
     </div>
+    <!-- V1.25 下钻路由：品类 › 二级品类 › 物料/规格，可逐级返回 -->
+    <div class="mx-route" id="heatRoute" hidden></div>
     <div class="tbl-scroll" id="cHeat"></div>
   </div>
 
   <div class="panel heat-panel">
     <div class="ph"><h3 id="orgTitle">组织 × 品牌</h3><span class="ps" id="orgSub"></span>
       <span class="pa"><span id="orgPath"></span><span class="seg mini" id="orgColSeg"><button data-v="brand" class="on">品牌</button><button data-v="cat">品类</button></span></span></div>
-    <div class="picker">
-      <div class="picker-hd"><span>组织（可多选）</span><span class="picker-ops"><b id="orgAll">全选</b> / <b id="orgNone">清空</b></span></div>
-      <div class="chips" id="orgChips"></div>
+    <!-- V1.12 组织 × 品牌：左侧组织树 + 右侧矩阵——局 › 业务板块 › 二级单位 三级结构，
+         勾选即时过滤右侧矩阵；品牌/品类筛选行仍在右侧表格上方，保持 V1.9 的单行制与标签互斥 -->
+    <div class="org-wrap">
+      <aside class="org-tree" id="orgTree">
+        <div class="ot-hd"><span class="ot-title">组织</span><span class="ot-cnt" id="orgTreeCnt">全部 43</span></div>
+        <div class="ot-search">
+          <input id="orgTreeQ" type="text" placeholder="搜索组织" autocomplete="off">
+          <i class="bx" id="orgTreeQx" title="清空搜索">×</i>
+        </div>
+        <div class="ot-body" id="orgTreeBody"></div>
+        <div class="ot-foot"><b id="orgAll">全选</b><i>/</i><b id="orgNone">清空</b><span class="ot-hint">点名称多选</span></div>
+      </aside>
+      <div class="org-main">
+        <div class="mx-filters" id="orgFilters">
+          <!-- 品牌行：入口 + 回显同处一行（仅「品牌」标签显示） -->
+          <div class="mx-line" id="orgBrandSummary">
+            <span class="mx-lb">品牌</span>
+            <button type="button" class="mx-summary-open" id="orgBrandOpen" title="弹窗选择品牌（可搜索、多选）">选择品牌</button>
+            <span class="mx-selchips" id="orgBrandSelChips"></span>
+            <span class="mx-summary-state" id="orgBrandState"></span>
+            <b class="mx-summary-clear" id="orgBrandClear" title="清空已选品牌（恢复默认 Top12）">清空</b>
+          </div>
+          <!-- 品类行：入口 + 回显同处一行（仅「品类」标签显示） -->
+          <div class="mx-line" id="mxOrgCatLine" hidden>
+            <span class="mx-lb">品类</span>
+            <span class="df-field mx-cat-pick"><input type="text" class="df-txt" id="orgBrandCat" readonly value="全部品类" title="全部品类"><button class="df-q" data-mx-cat="org" title="选择品类（大类 › 小类 › 物料/规格）"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14 14"/></svg></button></span>
+            <span class="mx-cat-tip" id="orgCatTip">全部品类</span>
+            <b class="mx-clear" id="orgCatClear" title="清空品类筛选">清空品类</b>
+          </div>
+          <!-- 品牌展开面板：默认收起 -->
+          <div class="mx-panel" id="orgBrandPanel" hidden>
+            <div class="btools">
+              <span class="bsearch"><input id="orgBrandQ" placeholder="搜索品牌 / 别名 / 品类" autocomplete="off"><i class="bx" id="orgBrandQx" title="清空搜索">×</i></span>
+              <span class="picker-ops"><b id="orgBrandTop">Top12</b> / <b id="orgBrandAll">全选</b> / <b id="orgBrandNone">清空</b></span>
+            </div>
+            <div class="chips" id="orgBrandChips"></div>
+            <div class="bs-hint" id="orgBrandHint"></div>
+          </div>
+        </div>
+        <!-- V1.25 下钻路由：品类 › 二级品类 › 物料/规格，可逐级返回 -->
+        <div class="mx-route" id="orgRoute" hidden></div>
+        <div class="tbl-scroll" id="cOrg"></div>
+        <div class="placeholder-note" id="orgNote"></div>
+      </div>
     </div>
-    <div class="picker">
-      <div class="picker-hd"><span>品牌（可多选）</span>
-        <span class="btools">
-          <span class="bsearch"><input id="orgBrandQ" placeholder="搜索品牌 / 别名 / 品类" autocomplete="off"><i class="bx" id="orgBrandQx" title="清空搜索">×</i></span>
-          <span class="df-field"><input type="text" class="df-txt" id="orgBrandCat" readonly value="全部品类"><button class="df-q" data-mx-cat="org" title="选择品类"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14 14"/></svg></button></span>
-        </span>
-        <span class="picker-ops"><b id="orgBrandTop">Top12</b> / <b id="orgBrandAll">全选</b> / <b id="orgBrandNone">清空</b></span></div>
-      <div class="chips" id="orgBrandChips"></div>
-      <div class="bs-hint" id="orgBrandHint"></div>
-    </div>
-    <div class="tbl-scroll" id="cOrg"></div>
-    <div class="placeholder-note" id="orgNote"></div>
-  </div>
-
-  <div class="panel" style="margin-bottom:12px">
-    <div class="ph"><h3>采购渠道结构</h3><span class="ps" id="channelSub"></span><span class="pa" id="channelPath"></span></div>
-    <div id="cChannel"></div>
   </div>
 
   <div class="panel" style="margin-bottom:12px" id="bandPanel">   <!-- 品类价格带：不按品牌汇总，按 品类 › 小类 逐层查看；物料/规格仅在【全部品类】控件内筛选 -->
@@ -503,25 +826,59 @@ svg text{font-family:inherit}
   </div>
   <div class="mm-tools" id="mmTools">
     <div class="mm-brand-box">
-      <div class="mm-brand-hd"><span>品牌（点击多选）</span><span id="mmBrandHint"></span>
-        <span class="ops"><b id="mmBrandAll">全选</b><b id="mmBrandNone">清空</b></span>
+      <div class="mm-brand-line">
+        <span class="mm-brand-lab">品牌</span>
+        <span class="mx-summary-state" id="mmBrandHint"></span>
+        <span class="mx-selchips" id="mmBrandSelChips"></span>
+        <button type="button" class="mx-summary-open" id="mmBrandOpen" title="弹窗选择品牌（可搜索 / 多选）">选择品牌</button>
       </div>
-      <div class="mm-chips" id="mmBrandChips"></div>
     </div>
   </div>
   <div class="modal-bd" id="mmBody"></div>
+</div>
+
+<!-- V1.24 矩阵「物料/规格」列点击：该规格的品牌明细（弹窗） -->
+<div class="mm-mask" id="spMask"></div>
+<div class="modal sp-modal" id="spModal" role="dialog" aria-modal="true">
+  <div class="modal-hd">
+    <div><h2 id="spTitle"></h2><div class="alias" id="spSub"></div></div>
+    <div class="close" id="spClose">×</div>
+  </div>
+  <div class="modal-bd"><div class="sp-bd" id="spBody"></div></div>
 </div>
 
 <!-- 品牌排行榜：标题「查看更多」弹窗，展示完整榜单 -->
 <div class="mm-mask" id="rankMask"></div>
 <div class="modal rank-modal" id="rankModal" role="dialog" aria-modal="true">
   <div class="modal-hd">
-    <div><h2>品牌排行榜</h2><div class="alias" id="rankModalSub"></div></div>
+    <div><h2 id="rankModalTitle">品牌排行榜</h2><div class="alias" id="rankModalSub"></div></div>
     <div class="close" id="rankModalClose">×</div>
   </div>
   <div class="modal-bd">
-    <div class="mm-scroll"><div class="tbl-scroll"><table class="dt rank-dt rank-modal-dt" id="tRankFull"></table></div></div>
+    <div class="mm-scroll" id="rankFullBrand"><div class="tbl-scroll"><table class="dt rank-dt rank-modal-dt" id="tRankFull"></table></div></div>
+    <div id="rankFullCat" hidden></div>
   </div>
+</div>
+
+<!-- V1.30 供应商详情弹窗（叠在供应商列表之上） -->
+<div class="mm-mask" id="suppDetailMask" style="z-index:72"></div>
+<div class="modal sd-modal" id="suppDetailModal" role="dialog" aria-modal="true" style="width:560px;z-index:73">
+  <div class="modal-hd sd-hd">
+    <div class="sd-hd-avatar">供</div>
+    <div class="sd-hd-txt"><h2 id="suppDetailName">供应商详情</h2><div class="alias" id="suppDetailSub"></div></div>
+    <div class="close" id="suppDetailClose">×</div>
+  </div>
+  <div class="modal-bd"><div class="mm-scroll" id="suppDetailBody"></div></div>
+</div>
+
+<!-- 供应商 TOP 10：标题栏「查看更多」→ 全部供应商明细弹窗 -->
+<div class="mm-mask" id="suppMask"></div>
+<div class="modal rank-modal" id="suppModal" role="dialog" aria-modal="true">
+  <div class="modal-hd">
+    <div><h2>全部供应商</h2><div class="alias" id="suppModalSub"></div></div>
+    <div class="close" id="suppModalClose">×</div>
+  </div>
+  <div class="modal-bd"><div class="mm-scroll"><div class="tbl-scroll"><table class="dt rank-dt rank-modal-dt" id="tSuppFull"></table></div></div></div>
 </div>
 
 <!-- V1.4：趋势 品牌 / 品类 点击筛选弹窗 -->
@@ -548,6 +905,8 @@ svg text{font-family:inherit}
     <button class="btn pri" id="tfOk">确定</button>
   </div>
 </div>
+
+<!-- V1.9：组织×品牌的筛选已改为面板内单行制（与区域×品牌一致），原「筛选」弹窗移除 -->
 
 <!-- V1.4：指标明细 多维度筛选弹窗（品牌 / 品类 / 区域 / 项目 / 供应商 / 渠道 / 结算类型） -->
 <div class="tf-mask" id="dfMask"></div>
@@ -650,6 +1009,25 @@ var ORG_UNITS = [
   {id:'U43', name:'苏州天工数智科技有限公司',                 region:'华东地区'}
 ];
 var ORG_UNITS_READY = ORG_UNITS.length > 0;   /* 示例缺失时走占位，不写死 */
+
+/* ---------- 组织树（V1.12）：局 → 业务板块 → 二级单位 ----------
+   43 个二级单位按业务属性归入 6 个板块，作为树形筛选的两级中间层；
+   与品类树同构（根 › 分组 › 叶子），层级只在 UI 上分组，不改变 org 维度的数据口径。
+   若后续提供真实组织层级表（局 › 分局/区域公司 › 二级单位 › 分公司），替换本数组即可。 */
+var ORG_TREE=[
+  {id:'G1', name:'房建总承包',     units:['U02','U03','U04','U05','U08','U10','U11','U12','U13','U14','U15','U16','U17','U18','U33']},
+  {id:'G2', name:'基础设施与投资', units:['U01','U06','U07','U09','U19','U20','U21','U32','U34','U35']},
+  {id:'G3', name:'专业公司',       units:['U22','U24','U36','U42','U43']},
+  {id:'G4', name:'研究院',         units:['U37','U38','U39','U40','U41']},
+  {id:'G5', name:'海外机构',       units:['U25','U26','U27']},
+  {id:'G6', name:'区域分局',       units:['U23','U28','U29','U30','U31']}
+];
+/* 树的分组必须完整覆盖 ORG_UNITS（漏配的单位会自动兜底到最后一次分组，避免选项丢失） */
+var ORG_TREE_OK=(function(){
+  var seen={},n=0;
+  ORG_TREE.forEach(function(g){g.units.forEach(function(id){if(!seen[id]){seen[id]=1;n++}})});
+  return n===ORG_UNITS.length&&ORG_UNITS.every(function(u){return !!seen[u.id]});
+})();
 var SUB_SUFFIX=['一分公司','二分公司'];
 var PROJ_SUFFIX=['金融中心项目','产业园项目','住宅总包项目','会展中心项目','轨道交通项目','医院项目'];
 var PROJECTS=[], ORG2PROJ={};
@@ -692,7 +1070,26 @@ var CATS=[
  {c1:'保温材料', c2:'岩棉制品', items:[
    {c3:'岩棉板', product:'憎水岩棉板', std:'WL1503', models:['50mm','100mm'], base:46.5, unit:'m²', q:[2000,30000]}]},
  {c1:'保温材料', c2:'挤塑制品', items:[
-   {c3:'挤塑板', product:'XPS挤塑板 B1级', std:'WL1513', models:['30mm','50mm'], base:38.2, unit:'m²', q:[1500,22000]}]}
+   {c3:'挤塑板', product:'XPS挤塑板 B1级', std:'WL1513', models:['30mm','50mm'], base:38.2, unit:'m²', q:[1500,22000]}]},
+ {c1:'水泥', c2:'通用水泥', items:[
+   {c3:'普通硅酸盐水泥', product:'普通硅酸盐水泥 P.O 42.5', std:'WL0401', models:['袋装','散装'], base:425, unit:'吨', q:[80,900]},
+   {c3:'矿渣硅酸盐水泥', product:'矿渣硅酸盐水泥 P.S 32.5', std:'WL0401', models:['袋装','散装'], base:385, unit:'吨', q:[60,700]}]},
+ {c1:'木材及模板', c2:'木模板', items:[
+   {c3:'覆膜木模板', product:'覆膜多层板 1830×915', std:'WL0537', models:['15mm','18mm'], base:68, unit:'张', q:[200,2600]}]},
+ {c1:'木材及模板', c2:'胶合板', items:[
+   {c3:'多层胶合板', product:'多层板 1220×2440', std:'WL0505', models:['9mm','12mm','15mm'], base:82, unit:'张', q:[150,1800]}]},
+ {c1:'墙地砖', c2:'陶瓷地砖', items:[
+   {c3:'抛光砖', product:'玻化抛光砖 800×800', std:'WL0705', models:['浅灰','米黄'], base:96, unit:'m²', q:[120,1600]}]},
+ {c1:'墙地砖', c2:'陶瓷内墙砖', items:[
+   {c3:'釉面内墙砖', product:'釉面砖 300×600', std:'WL0701', models:['白色','浅灰'], base:78, unit:'m²', q:[150,1800]}]},
+ {c1:'五金工具', c2:'手动工具', items:[
+   {c3:'扳手', product:'活动扳手 12寸', std:'WL3511', models:['8寸','12寸'], base:46, unit:'把', q:[20,320]}]},
+ {c1:'五金工具', c2:'电动工具', items:[
+   {c3:'电锤', product:'电锤 26型', std:'WL3517', models:['26型','38型'], base:720, unit:'台', q:[6,80]}]},
+ {c1:'预制构件', c2:'钢结构件', items:[
+   {c3:'钢构件', product:'钢结构加工件 Q355B', std:'WL3301', models:['梁','柱'], base:6850, unit:'吨', q:[10,150]}]},
+ {c1:'预制构件', c2:'预制混凝土构件', items:[
+   {c3:'预制楼梯', product:'预制混凝土楼梯', std:'WL0429', models:['标准型','异形'], base:2850, unit:'m³', q:[8,90]}]}
 ];
 /* 非物资类（无材料品牌意义，用于全类型口径） */
 var OTHER_TYPES=[
@@ -710,22 +1107,22 @@ var OTHER_TYPES=[
 var STD_CAT=[
 ["WL01","黑色及有色金属",[["WL0101","钢筋"],["WL0103","钢丝"],["WL0105","钢丝绳"],["WL0107","钢绞线、钢丝束"],["WL0109","圆钢"],["WL0111","方钢"],["WL0113","扁钢"],["WL0115","六角钢"],["WL0116","八角钢"],["WL0117","工字钢"],["WL0119","槽钢（C型钢）"],["WL0121","角钢"],["WL0123","H型钢"],["WL0125","Z型钢"],["WL0126","钢板桩"],["WL0127","其他型钢"],["WL0129","钢板"],["WL0131","钢带"],["WL0133","硅钢片"],["WL0135","铜板"],["WL0137","铜带材"],["WL0139","铜棒材"],["WL0141","铜线材"],["WL0143","铝(板)带材"],["WL0145","铝棒材"],["WL0147","铝线材"],["WL0149","铝型材"],["WL0151","铝合金建筑型材"],["WL0153","铅材"],["WL0155","钛材"],["WL0157","镍材"],["WL0159","锌材"],["WL0164","铁皮"],["WL0161","其他金属材料"],["WL0163","金属原材料"]]],
 ["WL80","砼、砂浆及其他配合比材料",[["WL8021","普通混凝土"],["WL8037","混凝土外加剂及附加费"],["WL8030","其他胶凝材料混凝土"],["WL8023","轻骨料混凝土"],["WL8025","沥青混凝土"],["WL8027","特种混凝土"],["WL8029","其他混凝土"],["WL8001","水泥砂浆"],["WL8003","石灰砂浆"],["WL8005","混合砂浆"],["WL8006","预拌砂浆"],["WL8007","特种砂浆"],["WL8009","其他砂浆"],["WL8011","灰浆、水泥浆"],["WL8013","石子浆"],["WL8015","胶泥、脂、油"],["WL8028","自密实混凝土"],["WL8031","灰土垫层"],["WL8033","多合土垫层"],["WL8035","其他垫层材料"],["WL8036","无机结合材料"]]],
-["WL04","水泥、砖瓦灰砂石及混凝土制品",[["WL0401","水泥"],["WL0403","砂"],["WL0405","石子"],["WL0407","轻骨料"],["WL0409","灰、粉、土等掺合填充料"],["WL0411","石料"],["WL0413","砌砖"],["WL0415","砌块"],["WL0417","瓦"],["WL0427","水泥及混凝土预制品"],["WL0429","钢筋混凝土预制品"]]],
+["WL04","水泥、砖瓦灰砂石及混凝土制品",[["WL0401","水泥"],["WL0403","砂"],["WL0405","石"],["WL0407","轻骨料"],["WL0409","灰、粉、土等掺合填充料"],["WL0411","石料"],["WL0413","砌砖"],["WL0430","加气块"],["WL0415","砌块"],["WL0417","瓦"],["WL0427","水泥及混凝土预制品"],["WL0429","混凝土预制构件"],["WL0431","预制装配构件"],["WL0432","预应力混凝土预制桩"],["WL0433","普通钢筋混凝土预制桩"]]],
 ["WL07","墙砖、地砖、地板、地毯类材料",[["WL0701","陶瓷内墙砖"],["WL0703","陶瓷外墙砖"],["WL0705","陶瓷地砖"],["WL0707","陶瓷马赛克"],["WL0709","石塑地砖"],["WL0711","塑料地砖"],["WL0713","实木地板"],["WL0715","软木地板"],["WL0717","竹木地板"],["WL0719","塑料地板"],["WL0721","橡胶、塑胶地板"],["WL0723","复合地板"],["WL0725","防静电地板"],["WL0727","亚麻环保地板"],["WL0729","地毯"],["WL0731","挂毯、门毡"],["WL0733","其他地板"]]],
-["WL35","周转材料及五金工具",[["WL3501","金属模板"],["WL3502","模板附件"],["WL3544","脚手架钢管"],["WL3547","脚手架轮扣"],["WL3548","脚手架方管"],["WL3545","脚手架扣件"],["WL3546","脚手架盘扣"],["WL3503","脚手架及其配件"],["WL3505","围护、运输类周转材料"],["WL3507","胎具、模具类周转材料"],["WL3508","K型板房"],["WL3540","箱式房（打包箱、集装箱）"],["WL3542","K型房、箱式房部件"],["WL3543","造楼机"],["WL3549","模架工装"],["WL3509","其余周转材料"],["WL3511","手动工具"],["WL3513","手动起重工具"],["WL3515","气动工具"],["WL3517","电动工具"],["WL3519","土木工具"],["WL3521","钳工工具"],["WL3523","水暖工具"],["WL3525","电工工具"],["WL3527","测量工具"],["WL3529","衡器"],["WL3531","仪表类工具"],["WL3533","实验室用工器具"],["WL3535","工程测绘仪器"],["WL3539","其他工器具"]]],
+["WL35","周转材料及五金工具",[["WL3501","铝合金模板"],["WL3557","钢模板"],["WL3558","爬模"],["WL3559","其他模板"],["WL3502","模板附件"],["WL3544","脚手架钢管"],["WL3547","脚手架轮扣"],["WL3548","脚手架方管"],["WL3545","脚手架扣件"],["WL3546","脚手架盘扣"],["WL3553","方圆扣"],["WL3554","可调托撑"],["WL3555","套管"],["WL3556","钢跳板"],["WL3503","脚手架及其配件"],["WL3550","安全网"],["WL3551","防尘网"],["WL3552","钢制安全网"],["WL3505","围护、运输类周转材料"],["WL3507","胎具、模具类周转材料"],["WL3508","K型板房"],["WL3540","箱式房（打包箱、集装箱）"],["WL3541","箱式房（打包集装箱）租赁"],["WL3542","K型房、箱式房部件"],["WL3543","造楼机"],["WL3549","模架工装"],["WL3509","其余周转材料"],["WL3511","手动工具"],["WL3513","手动起重工具"],["WL3515","气动工具"],["WL3517","电动工具"],["WL3519","土木工具"],["WL3521","钳工工具"],["WL3523","水暖工具"],["WL3525","电工工具"],["WL3527","测量工具"],["WL3529","衡器"],["WL3531","仪表类工具"],["WL3533","实验室用工器具"],["WL3535","工程测绘仪器"],["WL3539","其他工器具"]]],
 ["WL05","木、竹材料及其制品",[["WL0501","原木"],["WL0536","木枋"],["WL0503","锯材"],["WL0537","木模板"],["WL0505","胶合板"],["WL0507","纤维板"],["WL0509","细木工板"],["WL0511","空心木板"],["WL0513","刨花板"],["WL0515","其他人造木板"],["WL0521","木制容器类"],["WL0523","木制台类及货架"],["WL0525","其他木制品"],["WL0531","竹材"],["WL0533","竹板"],["WL0535","竹制品"]]],
-["WL33","成型构件及加工件",[["WL3301","钢结构制作件"],["WL3305","铸铁及铁构件"],["WL3307","压力容器构件"],["WL3309","漏斗"],["WL3313","活动房屋"],["WL3321","变形缝"],["WL3323","翻边短管"],["WL3331","木质加工件"],["WL3333","机械设备安装用加工件"],["WL3335","装置设备附件"],["WL3339","预制烟囱、烟道"],["WL3341","其他成型制品"]]],
+["WL33","成型构件及加工件",[["WL3301","钢结构制作件"],["WL3305","铸铁及铁构件"],["WL3309","漏斗"],["WL3307","压力容器构件"],["WL3313","活动房屋"],["WL3321","变形缝"],["WL3323","翻边短管"],["WL3331","木质加工件"],["WL3333","机械设备安装用加工件"],["WL3335","装置设备附件"],["WL3339","预制烟囱、烟道"],["WL3341","其他成型制品"]]],
 ["WL10","龙骨、龙骨配件",[["WL1001","轻钢龙骨"],["WL1002","型钢龙骨"],["WL1003","铝合金龙骨"],["WL1005","木龙骨"],["WL1007","烤漆龙骨"],["WL1009","石膏龙骨"],["WL1011","不锈钢龙骨"],["WL1013","轻钢、型钢龙骨配件"],["WL1015","铝合金龙骨配件"],["WL1017","其他龙骨配件"]]],
 ["WL08","装饰石材及石材制品",[["WL0801","大理石"],["WL0803","花岗石"],["WL0805","青石（石灰石）"],["WL0806","砂岩"],["WL0807","文化石"],["WL0809","麻石"],["WL0811","人造石板材"],["WL0813","微晶石"],["WL0815","水磨石板"],["WL0817","石材加工制品"],["WL0819","石材艺术制品"]]],
 ["WL06","玻璃及玻璃制品",[["WL0601","浮法玻璃"],["WL0603","有色玻璃"],["WL0605","钢化玻璃"],["WL0607","夹丝(夹网)玻璃"],["WL0609","夹层玻璃"],["WL0611","中空玻璃"],["WL0621","镀膜玻璃"],["WL0625","艺术装饰玻璃"],["WL0641","镭射玻璃"],["WL0643","特种玻璃"],["WL0645","其他玻璃"],["WL0651","玻璃砖"],["WL0653","玻璃马赛克"],["WL0655","玻璃镜"],["WL0657","玻璃制品"],["WL0659","防爆膜"]]],
-["WL09","墙面、顶棚及屋面饰面材料",[["WL0901","石膏板"],["WL0903","竹木装饰板"],["WL0905","金属装饰板"],["WL0907","矿物棉装饰板"],["WL0909","塑料装饰板"],["WL0911","复合装饰板"],["WL0913","铝塑复合板"],["WL0915","纤维水泥装饰板"],["WL0917","珍珠岩装饰板"],["WL0919","硅酸钙装饰板"],["WL0923","其他装饰板"],["WL0925","轻质复合板"],["WL0940","金属屋面"],["WL0927","网格布/带"],["WL0929","壁画"],["WL0931","壁纸"],["WL0933","壁布"],["WL0935","金、银箔制品"],["WL0937","格栅、格片、挂片"],["WL0939","屏风、隔断"]]],
+["WL09","墙面、顶棚及屋面饰面材料",[["WL0901","石膏板"],["WL0903","竹木装饰板"],["WL0905","金属装饰板"],["WL0907","矿物棉装饰板"],["WL0909","塑料装饰板"],["WL0911","复合装饰板"],["WL0913","铝塑复合板"],["WL0915","纤维水泥装饰板"],["WL0917","珍珠岩装饰板"],["WL0919","硅酸钙装饰板"],["WL0923","其他装饰板"],["WL0925","轻质复合板"],["WL0940","金属屋面"],["WL0941","ALC加气混凝土条板"],["WL0927","网格布/带"],["WL0929","壁画"],["WL0931","壁纸"],["WL0933","壁布"],["WL0935","金、银箔制品"],["WL0937","格栅、格片、挂片"],["WL0939","屏风、隔断"]]],
 ["WL11","门窗及楼梯制品",[["WL1101","木门窗"],["WL1103","钢门窗"],["WL1105","彩钢门窗"],["WL1107","不锈钢门窗"],["WL1109","铝合金门窗"],["WL1111","塑钢、塑铝门窗"],["WL1113","塑料门窗"],["WL1115","玻璃钢门窗"],["WL1117","铁艺及其他门窗"],["WL1119","全玻门、自动门"],["WL1121","纱门、纱窗"],["WL1148","人防门"],["WL1123","特种门"],["WL1125","卷帘、拉闸"],["WL1126","窗帘"],["WL1127","钢楼梯"],["WL1129","木楼梯"],["WL1131","铁艺楼梯"],["WL1137","电启动装置"],["WL1140","楼梯附件"],["WL1143","其它门窗"],["WL1145","门窗框"],["WL1147","门窗套"]]],
 ["WL12","装饰线条、装饰件、栏杆、扶手及其他",[["WL1201","木质装饰线条"],["WL1203","金属装饰线条"],["WL1205","石材装饰线条"],["WL1207","石膏装饰线条"],["WL1209","塑料装饰线条"],["WL1211","复合材料装饰线条"],["WL1213","玻璃钢装饰线条"],["WL1215","轻质水泥纤维装饰线条"],["WL1217","其它装饰线条"],["WL1221","栏杆、栏板"],["WL1223","扶手、抓杆"],["WL1235","艺术装饰制品"],["WL1237","旗杆"],["WL1239","装饰字"],["WL1241","招牌、灯箱"],["WL1245","其他装饰材料"]]],
 ["WL03","五金制品",[["WL0301","紧固件"],["WL0303","门窗五金"],["WL0304","幕墙五金"],["WL0305","家具五金"],["WL0307","水暖及卫浴五金"],["WL0311","涂附磨具与磨料"],["WL0313","低值易耗品"],["WL0321","五金配件"],["WL0323","钢筋接头、锚具及钢筋保护帽"]]],
 ["WL02","橡胶、塑料及非金属材料",[["WL0201","橡胶板"],["WL0203","橡胶条、带"],["WL0205","橡胶圈"],["WL0207","其他橡胶材料"],["WL0209","塑料薄膜/布"],["WL0211","塑料板"],["WL0213","塑料带"],["WL0215","塑料棒"],["WL0217","有机玻璃"],["WL0219","其他塑料材料"],["WL0221","橡塑复合材料"],["WL0223","石墨炭素制品"],["WL0225","玻璃钢及其制品"],["WL0227","棉毛及其制品"],["WL0229","丝麻及其制品"],["WL0231","化纤及其制品"],["WL0233","草及其制品"],["WL0235","其他非金属材料"]]],
 ["WL13","涂料及防腐、防水材料",[["WL1301","通用油漆"],["WL1303","建筑涂料"],["WL1305","功能性涂料"],["WL1307","木器漆"],["WL1309","金属漆"],["WL1311","道路、路面涂料"],["WL1313","工业设备涂料"],["WL1315","其他专用涂料"],["WL1321","耐酸砖、板"],["WL1331","沥青"],["WL1333","防水卷材"],["WL1335","防水密封材料"],["WL1337","止水材料"],["WL1339","其他防腐、防水材料"],["WL1341","堵漏、灌浆、补强材料"]]],
 ["WL14","油品、化工原料及胶粘材料",[["WL1401","油料"],["WL1403","燃料油"],["WL1405","溶剂油、绝缘油"],["WL1407","润滑剂"],["WL1409","润滑脂 、蜡"],["WL1444","盾构油脂、油料"],["WL1421","树脂"],["WL1423","颜料"],["WL1431","无机化工原料"],["WL1433","有机化工原料"],["WL1435","化工剂类"],["WL1437","化工填料"],["WL1439","化工气体"],["WL1441","胶粘剂"],["WL1443","胶粘制品"]]],
-["WL15","绝热（保温）、耐火材料",[["WL1501","石棉及其制品"],["WL1503","岩棉及其制品"],["WL1505","矿渣棉及其制品"],["WL1507","玻璃棉及其制品"],["WL1509","膨胀珍珠岩及其制品"],["WL1511","膨胀蛭石及其制品"],["WL1513","泡沫橡胶（塑料）及其制品"],["WL1515","泡沫玻璃及其制品"],["WL1517","复合硅酸盐绝热材料"],["WL1519","硅藻土及其制品"],["WL1521","电伴热带、电伴热电缆"],["WL1523","其他绝热保温材料"],["WL1531","黏土质耐火砖"],["WL1533","硅质耐火砖"],["WL1535","铝质耐火砖"],["WL1539","镁质耐火砖"],["WL1541","刚玉砖"],["WL1543","其它耐火砖"],["WL1551","耐火泥、砂、石"],["WL1553","不定形耐火材料"],["WL1555","耐火纤维及其制品"],["WL1557","耐火粉、骨料"],["WL1559","其它耐火材料"]]],
+["WL15","绝热（保温）、耐火材料",[["WL1501","石棉及其制品"],["WL1503","岩棉及其制品"],["WL1505","矿渣棉及其制品"],["WL1507","玻璃棉及其制品"],["WL1509","膨胀珍珠岩及其制品"],["WL1511","膨胀蛭石及其制品"],["WL1513","泡沫橡胶（塑料）及其制品"],["WL1560","聚苯类保温材料"],["WL1515","泡沫玻璃及其制品"],["WL1517","复合硅酸盐绝热材料"],["WL1519","硅藻土及其制品"],["WL1521","电伴热带、电伴热电缆"],["WL1523","其他绝热保温材料"],["WL1531","黏土质耐火砖"],["WL1533","硅质耐火砖"],["WL1535","铝质耐火砖"],["WL1539","镁质耐火砖"],["WL1541","刚玉砖"],["WL1543","其它耐火砖"],["WL1551","耐火泥、砂、石"],["WL1553","不定形耐火材料"],["WL1555","耐火纤维及其制品"],["WL1557","耐火粉、骨料"],["WL1559","其它耐火材料"]]],
 ["WL27","保险、绝缘及电热材料",[["WL2701","熔断器、熔断丝"],["WL2703","保险器材"],["WL2705","避雷装置"],["WL2706","接地装置"],["WL2707","漏电保护器材"],["WL2709","高压绝缘子"],["WL2711","低压绝缘子"],["WL2713","绝缘穿墙套管、瓷套管"],["WL2715","瓷绝缘散材"],["WL2717","绝缘布、绝缘带"],["WL2719","绝缘板、绝缘箔"],["WL2721","绝缘管"],["WL2723","绝缘棒"],["WL2725","其他绝缘材料"],["WL2731","电热材料"]]],
 ["WL16","吸声、抗辐射及无损探伤材料",[["WL1601","木质吸音板"],["WL1602","软木及其制品"],["WL1603","复合吸音板"],["WL1605","隔声棉"],["WL1607","空间吸声体"],["WL1609","表面防护材料"],["WL1611","无损探伤材料"],["WL1613","防辐射材料"]]],
 ["WL17","管材",[["WL1701","焊接钢管"],["WL1703","镀锌钢管"],["WL1705","不锈钢管"],["WL1707","无缝钢管"],["WL1709","异型钢管"],["WL1711","铸铁管"],["WL1713","铝管"],["WL1715","铜管、铜合金管"],["WL1717","铅管"],["WL1719","金属软管"],["WL1721","金属波纹管"],["WL1723","衬里管"],["WL1725","塑料管"],["WL1727","橡胶管"],["WL1728","复合管"],["WL1732","聚氨酯保温管及管件"],["WL1729","混凝土管"],["WL1731","其他管材"]]],
@@ -733,7 +1130,7 @@ var STD_CAT=[
 ["WL19","阀门",[["WL1901","截止阀"],["WL1903","闸阀"],["WL1905","球阀"],["WL1907","蝶阀"],["WL1909","止回阀"],["WL1911","安全阀"],["WL1913","调节阀"],["WL1917","疏水阀"],["WL1919","排污阀"],["WL1921","柱栓阀"],["WL1923","旋塞阀"],["WL1925","隔膜阀"],["WL1927","减压阀"],["WL1928","电磁阀"],["WL1929","减温减压阀"],["WL1931","给水分配阀"],["WL1933","水位控制阀"],["WL1935","平衡阀"],["WL1937","浮球阀"],["WL1938","塑料阀门"],["WL1939","陶瓷阀门"],["WL1940","排气阀"],["WL1941","其他阀门及阀门部件"]]],
 ["WL20","法兰及其垫片",[["WL2001","钢制法兰"],["WL2003","不锈钢法兰"],["WL2005","铸铁法兰"],["WL2007","铜法兰"],["WL2009","塑料法兰"],["WL2011","其他法兰"],["WL2036","法兰配件"],["WL2021","盲板"],["WL2031","金属垫片"],["WL2033","非金属垫片"],["WL2035","其它垫片"]]],
 ["WL22","水暖及通风空调器材",[["WL2201","铸铁散热器"],["WL2203","钢制散热器"],["WL2205","铝制散热器"],["WL2207","铜及复合散热器"],["WL2209","其他散热器"],["WL2211","散热器专用配件"],["WL2221","集气罐"],["WL2223","集热器"],["WL2225","除污器"],["WL2227","膨胀水箱"],["WL2229","水锤吸纳器"],["WL2231","汽水集配器"],["WL2233","其他采暖材料"],["WL2241","风口"],["WL2243","散流器"],["WL2245","风管、风道"],["WL2262","风管风道配件"],["WL2247","风帽"],["WL2249","罩类"],["WL2251","风口过滤器、过滤网"],["WL2253","调节阀"],["WL2255","消声器"],["WL2257","减震器"],["WL2259","静压箱"],["WL2260","风阀"],["WL2261","其它通风空调材料"]]],
-["WL55","电器设备及附件",[["WL5501","成套配电装置"],["WL5503","电气屏类"],["WL5505","电气柜类"],["WL5507","箱式变电站（预装式变电站）"],["WL5509","配电箱"],["WL5513","配电开关"],["WL5515","断路器"],["WL5517","互感器"],["WL5519","调压器、稳压器"],["WL5521","电抗器、电容器"],["WL5511","功能配电箱"],["WL5523","接触器"],["WL5525","启动器"],["WL5527","电气控制器"],["WL5529","继电器"],["WL5530","中继器"],["WL5531","电阻器、分流器"],["WL5533","电磁器件"],["WL5535","整流器"],["WL5539","电笛、电铃"],["WL5541","蓄电池及附件"],["WL5543","变压器"],["WL5545","电动机"],["WL5547","发电机"],["WL5548","电能储能式系列"],["WL5549","其他电器设备"]]],
+["WL55","电器设备及附件",[["WL5501","成套配电装置"],["WL5503","电气屏类"],["WL5505","电气柜类"],["WL5507","箱式变电站（预装式变电站）"],["WL5509","配电箱"],["WL5513","配电开关"],["WL5515","断路器"],["WL5517","互感器"],["WL5519","调压器、稳压器"],["WL5521","电抗器、电容器"],["WL5523","接触器"],["WL5511","功能配电箱"],["WL5525","启动器"],["WL5527","电气控制器"],["WL5529","继电器"],["WL5530","中继器"],["WL5531","电阻器、分流器"],["WL5533","电磁器件"],["WL5535","整流器"],["WL5539","电笛、电铃"],["WL5541","蓄电池及附件"],["WL5543","变压器"],["WL5545","电动机"],["WL5547","发电机"],["WL5548","电能储能式系列"],["WL5549","其他电器设备"]]],
 ["WL24","仪表及自动化控制",[["WL2401","水表"],["WL2403","燃气表"],["WL2404","电度表"],["WL2405","热量表"],["WL2406","综合计费仪表"],["WL2407","电工测量仪表"],["WL2409","温度测量仪表"],["WL2411","压力仪表"],["WL2413","差压、流量仪表"],["WL2415","节流装置"],["WL2417","物位检测仪表"],["WL2419","显示仪表"],["WL2423","过程分析仪表"],["WL2424","机械量仪表"],["WL2425","物性检测仪表"],["WL2427","气象环保监测仪表"],["WL2429","过程控制仪表器件"],["WL2431","集中监视与控制装置"],["WL2433","工业计算机器材"],["WL2459","仪表专用管件"],["WL2461","仪表专用管套"],["WL2463","仪表专用阀门"],["WL2467","仪表专用垫片"],["WL2469","其他仪表及自控器材"]]],
 ["WL21","洁具及燃气器具",[["WL2101","浴缸、浴盆"],["WL2103","净身盆、器（妇洗盆）"],["WL2105","淋浴器"],["WL2107","淋浴间（房）、淋浴屏"],["WL2108","蒸汽房、桑拿房"],["WL2109","台盆（洗脸盆、洗手盆）"],["WL2111","洗发盆（洗头槽）"],["WL2113","洗涤盆、化验盆"],["WL2115","大便器"],["WL2116","小便器"],["WL2119","化妆台、化妆镜"],["WL2121","浴室家具"],["WL2125","卫生器具用水箱"],["WL2127","卫浴小家电"],["WL2129","喷香机、给皂器、给纸器"],["WL2131","其他卫生洁具"],["WL2141","盒子卫生间"],["WL2143","消毒器、消毒锅"],["WL2145","饮水机"],["WL2147","厨用隔油器"],["WL2151","抽水缸（凝水器）"],["WL2153","调压装置"],["WL2155","燃气管道专用附件"],["WL2157","其他燃气器具"]]],
 ["WL25","灯具、光源",[["WL2501","光源"],["WL2505","吊灯（装饰花灯）"],["WL2507","吸顶灯"],["WL2509","壁灯"],["WL2511","筒灯"],["WL2515","格栅灯（荧光灯盘）"],["WL2517","射灯"],["WL2519","台灯、落地灯"],["WL2521","其他室内灯具"],["WL2525","泛光灯、投光灯"],["WL2527","地埋灯"],["WL2529","草坪灯"],["WL2531","轮廓装饰灯"],["WL2533","庭院、广场、道路、景观灯"],["WL2535","标志、应急灯"],["WL2537","信号灯"],["WL2541","水下灯"],["WL2543","厂矿、场馆用灯"],["WL2545","医院专用灯"],["WL2547","歌舞厅灯"],["WL2549","隧道灯"],["WL2551","灯头、灯座、灯罩"],["WL2552","荧光灯支架"],["WL2553","灯戗、灯伞、灯臂"],["WL2555","启辉器、镇流器"],["WL2557","专用灯具电源"],["WL2559","灯线及附件"],["WL2561","其他灯具及附件"]]],
@@ -759,7 +1156,8 @@ var STD_CAT=[
 ["WL59","体育休闲设施",[["WL5901","田径设施"],["WL5903","室内球馆设施"],["WL5905","室外球场设施"],["WL5907","游泳馆设施水上游乐设施"],["WL5911","健身设施"],["WL5913","保龄球设施"],["WL5915","滑雪溜冰设施"],["WL5917","攀岩设施"],["WL5919","其他体育休闲设施"]]],
 ["WL84","办公、医疗用品",[["WL8401","办公设备"],["WL8402","办公家具"],["WL8403","生活家具"],["WL8404","生活电器"],["WL8405","医疗家具"],["WL8406","医疗设备"]]],
 ["WL81","零星材料",[["WL8101","零星材料"]]],
-["WL83","费用",[["WL8301","定制费"],["WL8314","租赁超期费"],["WL8315","加工费"],["WL8302","资金占用费"],["WL8303","预付款让利费"],["WL8304","采购贴息费"],["WL8305","价差调整费"],["WL8306","维修费"],["WL8307","报损报废"],["WL8308","赔偿费"],["WL8309","打包费"],["WL8310","服务费"],["WL8311","清理清运费"],["WL8312","运输费"],["WL8316","软件服务费"],["WL8317","安装拆除费"],["WL8318","小型机具使用费"]]],
+["WL83","费用",[["WL8301","定制费"],["WL8314","租赁超期费"],["WL8315","加工费"],["WL8302","资金占用费"],["WL8303","预付款让利费"],["WL8304","采购贴息费"],["WL8305","价差调整费"],["WL8306","维修费"],["WL8307","报损报废"],["WL8308","赔偿费"],["WL8309","打包费"],["WL8310","服务费"],["WL8311","清理清运费"],["WL8312","运输费"],["WL8313","安全文明施工材料费"],["WL8316","软件服务费"],["WL8317","安装拆除费"],["WL8318","小型机具使用费"]]],
+["WL87","电缆桥架连接件及附件",[["WL8701","电缆防火及防护"]]],
 ["FB01","房建工程",[["FB0101","土石方工程"],["FB0102","地基处理与边坡支护"],["FB0103","桩基工程"],["FB0104","砌筑工程"],["FB0105","混凝土工程"],["FB0106","钢筋工程"],["FB0107","金属结构工程"],["FB0108","扶手、栏杆、栏板工程"],["FB0109","门窗工程"],["FB0110","屋面工程"],["FB0111","防水工程"],["FB0112","保温隔热、防腐工程"],["FB0113","楼地面工程"],["FB0114","墙柱面装饰工程"],["FB0115","幕墙工程"],["FB0116","天棚工程"],["FB0117","拆改加固工程"],["FB0124","油漆裱糊工程"],["FB0118","脚手架工程"],["FB0125","装饰其他工程"],["FB0119","模板工程"],["FB0120","施工降、排水工程"],["FB0121","总价措施"],["FB0122","临建工程"],["FB0126","人工费包干"]]],
 ["FB04","市政工程",[["FB0401","土石方工程"],["FB0402","地基处理及基坑支护与边坡工程"],["FB0403","桩基工程"],["FB0404","道路工程"],["FB0405","桥涵工程"],["FB0406","隧道工程"],["FB0407","管网工程"],["FB0408","管廊工程"],["FB0409","水处理工程"],["FB0410","生活垃圾处理"],["FB0411","路灯工程"],["FB0412","钢筋工程"],["FB0413","拆改工程"],["FB0414","绿化工程"],["FB0415","防水工程"],["FB0420","厂站结构工程"],["FB0421","管网清、检、修工程"],["FB0416","施工降排水工程"],["FB0422","水利工程"],["FB0417","措施工程"],["FB0418","临建工程"],["FB0419","成本冲抵"]]],
 ["FB11","公路工程",[["FB1101","总则"],["FB1102","路基工程"],["FB1103","路面工程"],["FB1104","桥梁及涵洞工程"],["FB1105","隧道工程"],["FB1106","安全设施及预埋管线工程"],["FB1107","绿化及环境保护设施"],["FB1108","成本冲抵"]]],
@@ -805,7 +1203,7 @@ var STD_CAT=[
 ["FW06","临时设施费",[["FW0601","管理人员办公生活区"],["FW0602","工人生活区临建"],["FW0603","生产区临建"],["FW0604","临建类清单"]]],
 ["QT01","其他措施费",[["QT0101","水电费"],["QT0102","扰民费"],["QT0103","保险及手续费"],["QT0104","冬季施工费"],["QT0105","雨季施工费"],["QT0106","其他措施费"]]],
 ["QT02","现场经费",[["QT0201","包干费用"],["QT0202","非包干费用"]]],
-["QT03","规费及其他缴费",[["QT0301","规费"],["QT0308","保险费"],["QT0302","财务手续费"],["QT0303","资金占用费"],["QT0304","税金及附加"],["QT0305","工程保修金"],["QT0306","总包管理费"]]],
+["QT03","规费及其他缴费",[["QT0301","规费"],["QT0308","保险费"],["QT0302","财务手续费"],["QT0303","资金占用费"],["QT0304","税金及附加"],["QT0305","工程保修金"],["QT0306","总包管理费"]]]
 ];
 var STD_L2={};   /* 二级品类编码 → {code,name,l1,l1name} */
 STD_CAT.forEach(function(g){g[2].forEach(function(c){STD_L2[c[0]]={code:c[0],name:c[1],l1:g[0],l1name:g[1]}})});
@@ -816,7 +1214,12 @@ var BRANDS={
  '混凝土':[['华新',1.05,26,'华新水泥'],['海螺',1.0,28,'海螺水泥'],['中联',.972,20,'中联水泥'],['南方',.99,18,'南方水泥']],
  '电线电缆':[['远东',1.10,26,'远东电缆'],['宝胜',1.02,22,'宝胜科技'],['上上',1.0,24,'江苏上上电缆'],['金杯',.935,16,'金杯电工']],
  '防水材料':[['东方雨虹',1.12,34,'雨虹/北京东方雨虹'],['科顺',1.0,24,'科顺股份'],['卓宝',.94,18,'卓宝科技']],
- '保温材料':[['洛科威',1.15,22,'ROCKWOOL/洛科威岩棉'],['樱花',1.0,26,'樱花岩棉'],['华能',.9,24,'华能保温']]
+ '保温材料':[['洛科威',1.15,22,'ROCKWOOL/洛科威岩棉'],['樱花',1.0,26,'樱花岩棉'],['华能',.9,24,'华能保温']],
+ '水泥':[['海螺水泥',1.02,28,'海螺/安徽海螺'],['华新水泥',1.0,26,'华新/华新水泥'],['中联水泥',.98,20,'中联/中国联合水泥'],['尧柏水泥',.94,14,'尧柏/陕西尧柏']],
+ '木材及模板':[['金亨',1.08,24,'金亨木业'],['新港',1.0,22,'新港木业'],['中南神箭',.96,18,'中南神箭/湖北中南'],['远东木业',.92,14,'远东木业']],
+ '墙地砖':[['马可波罗',1.12,26,'MARCO POLO/马可波罗'],['东鹏',1.05,24,'东鹏瓷砖'],['冠珠',.98,20,'冠珠陶瓷'],['蒙娜丽莎',.96,16,'蒙娜丽莎瓷砖']],
+ '五金工具':[['史丹利',1.15,26,'STANLEY/史丹利'],['世达',1.08,24,'SATA/世达工具'],['博世',1.05,22,'BOSCH/博世'],['东成',.92,18,'东成电动工具']],
+ '预制构件':[['中建钢构',1.1,24,'中建钢构/中建科工'],['杭萧钢构',1.02,22,'杭萧钢构'],['精工钢构',.98,18,'精工钢构'],['东南网架',.94,14,'东南网架']]
 };
 var REGION_BRAND_BIAS={ /* 区域品牌偏好：让区域×品牌矩阵有真实差异 */
  '华东地区':{'宝钢':1.5,'沙钢':1.4},'华中地区':{'武钢':1.7,'鄂钢':1.6},
@@ -836,7 +1239,8 @@ Object.keys(BRANDS).forEach(function(cat){
     list.forEach(function(s){ if(SUPPLIER_LIST.indexOf(s)<0) SUPPLIER_LIST.push(s); });
   });
 });
-var CHANNELS=[['集中采购',40],['区域联采',25],['项目自采',20],['商城直采',15]];
+/* V1.6：采购渠道归并为三类——集采（原集中采购 + 区域联采合并）、单采（原项目自采）、商城（原商城直采） */
+var CHANNELS=[['集采',65],['单采',20],['商城',15]];
 var STYPE_NAME={1:'采购',2:'商城',3:'混凝土',4:'租赁',5:'专项',6:'车辆',7:'费用'};
 var MONTHS=['2025-12','2026-01','2026-02','2026-03','2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11'];
 /* 钢价时间系数：年初低位、年中下探、四季度回升，形成可讲解的趋势 */
@@ -878,7 +1282,8 @@ function pushRow(o){
 
 MONTHS.forEach(function(month,mi){
   /* 物资类 */
-  var plan=[['钢材',150],['混凝土',130],['电线电缆',80],['防水材料',45],['保温材料',35]];
+  var plan=[['钢材',150],['混凝土',130],['电线电缆',80],['防水材料',45],['保温材料',35],
+            ['水泥',64],['木材及模板',48],['墙地砖',42],['五金工具',36],['预制构件',30]];
   plan.forEach(function(pl){
     var cat=pl[0], n=pl[1];
     for(var i=0;i<n;i++){
@@ -900,7 +1305,7 @@ MONTHS.forEach(function(month,mi){
       price = Math.round(price*100)/100;
       var qty = Math.round(ri(item.q[0],item.q[1]));
       var channel = wpick(CHANNELS);
-      var stype = (cat==='混凝土') ? (rnd()<.8?3:1) : (channel==='商城直采'?2:1);
+      var stype = (cat==='混凝土') ? (rnd()<.8?3:1) : (channel==='商城'?2:1);
       pushRow({month:month, mi:mi, region:org.r, sub:sub, proj:proj.name, projId:proj.id,
         projRegion:proj.region, cross:cross, c1:cat, c2:itemC2, c3:item.c3,
         product:item.product, std:item.std, model:model, brand:rnd()<.035?null:bDef[0], supplier:pick(SUPPLIERS[bDef[0]]),
@@ -925,6 +1330,113 @@ MONTHS.forEach(function(month,mi){
   });
 });
 
+/* ---------- V1.12：为清单中心「全部物料二级品类」补示例数据 ----------
+   品类榜改为从二级品类起步并要求全量展示后，原演示数据只覆盖 20 个二级品类，
+   其余 870 多个只能以「暂无数据」灰行出现。这里用固定种子给还没有数据的物料类
+   二级品类各补 1~3 行小额明细（单品类 40 万~260 万），使全部二级品类都有金额、
+   品牌数与头部品牌；金额量级刻意压在长尾区间，头部品类（钢筋 13 亿+）排名与占比
+   不会被挤乱，仍可作为讲解主线。 */
+function brandsForL1(l1name){
+  var n=l1name||'', key='钢材';
+  if(/混凝土|砼|砂浆|胶凝|垫层|灰土/.test(n))key='混凝土';
+  else if(/电缆|电线|光纤|电气|开关|插座|灯具|光源|弱电|绝缘/.test(n))key='电线电缆';
+  else if(/防水|涂料|防腐|胶粘/.test(n))key='防水材料';
+  else if(/保温|绝热|耐火|吸声/.test(n))key='保温材料';
+  else if(/水泥/.test(n))key='水泥';
+  else if(/木|竹|模板/.test(n))key='木材及模板';
+  else if(/砖|石材|地砖|地板|地毯|玻璃|饰面|龙骨/.test(n))key='墙地砖';
+  else if(/五金|工具|周转|劳保/.test(n))key='五金工具';
+  else if(/构件|门窗|楼梯|钢构|加工件/.test(n))key='预制构件';
+  return (BRANDS[key]||BRANDS['钢材']).map(function(b){return b[0]});
+}
+/* 单位与单价：优先继承该一级品类「已有真实数据」里出现最多的计量单位，
+   避免同一大类下 吨 / m³ / m² 混用导致价格带显示「含 N 个计量单位，单价不可比」；
+   该大类此前无数据时，再按二级品类名称猜一个合理单位 */
+function domUnitOfL1(){
+  var cnt={};
+  ROWS.forEach(function(r){
+    var sd=r.std&&STD_L2[r.std]?STD_L2[r.std]:null;
+    if(!sd||!r.unit)return;
+    var m=cnt[sd.l1name]||(cnt[sd.l1name]={});
+    m[r.unit]=(m[r.unit]||0)+1;
+  });
+  var out={};
+  Object.keys(cnt).forEach(function(l1){
+    var best=null,bn=-1;
+    Object.keys(cnt[l1]).forEach(function(u){if(cnt[l1][u]>bn){bn=cnt[l1][u];best=u}});
+    out[l1]=best;
+  });
+  return out;
+}
+/* 同一大类只用一种计量单位（价格带才能比较）：先继承该大类已有数据的主单位，
+   没有数据时取该类各二级名称猜测结果的众数 */
+function unitByL1(groups,dom){
+  var out={};
+  groups.forEach(function(g){
+    if(dom[g[1]]){out[g[0]]=dom[g[1]];return}
+    var tally={},bn=-1,best='个';
+    g[2].forEach(function(c){
+      var u=unitForCat(c[1]);
+      tally[u]=(tally[u]||0)+1;
+      if(tally[u]>bn){bn=tally[u];best=u}
+    });
+    out[g[0]]=best;
+  });
+  return out;
+}
+function unitForCat(l2name){
+  var n=l2name||'';
+  if(/设备|电梯|泵|锅炉|空调|机组|仪表|洁具|厨房|体育|办公|医疗|光伏|智能|开关|插座|灯具|阀|法兰|消火栓|水嘴/.test(n))return '台';
+  if(/电缆|电线|光缆|管|型材|线材|钢绞线|钢丝绳|扶手|栏杆|线条|带|绳|网/.test(n))return '米';
+  if(/板|砖|瓦|石材|玻璃|卷材|涂料|保温|绝热|地毯|地板|饰面|龙骨|幕墙|壁纸|石膏|吊顶|布|膜/.test(n))return 'm²';
+  if(/混凝土|砂浆|水泥|砂|石|灰|土|钢|金属|铜|铝|铁|木|竹|胶|油|漆|剂|粉|棉|纤维/.test(n))return '吨';
+  return '个';
+}
+function priceForUnit(u,n){
+  if(u==='吨')return /钢|金属|铜|铝|铁/.test(n||'')?4300:430;
+  if(u==='m³')return 420;
+  if(u==='m²')return 78;
+  if(u==='米')return 36;
+  if(u==='台')return 1800;
+  if(u==='套')return 900;
+  if(u==='张')return 70;
+  if(u==='把')return 45;
+  if(u==='个')return 90;
+  return 500;
+}
+(function seedStdCatRows(){
+  var used={}; ROWS.forEach(function(r){if(r.std)used[r.std]=1});
+  var orgList=ORG.map(function(o){return [o,o.w]});
+  var matGroups=STD_CAT.filter(isRankMatGroup);
+  var uL1=unitByL1(matGroups,domUnitOfL1());
+  var added=0;
+  matGroups.forEach(function(g){
+    var brandPool=brandsForL1(g[1]);
+    g[2].forEach(function(c){
+      if(used[c[0]])return;
+      var unit=uL1[g[0]]||'个';
+      var base=priceForUnit(unit,c[1]);
+      var n=1+rii(0,2);                     /* 每个二级品类 1~3 行 */
+      var total=ri(4e5,2.6e6);              /* 该二级品类 12 个月合计 40 万~260 万 */
+      for(var k=0;k<n;k++){
+        var mi=rii(0,MONTHS.length-1);
+        var org=wpick(orgList), proj=pick(ORG2PROJ[org.r]);
+        var b=pick(brandPool);
+        var price=Math.round(base*ri(.88,1.15)*(1+(mi-5.5)*.004)*100)/100;
+        var qty=Math.max(1,Math.round(total/n/price));
+        var sup=(SUPPLIERS[b]||SUPPLIER_LIST);
+        pushRow({month:MONTHS[mi],mi:mi,region:org.r,sub:proj.sub,proj:proj.name,projId:proj.id,
+          projRegion:proj.region,cross:false,c1:g[1],c2:c[1],c3:c[1],
+          product:c[1]+'（示例规格）',std:c[0],model:'通用规格',
+          brand:rnd()<.05?null:b,supplier:sup.length?pick(sup):'',
+          channel:wpick(CHANNELS),stype:1,qty:qty,unit:unit,price:price});
+        added++;
+      }
+    });
+  });
+  window.__SEED_ROWS=added;   /* 自检用：补了多少行示例数据 */
+})();
+
 /* =====================================================================
    状态 / 过滤 / 聚合
    ===================================================================== */
@@ -936,20 +1448,35 @@ var state={
   paths:{trend:[], cat:[], region:[], org:[], channel:[], supplier:[]},
   /* 区域×品牌、组织×品牌的独立多选筛选（不属于下钻路径）
      null = 全选；首屏品牌默认 Top12，避免矩阵过宽，可点"全选"展开 */
-  heatRegions:null, heatBrands:'__top12__',
+  heatRegions:null, heatBrands:'__top12__',   /* 区域默认全部；V1.28 去掉常用/重点区域预置切换 */
+  heatBrandOpen:false, orgBrandOpen:false,
   orgUnits:null, orgBrands:'__top12__',
+  /* V1.12 组织树：q = 搜索词；open = 展开的分组（null = 全部分组展开） */
+  orgTreeQ:'', orgTreeOpen:null,
   /* V1.2 品类维度：null = 全部；否则为选中的二级品类编码数组。heatCol/orgCol = 矩阵列维度（brand | cat） */
   heatCol:'brand', orgCol:'brand',
   /* V1.4 品类切片：heatBCat/orgBCat = 选中的品类编码数组（一级或二级，空数组 = 全部），与指标明细品类筛选交互一致 */
   heatBQ:'', orgBQ:'', heatBCat:[], orgBCat:[], trendBrands:[], trendCats:[],
+  /* V1.22 矩阵品类列下钻：heatSpec/orgSpec = 当前下钻到的二级品类编码（非空时列为该品类的物料/规格，规格为最末级） */
+  heatSpec:'', orgSpec:'',
+  /* V1.25 路由：mxLast 记录最近一次下钻的矩阵（region | org），供 Esc 逐级返回时判断优先级 */
+  mxLast:'',
   /* V1.2 页面：board = 品牌看板，admin = 管理后台（指标明细） */
   page:'board',
   /* V1.4 品类筛选：rankCats = 排行榜选中的品类编码数组（一级/二级/物料规格，空数组 = 全品类），与指标明细【全部品类】共用弹窗 */
   rankCats:[],
-  /* 品牌排行榜：默认前 10 名，超过 10 条时标题栏「查看更多」弹窗展示完整榜单 */
+  /* V1.5 排行榜双标签：brand = 品牌排行榜（混合排名），cat = 品类排行榜（按品类分块，每块内品牌独立排名） */
+  rankTab:'brand',
+  /* 品类榜交互：q = 品类搜索词，sort = amt|brands|name，open = 当前行内展开的品类（空 = 全部收起） */
+  catRank:{q:'',sort:'amt',open:'',showZero:false},
+  /* V1.31 排行榜分页：品牌榜 / 品类榜各自独立页码与每页条数，切换标签互不干扰 */
+  rankBrandPage:1, rankBrandPageSize:20,
+  rankCatPage:1, rankCatPageSize:20,
   /* V1.4 品类价格带：cats = 选中的品类编码数组（一级/二级/物料规格，空数组 = 全品类）；
      focus = 从品牌详情跳转过来时要高亮的品牌。物料/规格仅在【全部品类】控件内选择，模块内无独立规格参数 */
   band:{cats:[],focus:''},
+  /* V1.26 品类价格带分页：bandPage / bandPageSize 只作用于看板页的价格带清单 */
+  bandPage:1, bandPageSize:20,
   /* V1.2 品牌详情页里的价格带模块的二级选择（每次打开详情时重置为该品牌金额最大的小类） */
   dBand:{c1:'',c2:''},
   /* V1.4 指标明细筛选：各维度多选（空数组 = 不限），只作用于明细表与 CSV 导出 */
@@ -1119,7 +1646,8 @@ function chartBars(data,opts){
      不传则保持 470 宽并随容器拉伸（原行为，看板页各面板不变）。
      fluid：viewBox 宽度 = 容器实际宽度，SVG 1:1 渲染，字号恒定不被缩小（窄容器下的供应商图） */
   var W=opts.width||470, iw=W-L-R-8;
-  var fit=opts.fluid?'width:100%;height:auto':(opts.width?'width:100%;max-width:'+W+'px;height:'+H+'px':'height:auto');
+  /* V1.5 keepRatio：等比缩放（宽度撑满但不超过设计宽），避免窄卡片内 preserveAspectRatio=none 把文字横向压扁；默认行为不变 */
+  var fit=opts.fluid?'width:100%;height:auto':(opts.keepRatio?'width:100%;max-width:'+W+'px;height:auto':(opts.width?'width:100%;max-width:'+W+'px;height:'+H+'px':'height:auto'));
   var s='';
   data.forEach(function(d,i){
     var y=T+i*rowH, w=Math.max(iw*d.value/max,2);
@@ -1127,14 +1655,15 @@ function chartBars(data,opts){
     var attr=d.key?(' class="clickable" data-key="'+esc(d.key)+'"'):'';
     s+='<g'+attr+'>';
     s+='<rect x="0" y="'+y+'" width="'+W+'" height="'+rowH+'" fill="transparent"/>';
-    s+='<text x="'+(L-8)+'" y="'+(y+rowH/2+4)+'" text-anchor="end" font-size="11" fill="'+(d.key?'#1668B8':'#3D4B5A')+'">'+(d.label?'<title>'+esc(d.label)+'</title>':'')+esc(d.short||d.label)+'</text>';
+    var snAttr=d.suppName?(' class="clickable supp-name" data-supp="'+esc(d.suppName)+'"'):'';
+    s+='<text'+snAttr+' x="'+(L-8)+'" y="'+(y+rowH/2+4)+'" text-anchor="end" font-size="11" fill="'+((d.key||d.suppName)?'#1668B8':'#3D4B5A')+'">'+(d.label?'<title>'+esc(d.label)+'</title>':'')+esc(d.short||d.label)+'</text>';
     s+='<rect x="'+L+'" y="'+(y+rowH/2-7)+'" width="'+iw+'" height="14" rx="3" fill="#F1F5F9"/>';
     s+='<rect x="'+L+'" y="'+(y+rowH/2-7)+'" width="'+w+'" height="14" rx="3" fill="'+color+'" opacity=".9"><title>'+esc(d.label)+'　'+fm(d.value)+'</title></rect>';
     s+='<text x="'+(W-R+8)+'" y="'+(y+rowH/2+4)+'" font-size="11" fill="#16202B" font-weight="600">'+fm(d.value)+'</text>';
     if(d.pct!==undefined)s+='<text x="'+(W-6)+'" y="'+(y+rowH/2+4)+'" text-anchor="end" font-size="10" fill="#8A99A8">'+fp(d.pct)+'</text>';
     s+='</g>';
   });
-  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="'+fit+'">'+s+'</svg>';
+  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="'+(opts.keepRatio?'xMidYMid meet':'none')+'" style="'+fit+'">'+s+'</svg>';
 }
 
 /* 通用热力矩阵：rowKeys 为行维度取值，cols 为列维度取值（品牌或品类），rowOf(r)/colOf(r) 返回行键/列键。
@@ -1155,7 +1684,7 @@ function chartHeat(rows,rowKeys,cols,colOf,rowOf,opts){
   var colW=Math.max(66,Math.min(opts.colMax||120, 1400/(cols.length+1)));
   var h='<table class="heat-table"><thead><tr><th class="hk">'+esc(opts.headLabel||'行维度')+'</th>';
   cols.forEach(function(c){
-    h+='<th class="'+(opts.colClass||'hbrand')+'" style="min-width:'+colW+'px" data-col="'+esc(c)+'" title="'+esc(opts.colTip?opts.colTip(c):'')+'">'+
+    h+='<th class="'+(opts.colClass||'hbrand')+(opts.noDrill?' nodrill':'')+'" style="min-width:'+colW+'px" data-col="'+esc(c)+'" title="'+esc(opts.colTip?opts.colTip(c):'')+'">'+
        esc(opts.colName?opts.colName(c):c)+'</th>';
   });
   h+='<th class="htot">行合计</th></tr></thead><tbody>';
@@ -1165,7 +1694,8 @@ function chartHeat(rows,rowKeys,cols,colOf,rowOf,opts){
     cols.forEach(function(c){
       var v=cell[rk+'|'+c], op=max>0?(.05+.85*v/max):0;
       var shade='background:rgba(22,104,184,'+op.toFixed(3)+')';
-      h+='<td class="hc clickable" style="'+shade+'" data-cell="'+esc(rk)+'|'+esc(c)+'" title="'+esc(tip[rk+'|'+c]||rowText+' × '+c+'　'+fm(v))+'">'+
+      /* V1.24：零值格不参与点击（避免点开空明细），有金额才显示手型 */
+      h+='<td class="hc'+((opts.noDrill||!v)?'':' clickable')+'" style="'+shade+'" data-cv="'+esc(c)+'" data-cell="'+esc(rk)+'|'+esc(c)+'" title="'+esc(tip[rk+'|'+c]||rowText+' × '+c+'　'+fm(v))+'">'+
          '<span class="'+(op>.55?'on':'')+'">'+(v>0?fm(v):'—')+'</span></td>';
     });
     h+='<td class="htot">'+fm(rowTot[rk])+'</td></tr>';
@@ -1179,10 +1709,12 @@ function chartHeat(rows,rowKeys,cols,colOf,rowOf,opts){
   return h;
 }
 
+/* V1.20 采购渠道结构：环图（固定正方形 viewBox，中心文字用 HTML 叠加保证字号不随缩放变化）
+   + 右侧图例（名称左、占比与金额右对齐），整体作为一块居中排布 */
 function chartDonut(data){
   var total=sum(data,function(d){return d.value});
   if(!total)return '<div class="empty">当前筛选下无数据</div>';
-  var W=470,H=212,cx=100,cy=106,r=66,ir=40;
+  var S=180,cx=S/2,cy=S/2,r=84,ir=56;
   var s='',a0=-Math.PI/2;
   data.forEach(function(d,i){
     var frac=d.value/total, a1=a0+frac*Math.PI*2, color=PALETTE[i%PALETTE.length];
@@ -1190,19 +1722,22 @@ function chartDonut(data){
     var x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);
     var xi0=cx+ir*Math.cos(a1),yi0=cy+ir*Math.sin(a1),xi1=cx+ir*Math.cos(a0),yi1=cy+ir*Math.sin(a0);
     s+='<path class="clickable" data-key="'+esc(d.label)+'" d="M'+x0+','+y0+' A'+r+','+r+' 0 '+large+' 1 '+x1+','+y1+
-       ' L'+xi0+','+yi0+' A'+ir+','+ir+' 0 '+large+' 0 '+xi1+','+yi1+' Z" fill="'+color+'" opacity=".92">'+
+       ' L'+xi0+','+yi0+' A'+ir+','+ir+' 0 '+large+' 0 '+xi1+','+yi1+' Z" fill="'+color+'" opacity=".94" stroke="#fff" stroke-width="1.2">'+
        '<title>'+esc(d.label)+'　'+fm(d.value)+'　'+fp(frac)+'</title></path>';
-    var ly=44+i*34;
-    s+='<g class="clickable" data-key="'+esc(d.label)+'">'+
-       '<rect x="200" y="'+(ly-9)+'" width="10" height="10" rx="2" fill="'+color+'"/>'+
-       '<text x="218" y="'+ly+'" font-size="11.5" fill="#16202B">'+esc(d.label)+'</text>'+
-       '<text x="452" y="'+ly+'" text-anchor="end" font-size="11.5" fill="#16202B" font-weight="600">'+fp(frac)+'</text>'+
-       '<text x="452" y="'+(ly+13)+'" text-anchor="end" font-size="10" fill="#8A99A8">'+fm(d.value)+'</text></g>';
     a0=a1;
   });
-  s+='<text x="'+cx+'" y="'+(cy-2)+'" text-anchor="middle" font-size="11" fill="#8A99A8">合计</text>'+
-     '<text x="'+cx+'" y="'+(cy+18)+'" text-anchor="middle" font-size="15" font-weight="650" fill="#16202B">'+fm(total)+'</text>';
-  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'">'+s+'</svg>';
+  var lg=data.map(function(d,i){
+    var color=PALETTE[i%PALETTE.length];
+    return '<li class="clickable" data-key="'+esc(d.label)+'" title="'+esc(d.label+'　'+fm(d.value)+'　'+fp(d.value/total))+'">'+
+      '<i class="dot" style="background:'+color+'"></i>'+
+      '<span class="dl-nm">'+esc(d.label)+'</span>'+
+      '<span class="dl-num"><b>'+fp(d.value/total)+'</b><em>'+fm(d.value)+'</em></span></li>';
+  }).join('');
+  return '<div class="donut-wrap">'+
+    '<div class="donut-ring"><svg class="chart" viewBox="0 0 '+S+' '+S+'">'+s+'</svg>'+
+      '<div class="donut-center"><span>合计</span><b>'+fm(total)+'</b></div></div>'+
+    '<ul class="donut-legend">'+lg+'</ul>'+
+  '</div>';
 }
 
 function percentile(sorted,p){
@@ -1340,11 +1875,11 @@ function topCatOf(rows){
 function renderBand(){
   var b=state.band, rows=bandRows();
   var ctx=bandCtx(b,rows), cats=ctx.cats, scoped=ctx.scoped, hasSpec=ctx.hasSpec;
-  /* 品类控件与指标明细【全部品类】一致；物料/规格只来自该控件的筛选编码，模块内无独立规格层级 */
+  /* 品类控件与指标明细【全部品类】一致；物料/规格只来自该控件的筛选编码 */
   setCatCtrl('bandCatTxt',cats);
+  /* V1.26：去掉「一级品类」价格带——顶层直接展示二级品类；点二级看该品类下物料/规格，点规格看各品牌 */
   var catName=cats.map(function(c){return esc(catSelName(c))}).join('、');
-  /* 内容：当前范围的价格带 + 下一层级各项的价格带（外部查询只到「小类」或「品牌」） */
-  var h='', items, title, hint='点击行进入下一层';
+  var h='', items, title, hint='', listTitle;
   var rowAttr=bandRowAttr;
   if(hasSpec){
     h+=bandCurBlock(scoped,catName);
@@ -1358,24 +1893,36 @@ function renderBand(){
       it.attr='class="'+(known?'clk ':'')+(it.key===b.focus?'focus':'')+'"'+
         (known?' data-band="brand" data-key="'+esc(it.key)+'" title="点击查看品牌详情"':'');
     });
+    listTitle='品牌';
   }else if(cats.length){
     h+=bandCurBlock(scoped,catName);
-    title='所选品类下各小类的价格带';
-    var l2Rows=scoped.filter(function(r){return !!STD_L2[r.std]});
+    title='所选品类下各物料/规格的价格带'; hint='点击规格查看该规格下各品牌的价格带';
+    items=bandItems(scoped,specKey,function(k){return esc(specName(k))});
+    items.forEach(function(it){it.attr=rowAttr('spec',it.key)});
+    listTitle='物料/规格';
+  }else{
+    title='各二级品类的价格带'; hint='点击品类查看该品类下物料/规格的价格带';
+    var l2Rows=rows.filter(function(r){return !!STD_L2[r.std]});
     items=bandItems(l2Rows,stdKeyOf,function(k){return esc(STD_L2[k].name)});
     items.forEach(function(it){it.attr=rowAttr('l2',it.key)});
-  }else{
-    title='各品类的价格带';
-    items=bandItems(rows,function(r){return stdOf(r).l1},bandL1Name);
-    items.forEach(function(it){it.attr=rowAttr('l1',it.key)});
+    listTitle='二级品类';
   }
-  h+='<div class="band-sub">'+title+'<span class="ps">'+hint+'；同一单位的价格带共用一根价格轴</span></div>'+bandList(items,title.replace(/的价格带$/,''));
+  /* V1.26 分页：二级品类 1300+ 项、规格也可能上百项，统一按页展示（每页 10/20/50/100） */
+  var size=state.bandPageSize||20, total=items.length;
+  state.bandTotal=total;
+  var pages=Math.max(1,Math.ceil(total/size));
+  if(state.bandPage>pages)state.bandPage=pages;
+  if(state.bandPage<1)state.bandPage=1;
+  var pageItems=items.slice((state.bandPage-1)*size,state.bandPage*size);
+  h+='<div class="band-sub">'+title+'<span class="ps">'+hint+'；同一单位的价格带共用一根价格轴</span></div>'+
+     bandList(pageItems,listTitle);
+  if(total>size)h+='<div class="pager band-pager" id="bandPager">'+pagerHTML(total,state.bandPage,size,[10,20,50,100])+'</div>';
   document.getElementById('cBand').innerHTML=h;
 }
 /* 从品牌详情跳到看板页的价格带模块：定位到该品牌结算金额最大的 品类 › 小类，并在品牌价格带里高亮它 */
 function goBandFromBrand(name){
   var t=topCatOf(bandRows().filter(function(r){return r.brand===name}));
-  state.band={cats:t.c2?[t.c2]:[],focus:name};
+  state.band={cats:t.c2?[t.c2]:[],focus:name}; state.bandPage=1;
   closeDrawer(); showPage('board');
   var el=document.getElementById('bandPanel');
   window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-70);
@@ -1428,9 +1975,10 @@ function renderDBand(){
     items=bandItems(inC1,stdKeyOf,function(k){return esc(STD_L2[k].name)});
     items.forEach(function(it){it.attr=bandRowAttr('l2',it.key)});
   }else{
-    title='该品牌在各品类的价格带'; listTitle='品类';
-    items=bandItems(rows,function(r){return stdOf(r).l1},bandL1Name);
-    items.forEach(function(it){it.attr=bandRowAttr('l1',it.key)});
+    /* V1.26：与看板「品类价格带」一致，不再展示一级大类价格带，默认直接看二级品类 */
+    title='该品牌在各二级品类的价格带'; listTitle='二级品类';
+    items=bandItems(rows,stdKeyOf,function(k){return esc(STD_L2[k].name)});
+    items.forEach(function(it){it.attr=bandRowAttr('l2',it.key)});
   }
   h+=cur?bandCurBlock(cur,bandPath(b.c1,b.c2),'',body):'';
   h+='<div class="band-sub">'+title+'<span class="ps">'+(hint?hint+'；':'')+'同一单位的价格带共用一根价格轴</span></div>'+bandList(items,listTitle,{bandMin:200});
@@ -1441,7 +1989,10 @@ function renderDBand(){
 /* =====================================================================
    下钻路径
    ===================================================================== */
-var CAT_SEQ=['cat1','cat2','product'];
+/* V1.10：品类榜从「二级品类」起（不再从一级大类起）：二级品类 › 物料/清单项 */
+var CAT_SEQ=['cat2','product'];
+var CAT_LEVEL=['二级品类','物料 / 清单项'];
+function catLevelName(d){return CAT_LEVEL[Math.min(d,CAT_LEVEL.length-1)]}
 var REG_SEQ=['region','sub','proj'];
 var PATH_EL={trend:'trendPath',cat:'catPath',region:'heatPath',org:'orgPath',channel:'channelPath',supplier:'suppPath'};
 
@@ -1464,9 +2015,10 @@ function backMod(mod,to){ /* 模块内返回：to 为保留的层级数，省略
   renderMod(mod);
 }
 function renderMod(mod){
+  /* V1.5：品类构成已并入品类排行榜，cat 路径下钻只重绘品类榜（含面包屑） */
+  if(mod==='cat'){renderCatRankModule();renderLocalPath('cat');return}
   var rows=rowsFor(mod);
   if(mod==='trend')renderTrend(rows);
-  else if(mod==='cat')renderCat(rows);
   else if(mod==='region')renderHeat(rows);
   else if(mod==='org')renderOrgHeat(rows);
   else if(mod==='channel')renderChannel(rows);
@@ -1475,6 +2027,7 @@ function renderMod(mod){
 }
 /* 模块内局部下钻路径：只展示并操作本模块自己的层级 */
 function renderLocalPath(mod){
+  if(mod==='cat'){renderCatCrumb();return}   /* 品类路径已并入品类排行榜面包屑 */
   var path=state.paths[mod], el=document.getElementById(PATH_EL[mod]);
   if(!path.length){el.innerHTML='';return}
   var h='';
@@ -1560,7 +2113,10 @@ function updateTrendTriggers(){
    ===================================================================== */
 function mmCatLabel(r){
   var s=stdOf(r);
-  return s?(s.l1name+' › '+s.name):'非物资类';   /* 趋势弹窗只到二级，物料/规格仅存在于【全部品类】控件 */
+  if(!s)return '非物资类';
+  var sp=specName(specKey(r)).replace(/\s+/g,' ').trim();
+  /* V1.21：二级品类 › 物料/规格（一级层已移除）；物料与规格都为空时只显示二级品类 */
+  return sp?(s.name+' › '+sp):s.name;
 }
 function mmCatMatch(r,code){
   if(!code)return true;
@@ -1582,31 +2138,45 @@ function mmFiltered(){return !!(monthModal.brands.length||monthModal.cat)}
 function mmNote(){
   return '<div class="note-bar">金额口径：不含税 · 全类型 · 品牌为归一后的标准品牌；品类取清单中心标准分类（物资类），非物资类单列。品牌 / 品类筛选只影响本弹窗。</div>';
 }
+/* V1.23：品牌不再铺 chip 网格，改为一行摘要（已选 chip 可单个移除）+ 弹窗多选 */
 function renderMMBrandChips(){
-  var all=mmBrandAll(), sel=monthModal.brands, h='';
-  all.forEach(function(b){
-    var on=sel.indexOf(b)>=0;
+  var all=mmBrandAll(), sel=monthModal.brands||[];
+  document.getElementById('mmBrandHint').textContent=all.length
+    ? (sel.length?('已选 '+sel.length+' / '+all.length+' 个品牌'):('全部 '+all.length+' 个品牌'))
+    : '当前范围无品牌数据';
+  var el=document.getElementById('mmBrandSelChips');
+  if(!sel.length){
+    el.innerHTML='<span class="bs-hint" style="margin:0">未筛选，显示全部品牌</span>';
+    return;
+  }
+  el.innerHTML=sel.map(function(b){
     var amt=sum(monthModal.rows.filter(function(r){return brandOf(r)===b}),amtOf);
-    h+='<span class="chip'+(on?' on':'')+'" data-brand="'+esc(b)+'" title="'+esc(b)+'　结算金额 '+fm(amt)+'">'+
-       '<span class="ck"></span>'+esc(b)+'<span class="n">'+fm(amt)+'</span></span>';
-  });
-  document.getElementById('mmBrandChips').innerHTML=h||
-    '<span class="bs-hint" style="margin:0">当前范围无品牌数据</span>';
-  document.getElementById('mmBrandHint').textContent=sel.length?('已选 '+sel.length+' / '+all.length):'';
+    return '<span class="mx-selchip" data-mm-rm="'+esc(b)+'" title="'+esc(b+'　结算金额 '+fm(amt)+'　点击移除')+'">'+
+      esc(b)+'<span class="x">×</span></span>';
+  }).join('');
 }
 function mmCatTableHtml(rs,baseTotal,total){
-  var cats=groupAmt(rs,mmCatLabel), h='';
+  /* V1.21：分组键用「二级编码 + 物料/规格」而不是显示名 —— 不同大类下同名的二级品类不会被合并 */
+  var cats=groupAmt(rs,function(r){
+    return stdOf(r)?(r.std+'|'+specKey(r)):'__nonmat__';
+  }).map(function(x){
+    return {k:mmCatLabel(x.rows[0]),amt:x.amt,n:x.n,rows:x.rows};
+  }), h='';
+  /* V1.21：按规格拆分后每组金额变小，兜底的「非物资类」容易冲到头几行 —— 固定压到末尾 */
+  cats.sort(function(a,b){return (a.k==='非物资类'?1:0)-(b.k==='非物资类'?1:0)||b.amt-a.amt});
   var shareLabel=monthModal.scopeType==='channel'?'占该渠道总额':'占当前月总额';
-  var COLS='<colgroup><col style="width:34%"><col style="width:20%"><col style="width:16%"><col style="width:18%"><col style="width:12%"></colgroup>';
-  var catHead='品类(大类>小类)';   /* 趋势弹窗不展示第三级物料/规格 */
+  var COLS='<colgroup><col style="width:38%"><col style="width:18%"><col style="width:16%"><col style="width:16%"><col style="width:12%"></colgroup>';
+  var catHead='品类(小类 › 物料/规格)';   /* V1.21：去掉一级大类，改为 二级品类 › 物料/规格 */
   h+='<div class="mm-tbl-scroll"><table class="dt mm-grid">'+COLS+'<thead><tr><th>'+catHead+'</th><th>品牌</th><th class="r">结算金额</th><th class="r">'+shareLabel+'</th><th class="r">清单项</th></tr></thead><tbody>';
   if(!cats.length)h+='<tr><td colspan="5" class="empty">当前筛选下无数据</td></tr>';
   cats.forEach(function(c){
-    groupAmt(c.rows,brandOf).forEach(function(b){
+    var bs=groupAmt(c.rows,brandOf);
+    bs.forEach(function(b){
       h+='<tr><td>'+esc(c.k)+'</td><td>'+esc(b.k)+'</td><td class="r"><b>'+fm(b.amt)+'</b></td>'+
          '<td class="r">'+fp(baseTotal?b.amt/baseTotal:0)+'</td><td class="r">'+b.n+'</td></tr>';
     });
-    h+='<tr class="mm-sub"><td>'+esc(c.k)+'</td><td>小计</td><td class="r">'+fm(c.amt)+'</td>'+
+    /* 单一品牌时该行本身即为小计，不再重复一行 */
+    if(bs.length>1)h+='<tr class="mm-sub"><td>'+esc(c.k)+'</td><td>小计</td><td class="r">'+fm(c.amt)+'</td>'+
        '<td class="r">'+fp(baseTotal?c.amt/baseTotal:0)+'</td><td class="r">'+c.n+'</td></tr>';
   });
   /* 合计独立成表并置于滚动区外：数据少时同样固定在弹窗底部，列宽与上方表格一致 */
@@ -1615,19 +2185,24 @@ function mmCatTableHtml(rs,baseTotal,total){
      '<td class="r">'+fp(baseTotal?total/baseTotal:0)+'</td><td class="r">'+rs.length+'</td></tr></tbody></table></div>';
   return h;
 }
+/* V1.17：品类树不再展示一级品类层（全部品类 → 二级品类平铺），一级名以 title 提示 */
 function renderMMTree(){
   var rows=mmBrandRows(), baseTotal=sum(monthModal.rows,amtOf), cur=monthModal.cat, h='';
-  h+='<div class="mm-tree-item'+(cur?'':' on')+'" data-cat="">全部品类<span class="amt">'+fm(baseTotal)+'</span></div>';
+  h+='<div class="mm-tree-item'+(cur?'':' on')+'" data-cat=""><span class="nm">全部品类</span><span class="amt">'+fm(baseTotal)+'</span></div>';
   catOptionsAll(rows).forEach(function(g){
-    var gamt=sum(rows.filter(function(r){return mmCatMatch(r,g.code)}),amtOf);
-    h+='<div class="mm-tree-item l1'+(cur===g.code?' on':'')+'" data-cat="'+g.code+'">'+esc(g.name)+'<span class="amt">'+fm(gamt)+'</span></div>';
     g.l2.forEach(function(c){
       var l2rows=rows.filter(function(r){return r.std===c[0]});
-      h+='<div class="mm-tree-item l2'+(cur===c[0]?' on':'')+'" data-cat="'+c[0]+'">└ '+esc(c[1])+'<span class="amt">'+fm(sum(l2rows,amtOf))+'</span></div>';
+      if(!l2rows.length)return;
+      h+='<div class="mm-tree-item'+(cur===c[0]?' on':'')+'" data-cat="'+c[0]+'" title="'+esc(g.name+' › '+c[1])+'"><span class="nm">'+esc(c[1])+'</span><span class="amt">'+fm(sum(l2rows,amtOf))+'</span></div>';
+      /* V1.21：二级品类下补回「物料/规格」层（一级层已移除，规格缩进 18px） */
+      groupAmt(l2rows,specKey).forEach(function(sp){
+        var code='spec|'+sp.k;
+        h+='<div class="mm-tree-item l3'+(cur===code?' on':'')+'" data-cat="'+esc(code)+'" title="'+esc('物料/规格：'+specName(sp.k))+'"><span class="nm">'+esc(specName(sp.k))+'</span><span class="amt">'+fm(sp.amt)+'</span></div>';
+      });
     });
   });
   var non=rows.filter(function(r){return mmCatMatch(r,'__nonmat__')});
-  if(non.length)h+='<div class="mm-tree-item l1'+(cur==='__nonmat__'?' on':'')+'" data-cat="__nonmat__">非物资类<span class="amt">'+fm(sum(non,amtOf))+'</span></div>';
+  if(non.length)h+='<div class="mm-tree-item'+(cur==='__nonmat__'?' on':'')+'" data-cat="__nonmat__"><span class="nm">非物资类</span><span class="amt">'+fm(sum(non,amtOf))+'</span></div>';
   document.getElementById('mmTree').innerHTML=h;
 }
 function renderMonthModal(){
@@ -1651,53 +2226,158 @@ function openMonthModal(month,scopeRows,scopeType){
   renderMonthModal();
   document.getElementById('mmMask').classList.add('on');
   document.getElementById('mm').classList.add('on');
+  lockPage('mm');
 }
 function closeMonthModal(){
   monthModal.open=false;
   document.getElementById('mmMask').classList.remove('on');
   document.getElementById('mm').classList.remove('on');
+  unlockPage('mm');
 }
 
-function renderCat(rows){
-  var d=depthOf(CAT_SEQ,state.paths.cat), el=document.getElementById('cCat'), sub=document.getElementById('catSub');
-  if(d<CAT_SEQ.length){
-    var dim=CAT_SEQ[d], total=sum(rows,amtOf);
-    var grouped=groupAmt(rows,function(r){return r[dim]}), data, dataCnt;
-    if(dim==='cat1'){
-      /* 一级：列出清单中心标准分类全部 98 项（与下拉/品类树一致）。
-         有演示数据的按金额降序在前；无数据的金额为 0、排在后面，仍可点击下钻（空态已有承接）。 */
-      var byName={}; grouped.forEach(function(x){byName[x.k]=x});
-      var withData=[], noData=[];
-      STD_CAT.forEach(function(g){
-        var x=byName[g[1]];
-        if(x)withData.push(x); else noData.push({k:g[1],amt:0,n:0});
-      });
-      withData.sort(function(a,b){return b.amt-a.amt});
-      data=withData.concat(noData).map(function(x){
-        return {label:x.k, value:x.amt, pct:total?x.amt/total:0,
-          key:dim+'::'+x.k, color:x.amt?PALETTE[0]:'#CBD5E1'};
-      });
-      dataCnt=STD_CAT.length;
-    }else{
-      data=grouped.slice(0,12).map(function(x){
-        return {label:x.k, value:x.amt, pct:total?x.amt/total:0,
-          key:dim+'::'+x.k, color:PALETTE[0]};
-      });
-      dataCnt=grouped.length;
-    }
-    el.innerHTML='<div class="cat-scroll">'+chartBars(data,{labelW:180})+'</div>';
-    sub.textContent='';
-  }else{
-    var mat=rows.filter(isMat);
-    var tot=sum(mat,amtOf);
-    var data=groupAmt(mat,brandOf).slice(0,12).map(function(x){
-      return {label:x.k, value:x.amt, pct:tot?x.amt/tot:0, key:'brand::'+x.k,
-        color:x.k==='未识别品牌'?'#B9C4CE':PALETTE[3]};
-    });
-    el.innerHTML=chartBars(data,{labelW:112});
-    sub.textContent='';
-  }
+/* =====================================================================
+   V1.25 弹窗层管理：滚动锁 + 层叠判断
+   ① 任一弹窗 / 抽屉打开时给 <html> 加 wb-lock，页面滚轮不再带动背后页面
+      （计数器式：多层叠加时逐个释放，最后一层关闭才解锁）
+   ② 抽屉可从弹窗内部唤起，此时叠加到弹窗之上，弹窗保持打开
+   ===================================================================== */
+var __locks={};
+function lockPage(k){
+  __locks[k]=1;
+  document.documentElement.classList.add('wb-lock');
 }
+function unlockPage(k){
+  delete __locks[k];
+  if(!Object.keys(__locks).length)document.documentElement.classList.remove('wb-lock');
+}
+function anyModalOpen(){
+  return !!(spModal.open||monthModal.open||
+    document.getElementById('rankModal').classList.contains('on')||
+    document.getElementById('suppModal').classList.contains('on')||
+    document.getElementById('suppDetailModal').classList.contains('on')||
+    document.getElementById('dfModal').classList.contains('on')||
+    document.getElementById('tfModal').classList.contains('on'));
+}
+
+/* =====================================================================
+   V1.24 矩阵「物料/规格」列点击：该规格的品牌明细弹窗
+   规格仍是最末级（矩阵不换列），点击列头或任一单元格，弹出该规格在各品牌上的金额对比
+   ===================================================================== */
+var spModal={open:false,code:'',cat:'',rows:[],scope:null,mx:null,sort:'amt',dir:-1};
+/* 该规格按品牌归集：金额 / 数量 / 供应商数 / 项目数 / 清单项 */
+function spBrandList(){
+  var g={};
+  spModal.rows.forEach(function(r){
+    var b=brandOf(r);
+    var o=g[b]||(g[b]={brand:b,amt:0,qty:0,supp:{},proj:{},items:0});
+    o.amt+=amtOf(r); o.qty+=r.qty; o.supp[r.supplier]=1; o.proj[r.proj]=1; o.items++;
+  });
+  return Object.keys(g).map(function(k){
+    var o=g[k]; o.suppN=Object.keys(o.supp).length; o.projN=Object.keys(o.proj).length; return o;
+  });
+}
+function spSortList(list){
+  var k=spModal.sort, d=spModal.dir;
+  return list.slice().sort(function(a,b){
+    if(k==='brand')return String(a.brand).localeCompare(String(b.brand),'zh-CN')*d;
+    return ((a[k]||0)-(b[k]||0))*d||b.amt-a.amt;
+  });
+}
+function spTh(label,key,align){
+  var on=spModal.sort===key;
+  return '<th class="sortable'+(align==='r'?' r':'')+'" data-sort="'+key+'">'+label+
+    (on?'<span class="ar">'+(spModal.dir<0?'▼':'▲')+'</span>':'')+'</th>';
+}
+function renderSpecModal(){
+  var rows=spModal.rows, total=sum(rows,amtOf);
+  var list=spSortList(spBrandList());
+  var units=uniq(rows,function(r){return r.unit});
+  var oneUnit=units.length===1, qty=sum(rows,function(r){return r.qty});
+  var suppN=uniq(rows,function(r){return r.supplier}).length;
+  var projN=uniq(rows,function(r){return r.proj}).length;
+  var catAmt=sum(spModal.scope.filter(function(r){return isMat(r)&&r.std===spModal.cat}),amtOf);
+  var s=STD_L2[spModal.cat];
+  var h='<div class="sp-kpis">'+
+    '<div class="sp-kpi"><div class="kl">结算金额</div><div class="kv">'+fm(total)+'</div>'+
+      '<div class="ks">'+(catAmt&&s?('占「'+esc(s.name)+'」'+fp(total/catAmt)):'当前范围合计')+'</div></div>'+
+    '<div class="sp-kpi"><div class="kl">覆盖品牌</div><div class="kv">'+list.length+' <small>个</small></div>'+
+      '<div class="ks">供应商 '+suppN+' 家</div></div>'+
+    '<div class="sp-kpi"><div class="kl">加权均价</div><div class="kv">'+(oneUnit&&qty?fprice(total/qty):'—')+'</div>'+
+      '<div class="ks">'+(oneUnit&&qty?('元/'+esc(units[0])):'多单位，不作比较')+'</div></div>'+
+    '<div class="sp-kpi"><div class="kl">清单项</div><div class="kv">'+rows.length+' <small>条</small></div>'+
+      '<div class="ks">覆盖项目 '+projN+' 个</div></div>'+
+    '</div>';
+  if(!list.length){
+    h+='<div class="sp-tbl-wrap"><div class="sp-empty">当前筛选下无数据</div></div>';
+  }else{
+    h+='<div class="sp-tbl-wrap"><table class="sp-tbl"><thead><tr>'+
+      spTh('品牌','brand')+spTh('结算金额','amt','r')+'<th class="r">占比</th>'+
+      spTh('供应商数','suppN','r')+spTh('项目数','projN','r')+spTh('清单项','items','r')+
+      '</tr></thead><tbody>';
+    list.forEach(function(o){
+      var pct=total?o.amt/total:0;
+      h+='<tr><td><span class="sp-bn" data-sp-brand="'+esc(o.brand)+'" title="查看该品牌详情">'+esc(o.brand)+
+        '<span class="sp-go">›</span></span></td>'+
+        '<td class="r"><b>'+fm(o.amt)+'</b></td>'+
+        '<td class="r">'+fp(pct)+'</td>'+
+        '<td class="r">'+o.suppN+'</td><td class="r">'+o.projN+'</td><td class="r">'+o.items+'</td></tr>';
+    });
+    h+='</tbody><tfoot><tr><td>合计 '+list.length+' 个品牌</td><td class="r">'+fm(total)+'</td><td class="r">100%</td>'+
+      '<td class="r" title="按供应商去重统计">'+suppN+'</td><td class="r" title="按项目去重统计">'+projN+'</td><td class="r">'+rows.length+'</td></tr></tfoot></table></div>';
+  }
+  document.getElementById('spBody').innerHTML=h;
+}
+/* 矩阵某一行的取值过滤：点单元格时把规格弹窗限定在该行（与矩阵 rowOf 口径一致） */
+function mxRowFilter(mx,rk){
+  if(!rk)return null;
+  if(mx.mod==='org')return function(r){return orgOf(r)===rk};
+  var d=depthOf(REG_SEQ,state.paths.region);
+  var f=d===0?regionOf:(d===1?function(r){return r.sub}:function(r){return r.proj});
+  return function(r){return f(r)===rk};
+}
+function openSpecBrands(mx,code,rowKey){
+  var cat=state[mx.keySpec]||'';
+  if(!cat||!code)return;
+  var scope=matrixRows(mx);
+  var inRow=mxRowFilter(mx,rowKey);        /* 单元格进入时只统计该行（区域/单位/项目） */
+  if(inRow)scope=scope.filter(inRow);
+  var rows=scope.filter(function(r){return isMat(r)&&r.std===cat&&specKey(r)===code});
+  if(!rows.length)return;
+  spModal={open:true,code:code,cat:cat,rowKey:rowKey||'',rows:rows,scope:scope,mx:mx,sort:'amt',dir:-1};
+  var s=STD_L2[cat];
+  var rowLabel=rowKey?(mx.mod==='org'?orgUnitName(rowKey):rowKey):'';
+  document.getElementById('spTitle').textContent=specName(code);
+  document.getElementById('spSub').textContent=(s?s.l1name+' › '+s.name+'　·　':'')+
+    mx.rowName+' × 物料/规格'+(rowLabel?('　·　'+rowLabel):'')+'　·　'+rows.length+' 条清单项';
+  renderSpecModal();
+  document.getElementById('spMask').classList.add('on');
+  document.getElementById('spModal').classList.add('on');
+  lockPage('sp');
+}
+function closeSpecModal(){
+  spModal.open=false;
+  document.getElementById('spMask').classList.remove('on');
+  document.getElementById('spModal').classList.remove('on');
+  unlockPage('sp');
+}
+document.getElementById('spClose').addEventListener('click',closeSpecModal);
+document.getElementById('spMask').addEventListener('click',closeSpecModal);
+document.getElementById('spBody').addEventListener('click',function(e){
+  var th=e.target.closest('[data-sort]');
+  if(th){
+    var k=th.getAttribute('data-sort');
+    if(spModal.sort===k)spModal.dir=-spModal.dir;
+    else{spModal.sort=k;spModal.dir=(k==='brand')?1:-1}
+    renderSpecModal(); return;
+  }
+  var bn=e.target.closest('[data-sp-brand]');
+  if(bn){   /* V1.25 品牌名 → 右侧抽屉叠加在弹窗之上，本弹窗保持打开（关闭抽屉即回到规格明细） */
+    openBrand(bn.getAttribute('data-sp-brand'),spModal.scope);
+  }
+});
+
+/* 原「品类构成」面板已移除，其 98 项标准分类展示与三级下钻能力已并入品类排行榜：
+   见 buildCatRank() / catRankBodyHtml() / catRowClick() */
 
 /* =====================================================================
    V1.2（评审意见 1、2）：区域×品牌 / 组织×品牌 两个矩阵的公共部分
@@ -1705,17 +2385,27 @@ function renderCat(rows){
    ② 品类维度：品类选择器（字典 = 清单中心标准分类）切片矩阵；列维度可在 品牌 / 品类 间切换
    两个矩阵的状态、选择器、下钻彼此独立，与其它模块一样互不联动
    ===================================================================== */
+var MATRIX_CAT_COLS=20;   /* 矩阵「品类」列最多展示金额 Top 20（全量 888 个二级品类在品类排行榜看） */
+var MATRIX_SPEC_COLS=24;  /* V1.22 下钻到「物料/规格」时最多展示金额 Top 24 个规格 */
 var MX={
   region:{mod:'region',brandGroup:'heatBrand',
-    keyBrand:'heatBrands',keyCol:'heatCol',keyQ:'heatBQ',keyBCat:'heatBCat',
-    elTitle:'heatTitle',elSub:'heatSub',elColSeg:'heatColSeg',
+    keyBrand:'heatBrands',keyCol:'heatCol',keyQ:'heatBQ',keyBCat:'heatBCat',keySpec:'heatSpec',
+    elTitle:'heatTitle',elSub:'heatSub',elColSeg:'heatColSeg',elRoute:'heatRoute',
     elBrandChips:'heatBrandChips',elQ:'heatBrandQ',elQx:'heatBrandQx',elBCat:'heatBrandCat',
-    elHint:'heatBrandHint',elBrandAll:'heatBrandAll',rowName:'区域'},
+    elHint:'heatBrandHint',elBrandAll:'heatBrandAll',rowName:'区域',catOnlyCatTab:true,
+    /* 单行制筛选：品牌行 / 品类行 / 展开面板 / 已选 chip / 品类回显与清空 */
+    elBrandLine:'heatBrandSummary',elCatLine:'mxCatLine',elPanel:'heatBrandPanel',elOpen:'heatBrandOpen',
+    openKey:'heatBrandOpen',elSummaryState:'heatBrandState',elSelChips:'heatBrandSelChips',elSummaryClear:'heatBrandClear',
+    elCatTip:'heatCatTip',elCatClear:'heatCatClear'},
   org:{mod:'org',brandGroup:'orgBrand',
-    keyBrand:'orgBrands',keyCol:'orgCol',keyQ:'orgBQ',keyBCat:'orgBCat',
-    elTitle:'orgTitle',elSub:'orgSub',elColSeg:'orgColSeg',
+    keyBrand:'orgBrands',keyCol:'orgCol',keyQ:'orgBQ',keyBCat:'orgBCat',keySpec:'orgSpec',
+    elTitle:'orgTitle',elSub:'orgSub',elColSeg:'orgColSeg',elRoute:'orgRoute',
     elBrandChips:'orgBrandChips',elQ:'orgBrandQ',elQx:'orgBrandQx',elBCat:'orgBrandCat',
-    elHint:'orgBrandHint',elBrandAll:'orgBrandAll',rowName:'组织'}
+    elHint:'orgBrandHint',elBrandAll:'orgBrandAll',rowName:'组织',catOnlyCatTab:true,
+    /* V1.9 与区域模块同一套单行制字段 */
+    elBrandLine:'orgBrandSummary',elCatLine:'mxOrgCatLine',elPanel:'orgBrandPanel',elOpen:'orgBrandOpen',
+    openKey:'orgBrandOpen',elSummaryState:'orgBrandState',elSelChips:'orgBrandSelChips',elSummaryClear:'orgBrandClear',
+    elCatTip:'orgCatTip',elCatClear:'orgCatClear'}
 };
 function stdOf(r){return r.std&&STD_L2[r.std]?STD_L2[r.std]:null}
 function stdKeyOf(r){return r.std}
@@ -1731,6 +2421,8 @@ function catSelLabel(code){
   return g?g[1]:code;
 }
 function matrixRows(mx){
+  /* V1.8：区域模块的品类筛选只在「品类」标签生效；「品牌」标签下没有品类筛选，避免隐藏控件仍在悄悄过滤 */
+  if(mx.catOnlyCatTab&&state[mx.keyCol]!=='cat')return rowsFor(mx.mod);
   var sel=catSelOf(mx);
   if(!sel.length)return rowsFor(mx.mod);
   return rowsFor(mx.mod).filter(function(r){return !!stdOf(r)&&sel.some(function(c){return mmCatMatch(r,c)})});
@@ -1749,6 +2441,17 @@ function catOptionsAll(rows){
   return STD_CAT.map(function(g){return {code:g[0],name:g[1],l2:g[2].filter(function(c){return has[c[0]]})}});
 }
 function catCodes(rows){var out=[];catOptions(rows).forEach(function(g){g.l2.forEach(function(c){out.push(c[0])})});return out}
+/* V1.17：一级层从品类弹窗移除后，同名的二级品类（如 套管 / 调节阀 / 电缆防火及防护）会在同一列里重名。
+   这里给出「全字典内重名的二级名」集合，弹窗渲染时给这些行补一个一级名小标签用于区分；只做提示，不产生可筛选项。 */
+var L2DUP=null;
+function l2DupNames(){
+  if(L2DUP)return L2DUP;
+  var seen={},dup={};
+  STD_CAT.forEach(function(g){g[2].forEach(function(c){
+    if(seen[c[1]])dup[c[1]]=1; else seen[c[1]]=1;
+  })});
+  return (L2DUP=dup);
+}
 /* 【全部品类】控件选中编码校验：一级 / 二级 / 物料规格（spec|物料|规格型号）。
    一级允许无数据（全量字典），二级与物料规格必须在当前行集中真实存在。 */
 function dfCatValid(code,rows){
@@ -1789,7 +2492,30 @@ function matrixChart(mx,view,keys,brandSel,rowOf,opts){
   var rowName=function(rk){return opts.rowLabelFn?opts.rowLabelFn(rk):rk};
   if(state[mx.keyCol]==='cat'){
     var mat=view.filter(function(r){return isMat(r)&&stdOf(r)});
-    var cols=groupAmt(mat,stdKeyOf).map(function(x){return x.k});
+    /* V1.22 二级品类 →「物料/规格」：规格为最末级，不再下钻到品牌 */
+    var specCat=state[mx.keySpec]||'';
+    if(specCat){
+      mat=mat.filter(function(r){return r.std===specCat});
+      var allSp=groupAmt(mat,specKey).map(function(x){return x.k});
+      var spCols=allSp.slice(0,MATRIX_SPEC_COLS);
+      mx.catColNote={shown:spCols.length,total:allSp.length,spec:true};
+      var spName=STD_L2[specCat]?STD_L2[specCat].name:specCat;
+      return chartHeat(mat,keys,spCols,specKey,rowOf,{
+        headLabel:opts.rowLabel+' / 物料规格',rowLabel:opts.rowLabel,rowLabelFn:opts.rowLabelFn,
+        colClass:'hcat',footLabel:'规格合计',colMax:112,
+        colName:function(k){return specName(k)},
+        colTip:function(k){return specName(k)+'（点击查看该规格的品牌明细）'},
+        cellTip:function(rk,c,rs,v){return rowName(rk)+' × '+spName+' › '+specName(c)+'　'+fm(v)+'\n点击查看该规格的品牌明细'}
+      });
+    }
+    /* V1.12：全部二级品类都有数据后，品类列会膨胀到 888 列（横向几乎不可用），
+       这里按金额取 Top 20 展示；完整 888 个品类请到「品类排行榜」看 */
+    var allCols=groupAmt(mat,stdKeyOf).map(function(x){return x.k});
+    var cols=allCols.slice(0,MATRIX_CAT_COLS);
+    /* 备注里的「共 N 个」按二级品类名称去重统计（清单中心存在同名二级编码，如套管/调节阀），
+       与品类排行榜「共 N 个二级品类」口径一致 */
+    var nmSet={}; allCols.forEach(function(c){if(STD_L2[c])nmSet[STD_L2[c].name]=1});
+    mx.catColNote={shown:cols.length,total:Object.keys(nmSet).length};
     return chartHeat(mat,keys,cols,stdKeyOf,rowOf,{
       headLabel:opts.rowLabel+' / 品类',rowLabel:opts.rowLabel,rowLabelFn:opts.rowLabelFn,
       colClass:'hcat',footLabel:'品类合计',colMax:104,
@@ -1798,6 +2524,7 @@ function matrixChart(mx,view,keys,brandSel,rowOf,opts){
       cellTip:function(rk,c,rs,v){return rowName(rk)+' × '+STD_L2[c].l1name+' › '+STD_L2[c].name+'　'+fm(v)+'\n点击下钻：查看该品类下各品牌'}
     });
   }
+  mx.catColNote=null;
   return chartHeat(view,keys,brandSel,brandKeyOf,rowOf,{
     headLabel:opts.rowLabel+' / 品牌',rowLabel:opts.rowLabel,rowLabelFn:opts.rowLabelFn,footLabel:'品牌合计',
     colTip:function(b){return '查看品牌详情：'+b},
@@ -1811,11 +2538,31 @@ function matrixChart(mx,view,keys,brandSel,rowOf,opts){
 /* 矩阵标题行：标题随列维度变化，副标题汇总当前 行 / 列 / 品类切片 */
 function renderMatrixHead(mx){
   var cat=state[mx.keyCol]==='cat';
-  document.getElementById(mx.elTitle).textContent=mx.rowName+' × '+(cat?'品类':'品牌');
+  var spec=cat?(state[mx.keySpec]||''):'';
+  document.getElementById(mx.elTitle).textContent=mx.rowName+' × '+(cat?(spec?'物料规格':'品类'):'品牌');
   Array.prototype.forEach.call(document.getElementById(mx.elColSeg).querySelectorAll('button'),function(b){
     b.classList.toggle('on',(b.getAttribute('data-v')==='cat')===cat);
   });
+  /* V1.25：删除「品类列：金额 Top 20 / 共 N 个二级品类（点击…）」说明文案；
+     下钻层级统一由矩阵上方的路由条承载（品类 › 二级品类 › 物料/规格），可逐级返回 */
   document.getElementById(mx.elSub).textContent='';
+  renderMatrixRoute(mx);
+}
+/* V1.25 矩阵下钻路由条：只在下钻到「物料/规格」时出现；点「品类」或「← 返回」回到品类列 */
+function renderMatrixRoute(mx){
+  var el=document.getElementById(mx.elRoute); if(!el)return;
+  var cat=state[mx.keyCol]==='cat';
+  var spec=cat?(state[mx.keySpec]||''):'';
+  if(!spec){el.hidden=true; el.innerHTML=''; return}
+  var s=STD_L2[spec], nm=s?s.name:spec, full=s?(s.l1name+' › '+s.name):nm;
+  el.hidden=false;
+  el.innerHTML='<span class="mr-lab">当前路径</span>'+
+    '<span class="mr-step link" data-mx-back="'+esc(mx.mod)+'" title="返回品类列">品类</span>'+
+    '<span class="mr-sep">›</span>'+
+    '<span class="mr-step cur" title="'+esc(full)+'">'+esc(nm)+'</span>'+
+    '<span class="mr-sep">›</span>'+
+    '<span class="mr-step cur">物料/规格</span>'+
+    '<span class="mr-back" data-mx-back="'+esc(mx.mod)+'" title="返回品类列（Esc）">← 返回</span>';
 }
 /* 品牌选择器：搜索 + 按一级品类筛选 + 多选 chips（被搜索/筛选隐藏的已选品牌仍然保留选中） */
 function renderBrandPicker(mx,rows,brandAll,brandSel){
@@ -1851,6 +2598,44 @@ function renderBrandPicker(mx,rows,brandAll,brandSel){
      (hidden?('（其中 '+hidden+' 个已选品牌不在当前结果中）'):'')):'';
   document.getElementById(mx.elBrandAll).textContent=filtering?'全选结果':'全选';
 }
+/* V1.7 品牌摘要行：入口常驻、已选可见、快速移除 / 清空；默认 Top12 也算一种已选态
+   V1.9：改为按 mx 取元素，区域 / 组织两个矩阵共用同一套渲染 */
+function renderBrandSummary(mx,brandAll,brandSel){
+  var key=mx.keyBrand, mode=state[key], total=brandAll.length;
+  var st=document.getElementById(mx.elSummaryState), box=document.getElementById(mx.elSelChips);
+  var clear=document.getElementById(mx.elSummaryClear), panel=document.getElementById(mx.elPanel);
+  var open=document.getElementById(mx.elOpen);
+  if(!st||!box||!clear||!panel||!open)return;
+  /* V1.19：品牌改为弹窗选择，行内展开面板不再使用（容器保留为旧渲染的挂载点，恒收起） */
+  panel.hidden=true;
+  open.textContent='选择品牌';
+  if(!total){st.textContent='当前范围无品牌'; box.innerHTML=''; clear.style.display='none'; return}
+  var isAll=(!mode||!mode.length), isTop=(mode==='__top12__');
+  var cur=isAll||isTop?brandSel.slice():mode.filter(function(b){return brandAll.indexOf(b)>=0});
+  st.textContent=isAll?('全部 '+total+' 个'):(isTop?('默认 Top '+cur.length):('已选 '+cur.length+' / '+total));
+  var list=isAll?[]:cur, show=list.slice(0,8), h='';
+  show.forEach(function(b){
+    h+='<span class="mx-selchip">'+esc(b)+'<span class="x" data-mx-rm="'+esc(b)+'" title="移除 '+esc(b)+'">×</span></span>';
+  });
+  if(list.length>8)h+='<span class="mx-selmore">等 '+list.length+' 个</span>';
+  box.innerHTML=h;
+  clear.style.display=isAll?'none':'';   /* 全选态无需清空；Top12 / 自定义可一键清空 */
+}
+/* V1.8 单行筛选的标签互斥（区域 / 组织两个矩阵各自一套，互不联动）
+   「品牌」标签只显示品牌行，「品类」标签只显示品类行，各一行、同一行内完成选择与回显 */
+function syncMxTab(){
+  [MX.region,MX.org].forEach(function(mx){
+    var isCat=state[mx.keyCol]==='cat';
+    var bl=document.getElementById(mx.elBrandLine), cl=document.getElementById(mx.elCatLine);
+    if(bl)bl.hidden=isCat;
+    if(cl)cl.hidden=!isCat;
+    if(isCat)state[mx.openKey]=false;
+    var panel=document.getElementById(mx.elPanel);
+    if(panel)panel.hidden=true;                        /* V1.19 面板不再展开 */
+    var open=document.getElementById(mx.elOpen);
+    if(open)open.textContent='选择品牌';
+  });
+}
 
 /* 所有可选品牌（物资类，按金额降序） */
 function allBrands(rows){
@@ -1882,9 +2667,103 @@ function renderHeat(rows){
   renderMatrixHead(mx);
   renderChips('heatRegChips',regAll,state.heatRegions,'heatReg');
   renderBrandPicker(mx,mrows,brandAll,brandSel);
+  renderBrandSummary(mx,brandAll,brandSel);   /* V1.7 品牌摘要行 */
+  syncMxTab();                                /* V1.8 品牌 / 品类两组筛选互斥显示 */
+  /* 品类行回显：行内只显示条数，完整名称放 title，避免与左侧选择框文案重复 */
+  var selCats=catSelOf(mx), catEl=document.getElementById('heatCatTip');
+  catEl.textContent=selCats.length?('已限定 '+selCats.length+' 项'):'';
+  catEl.title=selCats.length?selCats.map(catSelName).join('、'):'';
+  catEl.classList.toggle('on',!!selCats.length);
 }
 /* 组织 × 品牌：组织来自可配置 ORG_UNITS，按 orgOf(r) 归属 */
 function orgKeys(rows){return groupAmt(rows,orgOf).map(function(x){return x.k}).filter(Boolean)}
+/* ---------- V1.12 组织树渲染 ----------
+   state.orgUnits = null 视为全选；分组按子项勾选情况显示 全选 / 半选 / 未选。
+   搜索时按名称过滤单位并自动展开命中分组；行尾金额取当前矩阵行（含品类切片）。 */
+function orgTreeSelList(){
+  return state.orgUnits?state.orgUnits.slice():ORG_UNITS.map(function(u){return u.id});
+}
+function orgTreeAllOpen(){
+  var o=state.orgTreeOpen;
+  if(!o)return false;
+  return ORG_TREE.every(function(g){return o[g.id]!==false});
+}
+function renderOrgTree(mrows){
+  var box=document.getElementById('orgTreeBody'); if(!box)return;
+  var amtMap={}; groupAmt(mrows||[],orgOf).forEach(function(x){if(x.k)amtMap[x.k]=x.amt});
+  var sel=orgTreeSelList(), selMap={}, onTotal=0;
+  sel.forEach(function(id){selMap[id]=1});
+  var q=(state.orgTreeQ||'').trim().toLowerCase();
+  var o=state.orgTreeOpen, allOpen=orgTreeAllOpen();
+  var rootCnt=ORG_UNITS.filter(function(u){return selMap[u.id]}).length;
+  var rootCls=rootCnt===0?'':(rootCnt===ORG_UNITS.length?'on':'part');
+  var h='<div class="ot-node ot-root '+rootCls+'" data-org-root="1">'+
+    '<span class="ot-caret'+(allOpen?' open':'')+'"></span><span class="ot-cb"></span>'+
+    '<span class="ot-nm" title="'+esc(ORG_ROOT)+'">'+esc(ORG_ROOT)+'</span>'+
+    '<span class="ot-n">'+rootCnt+'/'+ORG_UNITS.length+'</span></div>';
+  ORG_TREE.forEach(function(g){
+    var units=g.units.filter(function(id){
+      if(!q)return true;
+      return (orgShort(id)+orgUnitName(id)).toLowerCase().indexOf(q)>=0;
+    });
+    if(!units.length)return;
+    var onCnt=g.units.filter(function(id){return selMap[id]}).length;
+    onTotal+=units.length;
+    var gOpen=q?true:((o&&o[g.id]===false)?false:true);
+    var cls=onCnt===0?'':(onCnt===g.units.length?'on':'part');
+    h+='<div class="ot-node ot-grp '+cls+'" data-grp="'+g.id+'">'+
+      '<span class="ot-caret'+(gOpen?' open':'')+'"></span><span class="ot-cb"></span>'+
+      '<span class="ot-nm" title="'+esc(g.name)+'">'+esc(g.name)+'</span>'+
+      '<span class="ot-n">'+onCnt+'/'+g.units.length+'</span></div>';
+    if(!gOpen)return;
+    units.forEach(function(id){
+      var v=amtMap[id]||0;
+      h+='<div class="ot-node ot-unit'+(selMap[id]?' on':'')+(q?' hit':'')+'" data-org="'+esc(id)+'">'+
+        '<span class="ot-caret leaf"></span><span class="ot-cb"></span>'+
+        '<span class="ot-nm" title="'+esc(orgUnitName(id))+'">'+esc(orgShort(id))+'</span>'+
+        '<span class="ot-n">'+(v?fm(v):'—')+'</span></div>';
+    });
+  });
+  if(!onTotal)h+='<div class="org-empty">没有匹配「'+esc(q)+'」的组织</div>';
+  box.innerHTML=h;
+  var cnt=document.getElementById('orgTreeCnt');
+  if(cnt)cnt.textContent=rootCnt===ORG_UNITS.length?('全部 '+ORG_UNITS.length):('已选 '+rootCnt+' / '+ORG_UNITS.length);
+  var qx=document.getElementById('orgTreeQx');
+  if(qx)qx.classList.toggle('on',!!q);
+}
+/* 组织树的取数：忽略组织模块自身的下钻路径——下钻到某个单位后，
+   树里其他单位仍应显示各自金额，而不是一片「—」 */
+function orgTreeRows(){
+  var keep=state.paths.org;
+  state.paths.org=[];
+  var r=matrixRows(MX.org);
+  state.paths.org=keep;
+  return r;
+}
+/* 勾选结果写回 state.orgUnits：全选时归一为 null（与右侧矩阵、区域模块语义一致） */
+function orgTreeCommit(list){
+  var all={}; ORG_UNITS.forEach(function(u){all[u.id]=1});
+  var uniq=[]; list.forEach(function(id){if(all[id]&&uniq.indexOf(id)<0)uniq.push(id)});
+  state.orgUnits=(uniq.length===ORG_UNITS.length)?null:uniq;
+  renderOrgHeat(rowsFor('org'));
+}
+function orgTreeToggleUnit(id){
+  var cur=orgTreeSelList(), i=cur.indexOf(id);
+  if(i>=0)cur.splice(i,1); else cur.push(id);
+  orgTreeCommit(cur);
+}
+function orgTreeToggleGroup(g){
+  var cur=orgTreeSelList(), onCnt=g.units.filter(function(id){return cur.indexOf(id)>=0}).length;
+  var next;
+  if(onCnt===g.units.length)next=cur.filter(function(id){return g.units.indexOf(id)<0});
+  else{next=cur.slice(); g.units.forEach(function(id){if(next.indexOf(id)<0)next.push(id)})}
+  orgTreeCommit(next);
+}
+/* 组织是否命中：null = 全选；空数组 = 一个都没选（树里全部取消勾选），必须与全选区分开 */
+function orgSelIds(orgAll){
+  if(state.orgUnits===null||state.orgUnits===undefined)return orgAll.slice();
+  return orgAll.filter(function(id){return state.orgUnits.indexOf(id)>=0});
+}
 function renderOrgHeat(rows){
   var note=document.getElementById('orgNote');
   if(!ORG_UNITS_READY){
@@ -1897,25 +2776,60 @@ function renderOrgHeat(rows){
   var mx=MX.org;
   var mrows=matrixRows(mx);                      /* 模块行 ∩ 本矩阵选中的品类 */
   var orgAll=orgKeys(mrows), brandAll=allBrands(mrows);
-  var orgSel=selected(state.orgUnits,orgAll);
+  var orgSel=orgSelIds(orgAll);
   var brandSel=selected(state.orgBrands,brandAll);
   var view=mrows.filter(function(r){return orgSel.indexOf(orgOf(r))>=0});
   var keys=orgKeys(view);
-  var orgName=function(id){var u=ORG_UNITS.filter(function(x){return x.id===id})[0];return u?u.name:id};
-  document.getElementById('cOrg').innerHTML=matrixChart(mx,view,keys,brandSel,orgOf,{rowLabel:'二级单位',rowLabelFn:orgName});
+  /* V1.12：组织改由左侧树勾选，勾空时右侧给出可恢复的空态，而不是渲染一张无行的表 */
+  document.getElementById('cOrg').innerHTML=orgSel.length
+    ? matrixChart(mx,view,keys,brandSel,orgOf,{rowLabel:'二级单位',rowLabelFn:orgUnitName})
+    : '<div class="empty">未选择组织 · 在左侧组织树勾选，或点【全选】恢复</div>';
   renderMatrixHead(mx);
-  /* 组织 chip 显示名称（id→name），其余按 id 过滤 */
-  renderChips('orgChips',orgAll,state.orgUnits,'org',orgName);
+  /* 左侧组织树（局 › 业务板块 › 二级单位）+ 右侧品牌 / 品类筛选行 */
+  renderOrgTree(orgTreeRows());
   renderBrandPicker(mx,mrows,brandAll,brandSel);
+  renderBrandSummary(mx,brandAll,brandSel);
+  syncMxTab();
+  syncOrgCatSlice();                             /* 品类行：选择框回显 + 已限定条数 + 清空入口 */
 }
-/* 通用 chips 渲染：sel 为 null 表示全选 */
-function renderChips(elId,all,sel,group,labelFn){
+/* V1.9 组织名简写：剥掉「中建三局集团 / 中建三局 / 中建」与「有限责任公司 / 有限公司 / 公司」等通用前后缀，
+   单行 chips 更紧凑；全称仍放在 title 里，悬浮可查 */
+function orgShort(id){
+  var n=orgUnitName(id), s=n;
+  s=s.replace(/中建三局集团/g,'').replace(/中建三局/g,'').replace(/^中建/g,'')
+     .replace(/有限责任公司/g,'').replace(/有限公司/g,'').replace(/公司$/,'');
+  s=s.replace(/^[（(]([^）)]*)[）)]/,'$1');   /* 「（深圳）」「（山东）建设」→「深圳」「山东建设」 */
+  s=s.trim();
+  return s||n;
+}
+/* V1.6 组织名（id→name），全局供筛选弹窗 / 矩阵表头 / 触发器共用 */
+function orgUnitName(id){var u=ORG_UNITS.filter(function(x){return x.id===id})[0];return u?u.name:id}
+/* V1.6 组织模块品类切片同步：矩阵切片独立作用于本模块
+   V1.9：品类行与区域模块同构——选择框回显完整名称、行内只显示「已限定 N 项」，清空入口常驻 */
+function syncOrgCatSlice(){
+  var mx=MX.org, sel=catSelOf(mx).slice();
+  var valid=sel.filter(function(c){return dfCatValid(c,rowsFor(mx.mod))});
+  if(valid.length!==sel.length){state[mx.keyBCat]=valid; sel=valid}
+  var catEl=document.getElementById(mx.elBCat);
+  var txt=sel.length?sel.map(catSelName).join('、'):'全部品类';
+  if(catEl&&catEl.value!==txt)catEl.value=txt;
+  if(catEl){catEl.title=txt; catEl.classList.toggle('on',!!sel.length)}
+  var tip=document.getElementById(mx.elCatTip);
+  if(tip){
+    tip.textContent=sel.length?('已限定 '+sel.length+' 项'):'';
+    tip.title=sel.length?sel.map(catSelName).join('、'):'';
+    tip.classList.toggle('on',!!sel.length);
+  }
+}
+/* 通用 chips 渲染：sel 为 null 表示全选；labelFn=显示名，titleFn=悬浮全名（缺省同显示名） */
+function renderChips(elId,all,sel,group,labelFn,titleFn){
   var el=document.getElementById(elId); if(!el)return;
   labelFn=labelFn||function(x){return x};
+  titleFn=titleFn||labelFn;
   var active=selected(sel,all);
   el.innerHTML=all.map(function(x){
     var on=active.indexOf(x)>=0;
-    return '<span class="chip'+(on?' on':'')+'" data-group="'+group+'" data-val="'+esc(x)+'" title="'+esc(labelFn(x))+'">'+
+    return '<span class="chip'+(on?' on':'')+'" data-group="'+group+'" data-val="'+esc(x)+'" title="'+esc(titleFn(x))+'">'+
       esc(labelFn(x))+(group==='heatReg'||group==='org'?'':'<span class="n">'+(on?'✓':'')+'</span>')+'</span>';
   }).join('');
 }
@@ -1938,7 +2852,7 @@ function renderSupp(rows){
   var rowH=(window.innerWidth>1360)?40:34;
   var data=groupAmt(_suppRows,function(r){return r.supplier}).slice(0,10).map(function(x){
     /* 供应商 TOP 10 仅展示，不下钻：不设置 key，文字为普通深灰且不可点击 */
-    return {label:x.k,short:x.k.length>maxName?x.k.slice(0,maxName)+'…':x.k,value:x.amt,color:'#1668B8'};
+    return {label:x.k,short:x.k.length>maxName?x.k.slice(0,maxName)+'…':x.k,value:x.amt,color:'#1668B8',suppName:x.k};
   });
   el.innerHTML=chartBars(data,{labelW:labelW,rightW:rightW,width:W,rowH:rowH,fluid:true});
   _suppW=W;
@@ -1952,8 +2866,112 @@ window.addEventListener('resize',function(){
     var w=Math.max(300,Math.min(el.clientWidth||470,520));
     if(Math.abs(w-_suppW)<6)return;
     renderSupp(_suppRows);
+    if(state.rankTab==='cat')paintCrankCharts();   /* 品类榜展开图随面板宽度重绘 */
   },120);
 });
+
+/* =====================================================================
+   V1.30 供应商详情：点击供应商名称查看档案（字段与供应商主数据表一致）
+   数据源无档案字段，按名称确定性生成：信用代码 / 单位性质 / 直采 / 第三方店铺；
+   has_data_2026 与 amt_2026_wan 取全量 ROWS 中 2026 年真实结算金额（万元，不含税）。
+   ===================================================================== */
+function suppHash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h}
+var SUPP_COMPANY_TYPE={1:'国有企业',2:'民营企业',3:'中外合资企业',4:'外商投资企业',5:'其他企业'};
+function suppUSCC(name){
+  var h=suppHash(name), chars='0123456789ABCDEFGHJKLMNPQRTUWXY', s='91'+['4401','1101','3101','4201','5101','3301','6101'][h%7];
+  for(var i=0;i<12;i++){h=(h*1103515245+12345)>>>0;s+=chars[h%chars.length]}
+  return s;   /* 91 + 4 位地区 + 12 位主体标识 = 18 位统一社会信用代码 */
+}
+function suppProfile(name){
+  var ct=1+suppHash(name+'_ct')%5;
+  var m26=ROWS.filter(function(r){return r.supplier===name&&r.month&&r.month.indexOf('2026')===0});
+  return {
+    supplier_name:name,
+    unified_social_code:suppUSCC(name),
+    company_type:ct,
+    is_zc:(/直销/.test(name)||suppHash(name+'_zc')%4===0)?1:0,
+    is_third_shop:(/商城|电商/.test(name)||suppHash(name+'_shop')%5===0)?1:0,
+    has_data_2026:m26.length?1:0,
+    amt_2026_wan:Math.round(sum(m26,amtOf)/1e4*100)/100
+  };
+}
+function openSuppDetail(name){
+  var d=suppProfile(name);
+  document.getElementById('suppDetailName').textContent=name;
+  document.getElementById('suppDetailSub').textContent='供应商档案 · 2026 年结算口径（不含税）';
+  var amt=d.amt_2026_wan.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  var yn=function(v){return v?'<span class="yes">是</span>':'<span class="no">否</span>'};
+  var table=function(rows){
+    return '<table class="dt supp-detail-dt"><tbody>'+rows.map(function(x){
+      return '<tr><th>'+x[0]+'</th><td>'+x[1]+'</td></tr>';
+    }).join('')+'</tbody></table>';
+  };
+  var baseRows=[
+    ['供应商名称',esc(d.supplier_name)],
+    ['社会统一信用代码','<span class="uscc">'+esc(d.unified_social_code)+'</span>'],
+    ['单位性质',esc(SUPP_COMPANY_TYPE[d.company_type]||'其他企业')+' <span class="code">'+d.company_type+'</span>']
+  ];
+  var attrRows=[
+    ['是否直采供应商',yn(d.is_zc)],
+    ['是否第三方店铺',yn(d.is_third_shop)],
+    ['2026年是否有结算',yn(d.has_data_2026)]
+  ];
+  document.getElementById('suppDetailBody').innerHTML=
+    '<div class="sd-hero">'+
+      '<div class="sd-hero-top"><span class="sd-hero-label">2026年不含税结算金额（万元）</span><span class="sd-hero-tag">2026</span></div>'+
+      '<div class="sd-hero-val">'+amt+'</div>'+
+      '<div class="sd-hero-foot">'+(d.has_data_2026?'本年度有结算记录':'本年度暂无结算记录')+'</div>'+
+    '</div>'+
+    '<div class="sd-sec">基础信息</div><div class="sd-card">'+table(baseRows)+'</div>'+
+    '<div class="sd-sec">经营属性</div><div class="sd-card">'+table(attrRows)+'</div>';
+  document.getElementById('suppDetailMask').classList.add('on');
+  document.getElementById('suppDetailModal').classList.add('on');
+  lockPage('suppDetail');
+}
+function closeSuppDetail(){
+  document.getElementById('suppDetailMask').classList.remove('on');
+  document.getElementById('suppDetailModal').classList.remove('on');
+  unlockPage('suppDetail');
+}
+
+/* =====================================================================
+   V1.27 供应商「查看更多」：全部供应商列表弹窗（与 TOP 10 同口径：当前供应商模块下钻范围）
+   ===================================================================== */
+var suppFullCtx=null;
+function suppFullRows(){
+  var rows=_suppRows||[], total=sum(rows,amtOf);
+  return groupAmt(rows,function(r){return r.supplier}).map(function(x,i){
+    var proj={}, brand={};
+    x.rows.forEach(function(r){proj[r.proj]=1;brand[brandOf(r)]=1});
+    return {no:i+1, k:x.k, amt:x.amt, n:x.n,
+            projN:Object.keys(proj).length, brandN:Object.keys(brand).length,
+            share:total?x.amt/total:0};
+  });
+}
+function suppFullTableHtml(list){
+  var h='<thead><tr><th class="c" style="width:56px">排名</th><th>供应商</th><th class="r">结算金额</th><th class="r">金额占比</th><th class="r">清单项</th><th class="r">覆盖项目</th><th class="r">关联品牌</th></tr></thead><tbody>';
+  list.forEach(function(x){
+    h+='<tr><td class="c"><span class="rankno'+(x.no<=3?' t'+x.no:'')+'">'+x.no+'</span></td>'+
+       '<td><span class="rname" data-supp="'+esc(x.k)+'" title="点击查看供应商详情">'+esc(x.k)+'</span></td><td class="r ramt">'+fm(x.amt)+'</td>'+
+       '<td class="r"><span class="rank-share">'+fp(x.share)+'</span></td>'+
+       '<td class="r">'+x.n+'</td><td class="r">'+x.projN+'</td><td class="r">'+x.brandN+'</td></tr>';
+  });
+  return h+'</tbody>';
+}
+function openSuppMore(){
+  var list=suppFullRows();
+  suppFullCtx={rows:list};
+  document.getElementById('suppModalSub').textContent='共 '+list.length+' 家供应商 · 与 TOP 10 同口径，按结算金额降序';
+  document.getElementById('tSuppFull').innerHTML=suppFullTableHtml(list);
+  document.getElementById('suppMask').classList.add('on');
+  document.getElementById('suppModal').classList.add('on');
+  lockPage('supp');
+}
+function closeSuppMore(){
+  document.getElementById('suppMask').classList.remove('on');
+  document.getElementById('suppModal').classList.remove('on');
+  unlockPage('supp');
+}
 
 /* 品牌排行榜：品类筛选与指标明细【全部品类】共用同一个多选弹窗；空数组 = 全品类；
    始终按结算金额降序，占比的分母 = 所选品类范围内的物资类总额 */
@@ -2001,6 +3019,49 @@ function rankRowsIn(a,b){
 }
 /* 排行榜品类文本框回显：与指标明细【全部品类】一致 */
 function renderRankCat(){setCatCtrl('rankCatTxt',rankCatCodes())}
+/* V1.31 排行榜分页：通用取页信息，越界页码统一钳制到 1..总页数，空数据按 1 页处理 */
+var RANK_PAGE_SIZES=[10,20,50,100,200];
+function catRankZeroRows(ctx){
+  if(!ctx||ctx.depth!==0||!state.catRank.showZero)return [];
+  var q=(state.catRank.q||'').trim().toLowerCase();
+  return (ctx.zeros||[]).filter(function(b){return !q||b.name.toLowerCase().indexOf(q)>=0});
+}
+function rankPageInfo(which){
+  var cat=(which==='cat'), rows;
+  if(cat){
+    rows=catRankCtx?catRankList(catRankCtx).concat(catRankZeroRows(catRankCtx)):[];
+  }else{
+    rows=(rankFullCtx&&rankFullCtx.rows)||[];
+  }
+  var sizeKey=cat?'rankCatPageSize':'rankBrandPageSize';
+  var pageKey=cat?'rankCatPage':'rankBrandPage';
+  var size=+state[sizeKey]||20;
+  if(RANK_PAGE_SIZES.indexOf(size)<0)size=20;
+  state[sizeKey]=size;
+  var total=rows.length, pages=Math.max(1,Math.ceil(total/size));
+  var page=parseInt(state[pageKey],10)||1;
+  if(page<1)page=1;
+  if(page>pages)page=pages;
+  state[pageKey]=page;
+  var start=(page-1)*size;
+  return {rows:rows,slice:rows.slice(start,start+size),total:total,pages:pages,page:page,size:size,start:start};
+}
+function renderRankPager(){
+  var el=document.getElementById('rankPager'); if(!el)return;
+  var info=rankPageInfo(state.rankTab==='cat'?'cat':'brand');
+  el.innerHTML=pagerHTML(info.total,info.page,info.size,RANK_PAGE_SIZES);
+}
+function refreshRankAfterPage(cat){
+  if(cat){catRankRefreshBody();return}
+  paintRankTable();
+  renderRankPager();
+}
+function paintRankTable(){
+  if(!rankFullCtx)return;
+  var info=rankPageInfo('brand'), c=rankFullCtx;
+  /* 排名序号用全量起点 info.start，翻页后仍延续原顺序；未识别品牌始终置底且不参与名次 */
+  document.getElementById('tRank').innerHTML=rankTableHtml(info.slice,c.tot,c.w,c.prevHasData,c.prevG,info.start);
+}
 function renderRank(){
   var mat=rankRows(), tot=sum(mat,amtOf);
   var g=groupAmt(mat,brandOf);
@@ -2012,19 +3073,238 @@ function renderRank(){
   var prevHasData=prevAll.length>0;
   var prevG=group(prevAll,brandOf);
   renderRankCat();
-  /* 榜单默认前 10；超过 10 条时标题栏显示「查看更多」，点击弹窗展示完整榜单。
-     排序、11 列字段与行样式与主表格完全一致（共用 rankTableHtml） */
+  state.rankBrandPage=1;                  /* 全局筛选变化后回到第 1 页 */
+  /* V1.31：品牌榜按全量排序结果分页；排序、11 列字段与行样式不变（共用 rankTableHtml） */
   var full=known.concat(miss);
-  document.getElementById('tRank').innerHTML=rankTableHtml(full.slice(0,10),tot,w,prevHasData,prevG);
-  document.getElementById('rankTotal').textContent='共 '+known.length+' 个品牌';
-  document.getElementById('rankMoreBtn').style.display=full.length>10?'':'none';
   rankFullCtx={rows:full,tot:tot,w:w,prevHasData:prevHasData,prevG:prevG};
+  paintRankTable();
+  /* V1.5 品类榜：已与原「品类构成」合并，按 大类 › 小类 › 规格 三级下钻，块内品牌独立排名。
+     随全局筛选/品类控件一起刷新，切换标签只切可见性，不产生额外取数 */
+  renderCatRankModule();
+  syncRankView();
+  paintCrankCharts();
+}
+/* 品类榜独立重绘入口：品类构成合并后，cat 模块的下钻/回退只走这里，不动品牌榜与其它模块 */
+function renderCatRankModule(){
+  state.rankCatPage=1;                    /* 层级/筛选变化后回到第 1 页 */
+  catRankCtx=buildCatRank();
+  document.getElementById('rankCatView').innerHTML=catRankHtml(catRankCtx,false);
+  syncRankView();
+}
+/* V1.5 标签可见性：切换品牌/品类视图，seg 选中态、摘要、查看更多按钮显隐同步；不改变数据与其它模块 */
+/* 吸顶工具栏实测高度写入 CSS 变量：面包屑隐藏/换行都会改变高度，表头 sticky 偏移必须跟着变 */
+function syncCrankHeadH(){
+  var v=document.getElementById('rankCatView');
+  if(!v||v.hidden)return;
+  var h=v.querySelector('.crank-head');
+  if(h&&h.offsetHeight)v.style.setProperty('--crank-head-h',h.offsetHeight+'px');
+}
+function syncRankView(){
+  var isCat=state.rankTab==='cat';
+  document.getElementById('rankBrandView').hidden=isCat;
+  document.getElementById('rankCatView').hidden=!isCat;
+  Array.prototype.forEach.call(document.querySelectorAll('#rankTabs button'),function(b){
+    b.classList.toggle('on',b.getAttribute('data-v')===state.rankTab);
+  });
+  var known=(rankFullCtx&&rankFullCtx.rows||[]).filter(function(x){return x.k!=='未识别品牌'}).length;
+  var catCount=catRankCtx?catRankList(catRankCtx).length:0;
+  document.getElementById('rankTotal').textContent=isCat?('共 '+catCount+' 个'+(catRankCtx?catRankCtx.level:'品类')):('共 '+known+' 个品牌');
+  var subTips=['点击二级品类查看物料 / 规格排名 › 末级展开品牌','点击行内展开该物料的品牌排名'];
+  document.getElementById('rankViewSub').textContent=isCat?subTips[Math.min(catRankCtx?catRankCtx.depth:0,1)]:'';
+  /* V1.14：两个榜单都改为面板内展示，不再有「查看更多」弹窗入口；V1.31 共用底部分页条 */
+  document.getElementById('rankMoreBtn').style.display='none';
+  renderRankPager();
+  if(isCat){syncCrankHeadH();paintCrankCharts();}   /* 从隐藏切到显示后容器才有真实宽度，重绘展开图 */
+}
+function setRankTab(t){
+  state.rankTab=(t==='cat')?'cat':'brand';
+  syncRankView();
+}
+/* 品类榜上下文：V1.10 起从「二级品类」开始递进——
+   二级品类 cat2 › 物料/清单项 product（末级点行展开品牌排名）。共享 cat 模块下钻路径。
+   顶层默认只列「有数据」的二级品类（按金额降序），清单中心其余二级品类作为「暂无数据」
+   折叠收纳（ctx.zeros），需要时一键展开——避免 900 行灰条默认铺开。
+   块内品牌按金额降序，未识别品牌置底且不参与名次。 */
+var catRankCtx=null;
+/* 品类榜只统计「物料」类二级品类：清单中心里「费用」大类（采购贴息费 / 维修费 / 运输费…）
+   与名称仍是编码的占位节点不算物料，排除在排行榜口径之外 */
+function isRankMatGroup(g){
+  if(!g||String(g[0]).indexOf('WL')!==0)return false;
+  if(g[1]==='费用')return false;
+  if(/^WL\d+$/.test(String(g[1])))return false;
+  return true;
+}
+function buildCatRank(){
+  var rows=rankRows().filter(function(r){return matchPath(r,state.paths.cat)});
+  var d=depthOf(CAT_SEQ,state.paths.cat), dim=CAT_SEQ[Math.min(d,CAT_SEQ.length-1)];
+  var tot=sum(rows,amtOf);
+  var byDim=groupAmt(rows,function(r){return r[dim]||'未分类'});
+  var list, zeroList=[];
+  if(d===0){
+    list=byDim.slice().sort(function(a,b){return b.amt-a.amt});
+    /* 清单中心（物料类）全部二级品类 - 当前有数据的二级 = 暂无数据的二级 */
+    var has={}; byDim.forEach(function(x){has[x.k]=1});
+    var seen={};
+    STD_CAT.forEach(function(g){
+      if(!isRankMatGroup(g))return;              /* 只取物料类，费用/分包/机械与占位节点不进品类榜 */
+      g[2].forEach(function(c){
+        if(has[c[1]]||seen[c[1]])return;
+        seen[c[1]]=1;
+        zeroList.push({k:c[1],amt:0,n:0,rows:[]});
+      });
+    });
+  }else list=byDim;
+  var mk=function(x){
+    var bg=groupAmt(x.rows,brandOf);
+    var known=bg.filter(function(b){return b.k!=='未识别品牌'});
+    var miss=bg.filter(function(b){return b.k==='未识别品牌'});
+    return {name:x.k,amt:x.amt,share:tot?x.amt/tot:0,brands:known.concat(miss),brandCount:known.length,rows:x.rows};
+  };
+  /* 清单中心（物料类）二级品类：编码条数 l2Codes 与去重后名称数 l2Names（同名二级在榜单里按名称合并） */
+  var l2Codes=0, l2NameMap={};
+  STD_CAT.forEach(function(g){
+    if(!isRankMatGroup(g))return;
+    g[2].forEach(function(c){l2Codes++; l2NameMap[c[1]]=1});
+  });
+  var l2Names=Object.keys(l2NameMap).length;
+  return {blocks:list.map(mk),zeros:zeroList.map(mk),tot:tot,depth:d,dim:dim,level:catLevelName(d),
+    l2Codes:l2Codes,l2Names:l2Names};
+}
+/* 品类榜：搜索 + 排序后的品类列表（按金额默认降序；按品牌数可切换） */
+function catRankList(ctx){
+  var blocks=(ctx&&ctx.blocks||[]).slice(), q=(state.catRank.q||'').trim().toLowerCase();
+  if(q)blocks=blocks.filter(function(b){return b.name.toLowerCase().indexOf(q)>=0});
+  var s=state.catRank.sort;
+  if(s==='brands')blocks.sort(function(a,b){return b.brandCount-a.brandCount||b.amt-a.amt});
+  else blocks.sort(function(a,b){return b.amt-a.amt});
+  return blocks;
+}
+/* 工具栏：品类搜索 + 排序切换；与主榜「查看更多」共用 state.catRank，切换标签不丢状态。
+   面包屑只在主视图渲染（弹窗不重复 id），点击任一级回到该层 */
+function catRankToolbarHtml(full){
+  var s=state.catRank.sort, sorts=[['amt','按金额'],['brands','按品牌数']];
+  var d=catRankCtx?catRankCtx.depth:0;
+  /* 操作提示统一由卡片副标题 rankViewSub 承担，工具栏不再重复一句；
+     V1.13：去掉工具栏的搜索框（与上方全局搜索重复），排序改为方角按钮组，与顶部胶囊 tab 区分 */
+  var zeroCnt=(catRankCtx&&catRankCtx.zeros)?catRankCtx.zeros.length:0;
+  var h='<div class="crank-toolbar">'+
+    '<span class="crank-sort cat-sort"><i>排序</i>'+sorts.map(function(x){
+      return '<button type="button" data-v="'+x[0]+'"'+(s===x[0]?' class="on"':'')+'>'+x[1]+'</button>';
+    }).join('')+'</span>'+
+    (d===0&&zeroCnt?'<b class="crank-zero-btn" id="crankZeroBtn">'+(state.catRank.showZero?'只看有数据':'展开全部 '+(zeroCnt+(catRankCtx?catRankCtx.blocks.length:0))+' 个')+'</b>':'')+
+    /* V1.15：路由层级（面包屑）不再单独占一行，并入排序行最右侧 */
+    (!full?'<div class="crank-crumb" id="catPath"></div>':'')+
+    '</div>';
+  return h;
+}
+/* 品类榜专用面包屑：全部二级品类 › 二级品类 › 物料/清单项，点击任一级回退（复用全局 .lcrumb 事件） */
+function renderCatCrumb(){
+  var el=document.getElementById('catPath'); if(!el)return;
+  var path=state.paths.cat||[];
+  /* 根层不显示面包屑：卡片副标题已写明「共 N 个二级品类」，避免同屏两处重复表述。
+     用 style.display 切换（.crank-crumb 是 flex，hidden 属性会被 display 覆盖而残留在位） */
+  if(!path.length){el.style.display='none';el.innerHTML='';return;}
+  el.style.display='flex';
+  var h='<span class="lcrumb root" data-mod="cat" data-i="-1" title="回到全部二级品类">全部二级品类</span>';
+  path.forEach(function(p,i){
+    h+='<span class="csep">›</span><span class="lcrumb'+(i===path.length-1?' cur':'')+'" data-mod="cat" data-i="'+i+'" title="'+(i===path.length-1?'当前层':'回到此层')+'">'+esc(p.value)+'</span>';
+  });
+  el.innerHTML=h;
+  /* 面包屑显隐/换行会改变吸顶区高度，写完立即复测，避免表头吸顶留缝 */
+  syncCrankHeadH();
+}
+/* 品类榜表体：一行一个二级品类（排名/品类/金额/占比/品牌数/头部品牌/展开），展开行复用 chartBars 展示品牌柱状图。
+   默认只铺「有数据」的二级品类；清单中心其余二级品类在展开后以灰行附在末尾（不占名次、不可下钻）。 */
+function catRankBodyHtml(ctx,full){
+  if(!ctx)return '<div class="empty">当前筛选下无品类数据</div>';
+  var pageInfo=rankPageInfo('cat'), shown=pageInfo.slice, start=pageInfo.start;
+  if(!shown.length)return '<div class="empty">当前筛选下无品类数据</div>';
+  /* V1.13：删除表头上方「清单中心物料类共 N 个二级品类 · 当前 M 个有数据…」说明行，
+     展开/收起统一由工具栏「展开全部 N 个 / 只看有数据」一个入口承担，避免同屏两处重复 */
+  var h='';
+  h+='<div class="tbl-scroll"><table class="dt crank-tbl"><thead><tr>'+
+    '<th class="c" style="width:42px">排名</th><th style="width:120px">'+catLevelName(ctx.depth||0)+'</th>'+
+    '<th class="r" style="width:92px">当期结算金额</th><th class="r" style="width:70px">金额占比</th>'+
+    '<th class="r" style="width:60px">品牌数</th><th style="width:250px">头部品牌TOP3</th><th class="c" style="width:30px"></th>'+
+    '</tr></thead><tbody>';
+  shown.forEach(function(b,i){
+    /* 无数据的二级品类：保留展示但不参与名次、不可下钻、整体置灰；名次用全量起点，翻页不断号 */
+    var rank=start+i+1;
+    var zero=!(b.amt>0)&&!b.brandCount;
+    /* V1.33：头部品牌 TOP3——按金额取前三名，品牌名可点击打开侧边详情 */
+    var tops=b.brands.filter(function(x){return x.k!=='未识别品牌'}).slice(0,3);
+    var open=state.catRank.open===b.name;
+    var topHtml;
+    if(tops.length){
+      topHtml='<span class="crank-t3">'+tops.map(function(x,i){
+        var nm=x.k.length>7?x.k.slice(0,7)+'…':x.k;
+        return (i?'<span class="t3-sep"></span>':'')+
+          '<span class="t3-item"><span class="t3-brand" data-catbrand="'+esc(x.k)+'" data-cat="'+esc(b.name)+'" title="'+esc(x.k)+' · '+fm(x.amt)+' · 点击查看品牌详情">'+esc(nm)+'</span>'+
+          '<span class="t3-amt">'+fm(x.amt)+'</span></span>';
+      }).join('')+'</span>';
+    }else topHtml='<span class="miss">'+(zero?'暂无数据':'—')+'</span>';
+    h+='<tr class="crank-row'+(open?' open':'')+(zero?' is-zero':'')+'" data-cat="'+esc(b.name)+'">'+
+      '<td class="c">'+(zero?'<span class="crank-dash">—</span>':'<span class="rankno'+(rank===1?' t1':rank===2?' t2':rank===3?' t3':'')+'">'+rank+'</span>')+'</td>'+
+      '<td><span class="crank-nm">'+esc(b.name)+'</span></td>'+
+      '<td class="r"><span class="ramt">'+(zero?'—':fm(b.amt))+'</span></td>'+
+      '<td class="r"><span class="rank-share">'+(zero?'—':fp(ctx.tot?b.amt/ctx.tot:0))+'</span></td>'+
+      '<td class="r">'+(zero?'—':b.brandCount)+'</td>'+
+      '<td>'+topHtml+'</td>'+
+      '<td class="c">'+(zero?'':'<span class="crank-caret">'+(open?'▾':'▸')+'</span>')+'</td></tr>';
+    if(open){
+      /* V1.16：去掉展开行顶部的「「XXX」品牌排名 · 点击品牌查看详情」说明，直接展示品牌柱状图 */
+      h+='<tr class="crank-exp"><td colspan="7"><div class="crank-exp-box" data-cat="'+esc(b.name)+'">'+
+        '<div class="crank-exp-chart" data-cat="'+esc(b.name)+'"></div></div></td></tr>';
+    }
+  });
+  h+='</tbody></table></div>';
+  return h;
+}
+/* 品类榜完整 HTML：工具栏 + 表体。
+   二级品类默认只铺有数据的项，工具栏/面包屑包进 .crank-head 在主视图内吸顶，
+   滚动浏览时仍可搜索、切换排序、回退层级。 */
+function catRankHtml(ctx,full){
+  var head='<div class="crank-head">'+catRankToolbarHtml(full)+'</div>';
+  return head+'<div class="crank-body">'+catRankBodyHtml(ctx,full)+'</div>';
+}
+/* 刷新两个容器的表体（搜索输入不重建工具栏，避免失焦） */
+function catRankRefreshBody(){
+  if(!catRankCtx)return;
+  [['rankCatView',false],['rankFullCat',true]].forEach(function(p){
+    var el=document.getElementById(p[0]); if(!el)return;
+    var body=el.querySelector('.crank-body');
+    if(body)body.innerHTML=catRankBodyHtml(catRankCtx,p[1]);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.cat-sort button'),function(b){
+    b.classList.toggle('on',b.getAttribute('data-v')===state.catRank.sort);
+  });
+  paintCrankCharts();
+  syncRankView();
+}
+/* 行内展开图：按容器实测宽度绘制（chartBars fluid 模式，字号恒定、条形铺满面板） */
+function paintCrankCharts(){
+  if(!catRankCtx)return;
+  /* 吸顶工具栏高度随面包屑显隐/换行变化，实测后写入 CSS 变量，供表头 sticky 偏移使用 */
+  syncCrankHeadH();
+  Array.prototype.forEach.call(document.querySelectorAll('.crank-exp-chart'),function(box){
+    var name=box.getAttribute('data-cat');
+    var b=catRankCtx.blocks.filter(function(x){return x.name===name})[0];
+    if(!b)return;
+    var W=Math.max(320,Math.floor(box.getBoundingClientRect().width)-16);
+    var items=b.brands.map(function(x,j){
+      var unk=x.k==='未识别品牌', xn=x.k.length>9?x.k.slice(0,9)+'…':x.k;
+      return {label:x.k,short:(unk?'— ':(j+1)+'. ')+xn,value:x.amt,key:unk?'':x.k};
+    });
+    box.innerHTML=chartBars(items,{width:W,fluid:true,rowH:26,labelW:104,rightW:110});
+  });
 }
 /* 排行榜表格 HTML：主表格（前 10）与「查看更多」弹窗（全量）共用，确保字段/格式/样式一致 */
-function rankTableHtml(list,tot,w,prevHasData,prevG){
+function rankTableHtml(list,tot,w,prevHasData,prevG,startRank){
+  startRank=startRank||0;
   var h='<thead><tr><th class="c" style="width:44px">排名</th><th style="width:52px;text-align:center;padding-left:2px;padding-right:2px">品牌</th><th style="width:100px;text-align:center;padding-left:2px;padding-right:2px">当期结算金额</th><th class="r" style="width:76px;padding-left:2px">金额占比</th>'+
     '<th class="r" style="width:90px">加权均价</th><th class="c" style="width:64px">单位</th><th class="r" style="width:76px;padding-left:2px">覆盖项目</th><th class="r" style="width:90px">供应商数</th>'+
     '<th class="r" style="width:90px">当期结算量</th><th class="r" style="width:90px">上期结算量</th><th class="r" style="width:90px">量的环比</th></tr></thead><tbody>';
+  if(!list.length)return h+'<tr><td class="empty" colspan="11">当前筛选下无品牌数据</td></tr></tbody>';
   list.forEach(function(x,i){
     var rs=x.rows, q=sum(rs,function(r){return r.qty}), a=sum(rs,amtOf);
     var units=uniq(rs,function(r){return r.unit});
@@ -2037,8 +3317,9 @@ function rankTableHtml(list,tot,w,prevHasData,prevG){
         if(uniq(prs,function(r){return r.unit}).length===1)prevQ=sum(prs,function(r){return r.qty});
       }
     }
-    var isMiss=x.k==='未识别品牌', rowCls=i<3&&!isMiss?' class="top-row"':(isMiss?' class="miss-row"':'');
-    h+='<tr'+rowCls+'><td class="c"><span class="rankno'+(i===0?' t1':i===1?' t2':i===2?' t3':'')+'">'+(isMiss?'—':i+1)+'</span></td>'+
+    var rank=startRank+i+1;
+    var isMiss=x.k==='未识别品牌', rowCls=rank<=3&&!isMiss?' class="top-row"':(isMiss?' class="miss-row"':'');
+    h+='<tr'+rowCls+'><td class="c"><span class="rankno'+(rank===1?' t1':rank===2?' t2':rank===3?' t3':'')+'">'+(isMiss?'—':rank)+'</span></td>'+
       '<td style="text-align:center;padding-left:2px;padding-right:2px"><span class="link rname'+(isMiss?' miss':'')+'" data-brand="'+esc(x.k)+'">'+esc(x.k)+'</span></td>'+
       '<td style="text-align:center;padding-left:2px;padding-right:2px"><span class="ramt">'+fm(x.amt)+'</span></td>'+
       '<td class="r" style="padding-left:2px"><span class="rank-share">'+fp(tot?x.amt/tot:0)+'</span></td>'+
@@ -2055,15 +3336,29 @@ function rankTableHtml(list,tot,w,prevHasData,prevG){
 /* 查看更多弹窗：展示完整榜单（全量排序与格式），与主表格共用渲染函数 */
 var rankFullCtx=null;
 function openRankMore(){
-  if(!rankFullCtx)return;
-  document.getElementById('rankModalSub').textContent='共 '+rankFullCtx.rows.length+' 个品牌（按当期结算金额降序）';
-  document.getElementById('tRankFull').innerHTML=rankTableHtml(rankFullCtx.rows,rankFullCtx.tot,rankFullCtx.w,rankFullCtx.prevHasData,rankFullCtx.prevG);
+  var isCat=state.rankTab==='cat';
+  if(isCat){
+    if(!catRankCtx)return;
+    document.getElementById('rankModalTitle').textContent='品类排行榜';
+    document.getElementById('rankModalSub').textContent='共 '+catRankCtx.blocks.length+' 个'+catRankCtx.level+' · 各项内品牌按结算金额降序（未识别品牌置底）';
+    document.getElementById('rankFullCat').innerHTML=catRankHtml(catRankCtx,true);
+    paintCrankCharts();
+  }else{
+    if(!rankFullCtx)return;
+    document.getElementById('rankModalTitle').textContent='品牌排行榜';
+    document.getElementById('rankModalSub').textContent='共 '+rankFullCtx.rows.length+' 个品牌（按当期结算金额降序）';
+    document.getElementById('tRankFull').innerHTML=rankTableHtml(rankFullCtx.rows,rankFullCtx.tot,rankFullCtx.w,rankFullCtx.prevHasData,rankFullCtx.prevG);
+  }
+  document.getElementById('rankFullBrand').hidden=isCat;
+  document.getElementById('rankFullCat').hidden=!isCat;
   document.getElementById('rankMask').classList.add('on');
   document.getElementById('rankModal').classList.add('on');
+  lockPage('rank');
 }
 function closeRankMore(){
   document.getElementById('rankMask').classList.remove('on');
   document.getElementById('rankModal').classList.remove('on');
+  unlockPage('rank');
 }
 
 /* 明细行的品类两列：取清单中心标准分类（一级 = 品类大类，二级 = 品类小类）；非物资类不在物料字典内 */
@@ -2136,16 +3431,18 @@ function placeTimeFilter(){
   }
 }
 var dfDraft={tab:'brands',q:'',brands:[],cats:[],regions:[],projects:[],suppliers:[],channels:[],types:[]};
-var dfTarget=null;   /* null = 指标明细筛选；{mx:MX.region|MX.org} = 矩阵切片；{get,scope,apply} = 品牌排行榜 / 品类价格带品类控件 */
+var dfTarget=null;   /* null = 指标明细筛选；{mx} = 矩阵品类切片；{field,get,scope,apply,opts} = 排行榜 / 价格带品类控件、矩阵品牌控件 */
 function dfTargetSrc(t){return t.get?t.get():state[t.mx.keyBCat]}
 function dfOpen(key,target){
   key=DF_TEXT_KEYS.indexOf(key)>=0?key:'brands';
   dfTarget=target||null;
   dfDraft={tab:key,q:''};
+  var tk=dfTarget?(dfTarget.field||'cats'):'';   /* 该控件作用在哪个字段上：品类 / 品牌 */
   DF_FIELDS.forEach(function(fd){
-    var src=(dfTarget&&fd.key==='cats')?dfTargetSrc(dfTarget):state.detailFilter[fd.key];
+    var src=(tk&&fd.key===tk&&dfTarget.get)?dfTargetSrc(dfTarget):state.detailFilter[fd.key];
     dfDraft[fd.key]=(src||[]).slice();
   });
+  if(key==='cats')dfDraft.cats=dfCatNormalize(dfDraft.cats,dfScope());   /* V1.29 父子联动回显归一化 */
   var fd=dfField(key);
   document.getElementById('dfTitle').textContent='选择'+fd.label;
   document.getElementById('dfQ').value='';
@@ -2153,20 +3450,60 @@ function dfOpen(key,target){
   renderDfOpts();
   document.getElementById('dfMask').classList.add('on');
   document.getElementById('dfModal').classList.add('on');
+  lockPage('df');
 }
 function dfClose(){
   document.getElementById('dfMask').classList.remove('on');
   document.getElementById('dfModal').classList.remove('on');
   dfTarget=null;
+  unlockPage('df');
 }
 function dfToggle(arr,v){var i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else arr.push(v)}
+/* V1.29 品类弹窗父子联动：二级品类 = 父，物料/规格（spec|物料|规格型号）= 子。
+   父编码与全部子编码并存：父选中态 = 父编码在列 或 所有子编码都在列；
+   子级变化实时回算父级（全勾→父勾、部分→半选、全不勾→父不勾）。 */
+function dfScope(){return dfTarget?(dfTarget.scope?dfTarget.scope():rowsFor(dfTarget.mx.mod)):baseRows()}
+function dfCatChildren(scope,l2code){
+  return groupAmt(scope.filter(function(r){return isMat(r)&&r.std===l2code}),specKey)
+    .map(function(sp){return 'spec|'+sp.k});
+}
+function dfCatSyncParent(sel,scope,parent){
+  var kids=dfCatChildren(scope,parent);
+  var all=kids.length>0&&kids.every(function(k){return sel.indexOf(k)>=0});
+  var i=sel.indexOf(parent);
+  if(all&&i<0)sel.push(parent);
+  else if(!all&&i>=0)sel.splice(i,1);
+}
+function dfCatToggle(sel,scope,v,parent){
+  if(parent&&v===parent){                       /* 点父级：全选 / 取消其下全部子级 */
+    var kids=dfCatChildren(scope,parent), on=sel.indexOf(parent)>=0;
+    [parent].concat(kids).forEach(function(c){
+      var i=sel.indexOf(c);
+      if(on){if(i>=0)sel.splice(i,1)} else if(i<0)sel.push(c);
+    });
+  }else{                                        /* 点子级：切换后回算父级状态 */
+    dfToggle(sel,v);
+    if(parent)dfCatSyncParent(sel,scope,parent);
+  }
+}
+function dfCatNormalize(sel,scope){
+  /* 回显归一化：历史直接选中二级编码时补齐其全部子级，保证父/子状态从打开起就一致 */
+  var out=(sel||[]).slice();
+  catOptionsAll(scope).forEach(function(g){
+    g.l2.forEach(function(c){
+      if(out.indexOf(c[0])>=0)dfCatChildren(scope,c[0]).forEach(function(k){if(out.indexOf(k)<0)out.push(k)});
+    });
+  });
+  return out;
+}
 function renderDfOpts(){
-  var scope=dfTarget?(dfTarget.scope?dfTarget.scope():rowsFor(dfTarget.mx.mod)):baseRows(), q=dfDraft.q.trim().toLowerCase();
+  var scope=dfScope(), q=dfDraft.q.trim().toLowerCase();
   var fd=DF_FIELDS.filter(function(x){return x.key===dfDraft.tab})[0], sel=dfDraft[fd.key], html='';
   html+='<div class="tf-opt'+(!sel.length?' on':'')+'" data-v="">'+
     '<span class="rk"></span><span class="nm">全部'+fd.label+'</span><span class="amt">'+fm(sum(scope,amtOf))+'</span></div>';
   if(fd.key==='cats'){
     /* 第三级「物料/规格」仅在本控件内展示/选择，编码 spec|物料|规格型号；外部查询只接收 一级 / 二级 / 该编码 */
+    var dup=l2DupNames();
     catOptionsAll(scope).forEach(function(g){
       var gHit=!q||g.name.toLowerCase().indexOf(q)>=0, shown=[];
       g.l2.forEach(function(c){
@@ -2177,22 +3514,33 @@ function renderDfOpts(){
         if(!q||gHit||cHit||spHits.length)shown.push({c:c,l2rows:l2rows,sps:(!q||gHit||cHit)?sps:spHits});
       });
       if(q&&!gHit&&!shown.length)return;
-      var gAmt=sum(scope.filter(function(r){return stdOf(r)&&stdOf(r).l1===g.code}),amtOf);
-      html+='<div class="tf-opt'+(sel.indexOf(g.code)>=0?' on':'')+'" data-v="'+esc(g.code)+'">'+
-        '<span class="rk"></span><span class="nm">'+esc(g.name)+'</span><span class="amt">'+fm(gAmt)+'</span></div>';
+      /* V1.17：弹窗内不再展示「一级品类」这一层筛选项，二级品类直接平铺；
+         一级名称保留在 title 里，便于识别所属大类（搜索仍支持一级名命中整组） */
       shown.forEach(function(o){
         var c=o.c;
-        html+='<div class="tf-opt l2'+(sel.indexOf(c[0])>=0?' on':'')+'" data-v="'+esc(c[0])+'">'+
-          '<span class="rk"></span><span class="nm">'+esc(c[1])+'</span><span class="amt">'+fm(sum(o.l2rows,amtOf))+'</span></div>';
+        /* V1.29：父级状态由该二级下【全部】子级（不受搜索可见性影响）决定 */
+        var kids=dfCatChildren(scope,c[0]);
+        var onKids=kids.filter(function(k){return sel.indexOf(k)>=0}).length;
+        var full=sel.indexOf(c[0])>=0||(kids.length>0&&onKids===kids.length);
+        var part=!full&&onKids>0;
+        html+='<div class="tf-opt'+(full?' on':'')+(part?' partial':'')+'" data-v="'+esc(c[0])+'" data-parent="'+esc(c[0])+'" title="'+esc(g.name+' › '+c[1])+'">'+
+          '<span class="rk"></span><span class="nm">'+esc(c[1])+(dup[c[1]]?'<span class="grp">'+esc(g.name)+'</span>':'')+'</span><span class="amt">'+fm(sum(o.l2rows,amtOf))+'</span></div>';
         o.sps.forEach(function(sp){
           var code='spec|'+sp.k;
-          html+='<div class="tf-opt l3'+(sel.indexOf(code)>=0?' on':'')+'" data-v="'+esc(code)+'" title="'+esc('物料/规格：'+specName(sp.k))+'">'+
+          html+='<div class="tf-opt l3'+(sel.indexOf(code)>=0?' on':'')+'" data-v="'+esc(code)+'" data-parent="'+esc(c[0])+'" title="'+esc('物料/规格：'+specName(sp.k))+'">'+
             '<span class="rk"></span><span class="nm">'+esc(specName(sp.k))+'</span><span class="amt">'+fm(sp.amt)+'</span></div>';
         });
       });
     });
   }else{
-    var items=groupAmt(scope,fd.get).map(function(x){
+    /* V1.19：矩阵「选择品牌」弹窗由 target.opts 提供候选（= 矩阵可展示的物资类品牌，按金额降序），
+       与矩阵列的品牌集合严格一致；指标明细的品牌筛选仍走全量分组 */
+    /* V1.23：itemGet 允许调用方自定义「行 → 品牌」的取值（结算明细弹窗用 brandOf，含未识别品牌） */
+    var getB=(dfTarget&&dfTarget.itemGet)||fd.get;
+    var srcPairs=(fd.key==='brands'&&dfTarget&&dfTarget.opts)
+      ? dfTarget.opts(scope).map(function(b){return {k:b,amt:sum(scope.filter(function(r){return getB(r)===b}),amtOf)}})
+      : groupAmt(scope,getB);
+    var items=srcPairs.map(function(x){
       var nm=fd.name(x.k), alias='';
       if(fd.key==='brands'){var bm=brandMeta(x.k);alias=bm&&bm.alias?String(bm.alias):''}
       return {k:x.k,name:nm,amt:x.amt,alias:alias};
@@ -2210,10 +3558,10 @@ function renderDfOpts(){
     '<div class="tf-sel-row"><span class="tf-sel-val">未选择'+fd.label+'（当前显示全部）</span></div>';
 }
 function dfApply(){
-  var key=dfDraft.tab;
-  if(dfTarget&&key==='cats'){
+  var key=dfDraft.tab, tk=dfTarget?(dfTarget.field||'cats'):'';
+  if(dfTarget&&key===tk){
     if(dfTarget.apply)dfTarget.apply(dfDraft[key].slice());
-    else {state[dfTarget.mx.keyBCat]=dfDraft[key].slice();renderMod(dfTarget.mx.mod);}
+    else {state[dfTarget.mx.keyBCat]=dfDraft[key].slice();state[dfTarget.mx.keySpec]='';renderMod(dfTarget.mx.mod);}
   }else{
     state.detailFilter[key]=dfDraft[key].slice();
     state.detailPage=1;
@@ -2224,7 +3572,8 @@ function dfApply(){
 }
 
 /* 通用翻页组件：pagerHTML(total,page,size) 生成 HTML，容器上用事件委托处理 data-pg / data-pg-size / data-pg-jump */
-function pagerHTML(total,page,size){
+function pagerHTML(total,page,size,sizes){
+  sizes=sizes||[20,50,100,200];
   var pages=Math.max(1,Math.ceil(total/size));
   if(page>pages)page=pages; if(page<1)page=1;
   var nums=[], i;
@@ -2241,8 +3590,8 @@ function pagerHTML(total,page,size){
   nums.forEach(function(n){nav+=btn(n,String(n),n===page?'on':'')});
   if(nums[nums.length-1]<pages)nav+='<span class="pg-ell">…</span>'+btn(pages,String(pages));
   nav+=btn(page+1,'›','',page===pages)+btn(pages,'»','',page===pages)+'</span>';
-  var sizes=[20,50,100,200].map(function(n){return '<option value="'+n+'"'+(n===size?' selected':'')+'>'+n+'</option>'}).join('');
-  return '<span class="pg-sz">每页 <select data-pg-size>'+sizes+'</select> 条</span>'+
+  var sizesHtml=(sizes||[20,50,100,200]).map(function(n){return '<option value="'+n+'"'+(n===size?' selected':'')+'>'+n+'</option>'}).join('');
+  return '<span class="pg-sz">每页 <select data-pg-size>'+sizesHtml+'</select> 条</span>'+
     '<span class="pg-info">共 '+total.toLocaleString('zh-CN')+' 条，第 '+page+' / '+pages+' 页</span>'+
     nav+'<span class="pg-jump">跳至 <input type="number" min="1" max="'+pages+'" value="'+page+'" data-pg-jump> 页</span>';
 }
@@ -2275,7 +3624,7 @@ function render(){
   var all=baseRows();
   if(state.page!=='board'){state.detailPage=1;renderDetail(dfFilteredRows());renderDetailFilterBar();return}   /* 管理后台页只有指标明细，不与看板模块同屏（评审意见14） */
   renderKpi(all);                 /* KPI 固定全局口径，不随任何模块下钻变化 */
-  renderTrend(rowsFor('trend')); renderCat(rowsFor('cat'));
+  renderTrend(rowsFor('trend'));   /* 品类构成已并入品类排行榜，由 renderRank 统一渲染 */
   renderHeat(rowsFor('region')); renderOrgHeat(rowsFor('org'));
   renderChannel(rowsFor('channel')); renderSupp(rowsFor('supplier'));
   renderRank();                   /* 排行榜固定全局口径，可按品类选择（评审意见13） */
@@ -2370,12 +3719,20 @@ function openBrand(name,scopeRows,leafCtx){
     }).join('')+'</tbody></table></div></div>';
   document.getElementById('dBody').innerHTML=h;
   renderDBand();
+  /* V1.25：从弹窗内部唤起时（如规格明细里点品牌），抽屉叠加到弹窗之上而不是被遮住 */
+  var stack=anyModalOpen();
+  document.getElementById('mask').classList.toggle('stack',stack);
+  document.getElementById('drawer').classList.toggle('stack',stack);
   document.getElementById('mask').classList.add('on');
   document.getElementById('drawer').classList.add('on');
+  lockPage('drawer');
 }
 function closeDrawer(){
   document.getElementById('mask').classList.remove('on');
   document.getElementById('drawer').classList.remove('on');
+  document.getElementById('mask').classList.remove('stack');
+  document.getElementById('drawer').classList.remove('stack');
+  unlockPage('drawer');
 }
 
 /* =====================================================================
@@ -2435,10 +3792,12 @@ function tfOpen(tab){
   renderTfOpts();
   document.getElementById('tfMask').classList.add('on');
   document.getElementById('tfModal').classList.add('on');
+  lockPage('tf');
 }
 function tfClose(){
   document.getElementById('tfMask').classList.remove('on');
   document.getElementById('tfModal').classList.remove('on');
+  unlockPage('tf');
 }
 function tfToggle(arr,v){
   var i=arr.indexOf(v);
@@ -2460,19 +3819,22 @@ function renderTfOpts(){
       '<span class="rk"></span><span class="nm">'+esc(x.k)+'</span><span class="amt">'+fm(x.amt)+'</span></div>';
   });
   document.getElementById('tfBrandOpts').innerHTML=bhtml||'<div class="tf-empty">无匹配品牌</div>';
-  /* 品类树：全部品类 → 一级（含其金额） → 二级（仅列有数据项，缩进）；多选 */
+  /* 品类：全部品类 → 二级品类平铺 → 物料/规格（V1.17 去掉一级层；V1.21 补齐规格层） */
   var has={}; scope.forEach(function(r){if(isMat(r)&&stdOf(r))has[r.std]=1});
+  var dup=l2DupNames();
   var chtml='<div class="tf-opt'+(!tfDraft.cats.length?' on':'')+'" data-cat="">'+
     '<span class="rk"></span><span class="nm">全部品类</span><span class="amt">'+fm(sum(scope,amtOf))+'</span></div>';
   catOptionsAll(scope).forEach(function(g){
-    var gAmt=sum(scope.filter(function(r){return stdOf(r)&&stdOf(r).l1===g.code}),amtOf);
-    chtml+='<div class="tf-opt'+(tfDraft.cats.indexOf(g.code)>=0?' on':'')+'" data-cat="'+esc(g.code)+'">'+
-      '<span class="rk"></span><span class="nm">'+esc(g.name)+'</span><span class="amt">'+fm(gAmt)+'</span></div>';
     g.l2.forEach(function(c){
       if(!has[c[0]])return;
-      var cAmt=sum(scope.filter(function(r){return r.std===c[0]}),amtOf);
-      chtml+='<div class="tf-opt l2'+(tfDraft.cats.indexOf(c[0])>=0?' on':'')+'" data-cat="'+esc(c[0])+'">'+
-        '<span class="rk"></span><span class="nm">'+esc(c[1])+'</span><span class="amt">'+fm(cAmt)+'</span></div>';
+      var l2rows=scope.filter(function(r){return isMat(r)&&r.std===c[0]});
+      chtml+='<div class="tf-opt'+(tfDraft.cats.indexOf(c[0])>=0?' on':'')+'" data-cat="'+esc(c[0])+'" title="'+esc(g.name+' › '+c[1])+'">'+
+        '<span class="rk"></span><span class="nm">'+esc(c[1])+(dup[c[1]]?'<span class="grp">'+esc(g.name)+'</span>':'')+'</span><span class="amt">'+fm(sum(l2rows,amtOf))+'</span></div>';
+      groupAmt(l2rows,specKey).forEach(function(sp){
+        var code='spec|'+sp.k;
+        chtml+='<div class="tf-opt l3'+(tfDraft.cats.indexOf(code)>=0?' on':'')+'" data-cat="'+esc(code)+'" title="'+esc('物料/规格：'+specName(sp.k))+'">'+
+          '<span class="rk"></span><span class="nm">'+esc(specName(sp.k))+'</span><span class="amt">'+fm(sp.amt)+'</span></div>';
+      });
     });
   });
   document.getElementById('tfCatOpts').innerHTML=chtml;
@@ -2519,6 +3881,51 @@ document.getElementById('tfClear').addEventListener('click',function(){
   tfDraft.brands=[]; tfDraft.cats=[]; renderTfOpts();
 });
 
+/* =====================================================================
+   V1.9 组织 × 品牌：与区域 × 品牌一致的单行制筛选（组织 / 品牌 / 品类各一行）
+   组织一行：chips 多选 + 全选/清空；品牌一行：入口 + 回显（展开面板内搜索/多选）；
+   品类一行：仅在「品类」标签出现，复用指标明细的三级品类弹窗切片本模块。
+   全部交互只作用于组织模块，与其它模块及区域矩阵互不联动。
+   ===================================================================== */
+/* V1.19：矩阵「选择品牌」改为弹窗多选（复用指标明细的品牌弹窗：搜索 + 名称/别名 + 金额 + 多选）。
+   点「确定」才写回 state 并重绘本模块；state 语义不变：
+   '__top12__' = 默认 Top12，null = 全部品牌，数组 = 自定义选择 */
+function openMxBrandPicker(mx){
+  var mrows=matrixRows(mx), full=allBrands(mrows), cur=state[mx.keyBrand];
+  var pre=(cur==='__top12__')?selected('__top12__',full).slice()
+        :((cur&&cur.length)?cur.filter(function(b){return full.indexOf(b)>=0}):[]);
+  dfOpen('brands',{
+    field:'brands',
+    get:function(){return pre},
+    scope:function(){return mrows},
+    opts:function(){return full},
+    apply:function(arr){
+      state[mx.keyBrand]=arr.length?arr.slice():null;   /* 取消全部勾选 = 全部品牌 */
+      renderMod(mx.mod);
+    }
+  });
+}
+document.getElementById('orgBrandOpen').addEventListener('click',function(){
+  openMxBrandPicker(MX.org);
+});
+document.getElementById('orgBrandSelChips').addEventListener('click',function(e){
+  var x=e.target.closest('[data-mx-rm]'); if(!x)return;
+  var v=x.getAttribute('data-mx-rm'), mx=MX.org, full=allBrands(matrixRows(mx));
+  var cur=(state[mx.keyBrand]&&state[mx.keyBrand]!=='__top12__')?state[mx.keyBrand].slice():selected(state[mx.keyBrand],full).slice();
+  var i=cur.indexOf(v); if(i>=0)cur.splice(i,1);
+  state[mx.keyBrand]=cur.length?cur:null;
+  renderOrgHeat(rowsFor('org'));
+});
+document.getElementById('orgBrandClear').addEventListener('click',function(){
+  state.orgBrands='__top12__';   /* 清空已选 = 恢复默认 Top12 */
+  renderOrgHeat(rowsFor('org'));
+});
+document.getElementById('orgCatClear').addEventListener('click',function(){
+  state.orgBCat=[];              /* 清空品类切片 = 全部品类 */
+  state.orgSpec='';              /* V1.22：同时退出物料/规格下钻 */
+  renderOrgHeat(rowsFor('org'));
+});
+
 /* ---------- 指标明细多维筛选弹窗事件 ---------- */
 document.getElementById('dfDims').addEventListener('click',function(e){
   var q=e.target.closest('[data-df-q]'); if(!q)return;
@@ -2562,7 +3969,10 @@ document.getElementById('dfQ').addEventListener('input',function(){dfDraft.q=thi
 document.getElementById('dfOpts').addEventListener('click',function(e){
   var o=e.target.closest('[data-v]'); if(!o)return;
   var v=o.getAttribute('data-v'), arr=dfDraft[dfDraft.tab];
-  if(!v)dfDraft[dfDraft.tab]=[]; else dfToggle(arr,v);
+  if(!v)dfDraft[dfDraft.tab]=[];
+  else if(dfDraft.tab==='cats'&&o.getAttribute('data-parent')){
+    dfCatToggle(arr,dfScope(),v,o.getAttribute('data-parent'));   /* V1.29 父子联动 */
+  }else dfToggle(arr,v);
   renderDfOpts();
 });
 document.getElementById('dfOk').addEventListener('click',dfApply);
@@ -2579,26 +3989,7 @@ document.addEventListener('click',function(e){
   var lc=e.target.closest('.lcrumb');
   if(lc){backMod(lc.getAttribute('data-mod'),parseInt(lc.getAttribute('data-i'),10)+1);return}
 });
-/* 品类模块：只写 cat 路径、只重绘品类模块 */
-document.getElementById('cCat').addEventListener('click',function(e){
-  var g=e.target.closest('[data-key]'); if(!g)return;
-  var parts=g.getAttribute('data-key').split('::');
-  /* 末级品类（品类 › 小类 › 物料）的品牌：详情抽屉整体按该末级品类归集统计 */
-  if(parts[0]==='brand'){
-    var path=state.paths.cat||[];
-    if(path.length>=CAT_SEQ.length){
-      var leaf=path[path.length-1].value;
-      var scope=rowsFor('cat').filter(function(r){return isMat(r)&&r.product===leaf});
-      var s0=scope.filter(function(r){return !!stdOf(r)})[0];
-      openBrand(parts.slice(1).join('::'),scope,{
-        label:path.map(function(p){return p.value}).join(' › '),
-        c1:s0?stdOf(s0).l1:'', c2:s0?s0.std:'', product:leaf
-      });
-      return;
-    }
-  }
-  pushMod('cat',parts[0],parts.slice(1).join('::'));
-});
+/* 原「品类构成」面板已移除，其三级下钻与末级品牌详情能力已并入品类排行榜 */
 /* 趋势模块：点击柱子打开当月明细弹窗，不再写入 trend 下钻路径 */
 document.getElementById('cTrend').addEventListener('click',function(e){
   var g=e.target.closest('[data-month]'); if(!g)return;
@@ -2606,13 +3997,17 @@ document.getElementById('cTrend').addEventListener('click',function(e){
 });
 /* 区域 / 组织 矩阵：行点击走各自模块的下钻路径；列头与单元格按列维度分派
    （品牌 → 品牌详情，基于本模块数据 + 品类切片；品类 → 下钻到该品类的品牌列） */
-function onMatrixCol(mx,v){
+function onMatrixCol(mx,v,rk){
   if(state[mx.keyCol]!=='cat'){openBrand(v,matrixRows(mx));return}
-  state[mx.keyBCat]=[v];                /* 品类 → 品牌 下钻：切片到该二级品类并切回品牌列 */
-  state[mx.keyCol]='brand';
+  /* V1.24：物料/规格仍是最末级（不再换列），点击改为弹窗查看该规格的品牌明细 */
+  if(state[mx.keySpec]){openSpecBrands(mx,v,rk);return}
+  state[mx.keySpec]=v;                  /* 二级品类 → 该品类的物料/规格列 */
+  state.mxLast=mx.mod;                  /* V1.25：记录最近下钻的矩阵，Esc 优先退回它 */
   renderMod(mx.mod);
 }
 function onMatrixClick(mx,e){
+  var bk=e.target.closest('[data-mx-back]');
+  if(bk){state[mx.keySpec]='';renderMod(mx.mod);return}   /* 从物料/规格返回品类列 */
   var row=e.target.closest('[data-rowkey]');
   if(row){
     if(mx.mod==='org')drillMod('org','org',row.getAttribute('data-rowkey'));
@@ -2624,12 +4019,23 @@ function onMatrixClick(mx,e){
     return;
   }
   var col=e.target.closest('[data-col]');
-  if(col){onMatrixCol(mx,col.getAttribute('data-col')); return}
+  if(col){onMatrixCol(mx,col.getAttribute('data-col'),''); return}
   var cell=e.target.closest('[data-cell]');
-  if(cell)onMatrixCol(mx,cell.getAttribute('data-cell').split('|')[1]);
+  if(cell&&cell.classList.contains('clickable')){   /* V1.24：零值格不可点 */
+    var cv=cell.getAttribute('data-cv');
+    var rk=cell.getAttribute('data-cell').split('|')[0];
+    onMatrixCol(mx,cv!==null?cv:cell.getAttribute('data-cell').split('|')[1],rk);
+  }
 }
 document.getElementById('cHeat').addEventListener('click',function(e){onMatrixClick(MX.region,e)});
 document.getElementById('cOrg').addEventListener('click',function(e){onMatrixClick(MX.org,e)});
+/* V1.22：物料/规格 → 返回品类（面包屑在面板标题行，不在矩阵容器内，单独委托） */
+document.addEventListener('click',function(e){
+  var bk=e.target.closest('[data-mx-back]'); if(!bk)return;
+  var mod=bk.getAttribute('data-mx-back');
+  state[mod==='org'?'orgSpec':'heatSpec']='';
+  renderMod(mod);
+});
 /* chips 多选：点击切换选中；null 表示全选，取消到 0 项时回到全选。
    V1.3：品类筛选已合并到品牌行的「品类」下拉（heatBCat/orgBCat 切片）；品牌 chips 以「品类切片内全部可选品牌」为基数切换，
    保证搜索状态下被隐藏的已选品牌不丢失 */
@@ -2681,21 +4087,88 @@ function bindPickerOps(id,group){
 }
 bindPickerOps('heatRegAll','heatReg'); bindPickerOps('heatRegNone','heatReg');
 bindPickerOps('heatBrandTop','heatBrand'); bindPickerOps('heatBrandAll','heatBrand'); bindPickerOps('heatBrandNone','heatBrand');
+/* V1.9：组织矩阵恢复行内筛选后，同步绑定 组织 / 品牌 的快捷操作 */
 bindPickerOps('orgAll','org'); bindPickerOps('orgNone','org');
 bindPickerOps('orgBrandTop','orgBrand'); bindPickerOps('orgBrandAll','orgBrand'); bindPickerOps('orgBrandNone','orgBrand');
 
-/* V1.2：品牌搜索框 / 品牌按一级品类筛选 / 列维度开关（两个矩阵各自绑定，互不联动） */
+/* V1.12 组织树交互：单位勾选多选、分组整组勾选、根节点全选/全不选、箭头折叠、名称搜索 */
+document.getElementById('orgTreeBody').addEventListener('click',function(e){
+  var node=e.target.closest('.ot-node'); if(!node)return;
+  var onCaret=!!e.target.closest('.ot-caret');
+  if(node.hasAttribute('data-org-root')){
+    if(onCaret){
+      var allOpen=orgTreeAllOpen(), m={};
+      if(allOpen)ORG_TREE.forEach(function(g){m[g.id]=false});
+      state.orgTreeOpen=allOpen?m:null;
+      renderOrgTree(orgTreeRows());
+    }else{
+      var cur=orgTreeSelList();
+      orgTreeCommit(cur.length===ORG_UNITS.length?[]:ORG_UNITS.map(function(u){return u.id}));
+    }
+    return;
+  }
+  var gid=node.getAttribute('data-grp');
+  if(gid){
+    var g=ORG_TREE.filter(function(x){return x.id===gid})[0]; if(!g)return;
+    if(onCaret){
+      var o=state.orgTreeOpen||{}; o[gid]=(o[gid]===false);
+      state.orgTreeOpen=o;
+      renderOrgTree(orgTreeRows());
+    }else orgTreeToggleGroup(g);
+    return;
+  }
+  var id=node.getAttribute('data-org');
+  if(id)orgTreeToggleUnit(id);
+});
+document.getElementById('orgTreeQ').addEventListener('input',function(e){
+  state.orgTreeQ=e.target.value;
+  renderOrgTree(orgTreeRows());
+});
+document.getElementById('orgTreeQx').addEventListener('click',function(){
+  state.orgTreeQ='';
+  var q=document.getElementById('orgTreeQ'); if(q)q.value='';
+  renderOrgTree(orgTreeRows());
+});
+
+/* V1.7 区域×品牌：品牌弹窗选择（V1.19 起与组织矩阵同一套）、摘要已选 chip 移除 / 清空、品类清空 */
+document.getElementById('heatBrandOpen').addEventListener('click',function(){
+  openMxBrandPicker(MX.region);
+});
+document.getElementById('heatBrandSelChips').addEventListener('click',function(e){
+  var x=e.target.closest('[data-mx-rm]'); if(!x)return;
+  var v=x.getAttribute('data-mx-rm'), mx=MX.region, full=allBrands(matrixRows(mx));
+  var cur=(state[mx.keyBrand]&&state[mx.keyBrand]!=='__top12__')?state[mx.keyBrand].slice():selected(state[mx.keyBrand],full).slice();
+  var i=cur.indexOf(v); if(i>=0)cur.splice(i,1);
+  state[mx.keyBrand]=cur.length?cur:null;
+  renderMod(mx.mod);
+});
+document.getElementById('heatBrandClear').addEventListener('click',function(){
+  state[MX.region.keyBrand]='__top12__';   /* 清空已选 = 恢复默认 Top12 */
+  renderMod(MX.region.mod);
+});
+document.getElementById('heatCatClear').addEventListener('click',function(){
+  state[MX.region.keyBCat]=[];   /* 清空品类切片 = 全部品类 */
+  state[MX.region.keySpec]='';   /* V1.22：同时退出物料/规格下钻 */
+  renderMod(MX.region.mod);
+});
+
+/* V1.2/V1.9：品牌搜索框（区域在品牌行内搜索；组织在展开面板内搜索，均只作用于本矩阵）/ 列维度开关，互不联动 */
 [MX.region,MX.org].forEach(function(mx){
   var inp=document.getElementById(mx.elQ);
-  inp.addEventListener('input',function(){state[mx.keyQ]=this.value;renderMod(mx.mod)});
-  inp.addEventListener('keydown',function(e){
-    if(e.key==='Escape'&&!e.isComposing&&this.value){this.value='';state[mx.keyQ]='';renderMod(mx.mod)}
-  });
-  document.getElementById(mx.elQx).addEventListener('click',function(){state[mx.keyQ]='';renderMod(mx.mod)});
+  if(inp){
+    inp.addEventListener('input',function(){state[mx.keyQ]=this.value;renderMod(mx.mod)});
+    inp.addEventListener('keydown',function(e){
+      if(e.key==='Escape'&&!e.isComposing&&this.value){this.value='';state[mx.keyQ]='';renderMod(mx.mod)}
+    });
+    document.getElementById(mx.elQx).addEventListener('click',function(){state[mx.keyQ]='';renderMod(mx.mod)});
+  }
   document.getElementById(mx.elColSeg).addEventListener('click',function(e){
     var b=e.target.closest('button'); if(!b)return;
-    if(state[mx.keyCol]===b.getAttribute('data-v'))return;
-    state[mx.keyCol]=b.getAttribute('data-v');
+    var v=b.getAttribute('data-v');
+    /* 已在「品类」列且处于物料/规格下钻时，再点「品类」= 返回品类层 */
+    if(state[mx.keyCol]===v){if(v==='cat'&&state[mx.keySpec]){state[mx.keySpec]='';renderMod(mx.mod)}return}
+    state[mx.keyCol]=v;
+    state[mx.keySpec]='';          /* V1.22：切换列维度时退出规格下钻 */
     renderMod(mx.mod);
   });
 });
@@ -2712,10 +4185,133 @@ document.getElementById('tRank').addEventListener('click',function(e){
   var g=e.target.closest('[data-brand]'); if(!g)return;
   openBrand(g.getAttribute('data-brand'),rankRows());
 });
+/* V1.5 标签切换：品牌排行榜 / 品类排行榜，只切可见性，数据由 renderRank 统一维护 */
+document.getElementById('rankTabs').addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b)return;
+  setRankTab(b.getAttribute('data-v'));
+});
+/* V1.31 排行榜共用分页条：按当前标签分派到品牌榜 / 品类榜，页码与每页条数各自独立 */
+document.getElementById('rankPager').addEventListener('click',function(e){
+  var btn=e.target.closest('button[data-pg]'); if(!btn||btn.disabled)return;
+  var cat=state.rankTab==='cat', info=rankPageInfo(cat?'cat':'brand');
+  var p=parseInt(btn.getAttribute('data-pg'),10);
+  if(isNaN(p))return;
+  p=Math.max(1,Math.min(info.pages,p));       /* 首页/末页按钮与越界页码统一钳制 */
+  var key=cat?'rankCatPage':'rankBrandPage';
+  if(p===state[key])return;
+  state[key]=p;
+  refreshRankAfterPage(cat);
+});
+document.getElementById('rankPager').addEventListener('change',function(e){
+  var cat=state.rankTab==='cat';
+  var keyP=cat?'rankCatPage':'rankBrandPage', keyS=cat?'rankCatPageSize':'rankBrandPageSize';
+  var s=e.target.closest('[data-pg-size]');
+  if(s){
+    state[keyS]=+s.value||20;
+    if(RANK_PAGE_SIZES.indexOf(state[keyS])<0)state[keyS]=20;
+    state[keyP]=1;
+    refreshRankAfterPage(cat);
+    return;
+  }
+  var j=e.target.closest('[data-pg-jump]');
+  if(!j)return;
+  var info=rankPageInfo(cat?'cat':'brand'), p=parseInt(j.value,10);
+  if(!isNaN(p)){
+    p=Math.max(1,Math.min(info.pages,p));
+    if(p!==state[keyP]){state[keyP]=p;refreshRankAfterPage(cat);return}
+  }
+  renderRankPager();                          /* 空值/越界输入复位到当前页 */
+});
+/* V1.5 品类榜柱状图点击品牌 → 打开品牌详情：范围限定在该品类内，与主榜「按当前品类范围打开详情」行为一致 */
+function catBarClick(e){
+  if(e.target.closest('.crank-row'))return;   /* 行点击交给展开逻辑，不开详情 */
+  var g=e.target.closest('[data-key]'); if(!g)return;
+  var box=g.closest('.crank-exp-box'), key=g.getAttribute('data-key');
+  if(!key)return;
+  var cat=box?box.getAttribute('data-cat'):'';
+  var d=catRankCtx?catRankCtx.depth:1, dim=CAT_SEQ[Math.min(d,CAT_SEQ.length-1)];
+  var scope=rankRows().filter(function(r){
+    return brandOf(r)===key&&matchPath(r,state.paths.cat)&&(!cat||(r[dim]||'未分类')===cat);
+  });
+  /* 物料层进入时沿用原「品类构成」的品牌详情口径：整页按该物料归集 */
+  var path=state.paths.cat||[], leafCtx=null;
+  if(d>=1&&cat){
+    var s0=scope.filter(function(r){return !!stdOf(r)})[0];
+    leafCtx={label:path.map(function(p){return p.value}).concat([cat]).join(' › '),
+      c1:s0?stdOf(s0).l1:'', c2:s0?stdOf(s0).std:'', product:cat};
+  }
+  openBrand(key,scope.length?scope:rankRows(),leafCtx);
+}
+/* 品类榜行内展开：二级品类行 → 下钻物料/清单项；物料行 → 行内展开该物料的品牌排名（一次仅展开一个） */
+function catRowClick(e){
+  /* V1.33 头部品牌 TOP3：点品牌名打开侧边详情（口径同展开图点品牌），且不再触发行下钻 */
+  var tb=e.target.closest('[data-catbrand]');
+  if(tb){
+    var key=tb.getAttribute('data-catbrand'), cat=tb.getAttribute('data-cat')||'';
+    var d=catRankCtx?catRankCtx.depth:1, dim=CAT_SEQ[Math.min(d,CAT_SEQ.length-1)];
+    var scope=rankRows().filter(function(r){
+      return brandOf(r)===key&&matchPath(r,state.paths.cat)&&(!cat||(r[dim]||'未分类')===cat);
+    });
+    var path=state.paths.cat||[], leafCtx=null;
+    if(d>=1&&cat){
+      var s0=scope.filter(function(r){return !!stdOf(r)})[0];
+      leafCtx={label:path.map(function(p){return p.value}).concat([cat]).join(' › '),
+        c1:s0?stdOf(s0).l1:'', c2:s0?stdOf(s0).std:'', product:cat};
+    }
+    openBrand(key,scope.length?scope:rankRows(),leafCtx);
+    return;
+  }
+  var row=e.target.closest('tr.crank-row'); if(!row)return;
+  if(row.classList.contains('is-zero'))return;   /* 无数据品类不下钻，避免进入空层级 */
+  var cat=row.getAttribute('data-cat');
+  if(catRankCtx&&catRankCtx.depth===0){
+    /* 二级品类层：写入 cat2 路径下钻到物料/清单项，由 renderMod('cat') 重绘品类榜，模块隔离不变 */
+    state.catRank.open=''; state.catRank.q='';
+    pushMod('cat','cat2',cat);
+    return;
+  }
+  /* 物料层：行内展开该物料的品牌排名 */
+  state.catRank.open=(state.catRank.open===cat)?'':cat;
+  catRankRefreshBody();
+}
+/* 品类榜工具栏：排序切换 + 暂无数据品类展开/收起（V1.13 去掉搜索输入，搜索由全局搜索承担） */
+function catToolbarClick(e){
+  var z=e.target.closest('#crankZeroBtn')||e.target.closest('[data-zero]');
+  if(z){
+    state.catRank.showZero=!state.catRank.showZero;
+    state.catRank.open='';
+    renderCatRankModule();          /* 整块重绘：工具栏按钮文案与表体同步 */
+    return;
+  }
+  var b=e.target.closest('.cat-sort button'); if(!b)return;
+  state.catRank.sort=b.getAttribute('data-v');
+  catRankRefreshBody();
+}
+[['rankCatView',false],['rankFullCat',true]].forEach(function(p){
+  var el=document.getElementById(p[0]);
+  el.addEventListener('click',catBarClick);
+  el.addEventListener('click',catRowClick);
+  el.addEventListener('click',catToolbarClick);
+});
 /* 排行榜「查看更多」：标题栏按钮打开弹窗展示完整榜单，不改主表格条数与其他模块 */
 document.getElementById('rankMoreBtn').addEventListener('click',openRankMore);
 document.getElementById('rankModalClose').addEventListener('click',closeRankMore);
 document.getElementById('rankMask').addEventListener('click',closeRankMore);
+/* V1.27 供应商「查看更多」 */
+document.getElementById('suppMoreBtn').addEventListener('click',openSuppMore);
+document.getElementById('suppModalClose').addEventListener('click',closeSuppMore);
+document.getElementById('suppMask').addEventListener('click',closeSuppMore);
+/* V1.30 供应商详情：TOP10 条形图名称 + 全部列表名称 */
+document.getElementById('cSupp').addEventListener('click',function(e){
+  var t=e.target.closest('[data-supp]'); if(!t)return;
+  openSuppDetail(t.getAttribute('data-supp'));
+});
+document.getElementById('tSuppFull').addEventListener('click',function(e){
+  var t=e.target.closest('[data-supp]'); if(!t)return;
+  openSuppDetail(t.getAttribute('data-supp'));
+});
+document.getElementById('suppDetailClose').addEventListener('click',closeSuppDetail);
+document.getElementById('suppDetailMask').addEventListener('click',closeSuppDetail);
 /* 弹窗内品牌详情：与排行榜一致，基于当前品类范围数据打开抽屉 */
 document.getElementById('tRankFull').addEventListener('click',function(e){
   var g=e.target.closest('[data-brand]'); if(!g)return;
@@ -2731,7 +4327,7 @@ document.addEventListener('click',function(e){
     }});
   }else{
     dfOpen('cats',{get:function(){return state.band.cats},scope:function(){return bandRows()},apply:function(arr){
-      state.band.cats=arr; state.band.focus=''; renderBand();
+      state.band.cats=arr; state.band.focus=''; state.bandPage=1; renderBand();
     }});
   }
 });
@@ -2740,8 +4336,15 @@ document.getElementById('nav').addEventListener('click',function(e){
   var b=e.target.closest('button'); if(!b)return;
   showPage(b.getAttribute('data-page'));
 });
-/* 品类价格带：品类多选控件（含第三级物料/规格）；清单行点击只到「小类」或「品牌」，模块内不再有独立规格下钻 */
+/* 品类价格带：品类多选控件（含第三级物料/规格）；清单行点击下钻 二级 → 物料/规格 → 品牌 */
 document.getElementById('cBand').addEventListener('click',function(e){
+  /* V1.26 分页按钮（在清单下方）先于行点击处理 */
+  var pg=e.target.closest('#bandPager button[data-pg]');
+  if(pg&&!pg.disabled){
+    var pv=parseInt(pg.getAttribute('data-pg'),10);
+    if(!isNaN(pv)){state.bandPage=pv;renderBand()}
+    return;
+  }
   var row=e.target.closest('[data-band]'); if(!row)return;
   var b=state.band, dim=row.getAttribute('data-band'), key=row.getAttribute('data-key');
   if(dim==='brand'){
@@ -2750,9 +4353,23 @@ document.getElementById('cBand').addEventListener('click',function(e){
     }));
     return;
   }
-  b.focus='';
-  if(dim==='l2'||dim==='l1')b.cats=[key];
+  b.focus=''; state.bandPage=1;
+  if(dim==='spec')b.cats=['spec|'+key];        /* 物料/规格 → 该规格下各品牌的价格带 */
+  else b.cats=[key];                            /* 二级品类（兼容旧的一级编码） */
   renderBand();
+});
+/* V1.26 价格带分页：每页条数 / 跳页 */
+document.getElementById('cBand').addEventListener('change',function(e){
+  var s=e.target.closest('[data-pg-size]');
+  if(s){state.bandPageSize=+s.value||20;state.bandPage=1;renderBand();return}
+  var j=e.target.closest('[data-pg-jump]');
+  if(j){
+    var pages=Math.max(1,Math.ceil((state.bandTotal||0)/state.bandPageSize));
+    var v=parseInt(j.value,10);
+    if(!v)return;
+    state.bandPage=Math.min(pages,Math.max(1,v));
+    renderBand();
+  }
 });
 /* 品牌详情里的价格带：模块的下拉与行下钻（抽屉内容每次打开都会重建，所以用事件委托）；
    以及两个跳转：右侧小块 → 滚到下方价格带模块；价格带模块 → 看板页「品类价格带」（定位到该品牌并高亮） */
@@ -2780,7 +4397,7 @@ document.getElementById('dBody').addEventListener('click',function(e){
   }
   var row=e.target.closest('[data-band]'); if(!row)return;
   var b=state.dBand, dim=row.getAttribute('data-band'), key=row.getAttribute('data-key');
-  if(dim==='l2')b.c2=key;
+  if(dim==='l2'){b.c2=key; if(STD_L2[key])b.c1=STD_L2[key].l1}
   else if(dim==='l1'){b.c1=key;b.c2=''}
   else if(dim==='brand'){   /* 同小类对比：点击其他品牌 → 打开其详情（范围 = 该小类） */
     var sc=dCtx.scope.filter(function(r){return isMat(r)&&stdOf(r)&&r.std===b.c2});
@@ -2792,17 +4409,23 @@ document.getElementById('dClose').addEventListener('click',closeDrawer);
 document.getElementById('mask').addEventListener('click',closeDrawer);
 document.getElementById('mmClose').addEventListener('click',closeMonthModal);
 document.getElementById('mmMask').addEventListener('click',closeMonthModal);
-document.getElementById('mmBrandChips').addEventListener('click',function(e){
-  var c=e.target.closest('[data-brand]'); if(!c)return;
-  var b=c.getAttribute('data-brand'), i=monthModal.brands.indexOf(b);
-  if(i>=0)monthModal.brands.splice(i,1); else monthModal.brands.push(b);
+/* V1.23：品牌筛选走弹窗（复用指标明细的品牌选择弹窗：可搜索、按金额降序、多选） */
+function openMMBrandPicker(){
+  dfOpen('brands',{
+    field:'brands',
+    get:function(){return (monthModal.brands||[]).slice()},
+    scope:function(){return monthModal.rows},
+    opts:function(){return mmBrandAll()},
+    itemGet:brandOf,
+    apply:function(arr){monthModal.brands=arr.length?arr.slice():[]; renderMonthModal();}
+  });
+}
+document.getElementById('mmBrandOpen').addEventListener('click',openMMBrandPicker);
+document.getElementById('mmBrandSelChips').addEventListener('click',function(e){
+  var x=e.target.closest('[data-mm-rm]'); if(!x)return;
+  var v=x.getAttribute('data-mm-rm');
+  monthModal.brands=(monthModal.brands||[]).filter(function(b){return b!==v});
   renderMonthModal();
-});
-document.getElementById('mmBrandAll').addEventListener('click',function(){
-  monthModal.brands=mmBrandAll(); renderMonthModal();
-});
-document.getElementById('mmBrandNone').addEventListener('click',function(){
-  monthModal.brands=[]; renderMonthModal();
 });
 document.getElementById('mmBody').addEventListener('click',function(e){
   var t=e.target.closest('[data-cat]'); if(!t)return;
@@ -2810,10 +4433,22 @@ document.getElementById('mmBody').addEventListener('click',function(e){
 });
 document.addEventListener('keydown',function(e){
   if(e.key!=='Escape')return;
-  if(document.getElementById('dfModal').classList.contains('on'))dfClose();
-  else if(document.getElementById('tfModal').classList.contains('on'))tfClose();
-  else if(document.getElementById('rankModal').classList.contains('on'))closeRankMore();
-  else if(monthModal.open)closeMonthModal(); else closeDrawer();
+  /* V1.25：抽屉可叠加在弹窗之上，先关最上层（抽屉），弹窗保持打开 */
+  if(document.getElementById('drawer').classList.contains('on')){closeDrawer();return}
+  if(spModal.open){closeSpecModal();return}
+  if(document.getElementById('suppDetailModal').classList.contains('on')){closeSuppDetail();return}
+  if(document.getElementById('dfModal').classList.contains('on')){dfClose();return}
+  if(document.getElementById('tfModal').classList.contains('on')){tfClose();return}
+  if(document.getElementById('rankModal').classList.contains('on')){closeRankMore();return}
+  if(document.getElementById('suppModal').classList.contains('on')){closeSuppMore();return}
+  if(monthModal.open){closeMonthModal();return}
+  /* 没有弹窗时，Esc 退回矩阵路由的上一层：物料/规格 → 品类列（优先最近下钻的那个矩阵） */
+  var which='';
+  if(state.mxLast==='org'&&state.orgSpec)which='org';
+  else if(state.mxLast==='region'&&state.heatSpec)which='region';
+  else which=state.heatSpec?'region':(state.orgSpec?'org':'');
+  if(which==='org'){state.orgSpec='';renderMod('org')}
+  else if(which==='region'){state.heatSpec='';renderMod('region')}
 });
 
 document.getElementById('btnCsv').addEventListener('click',function(){
@@ -2851,37 +4486,113 @@ function selfTest(){
   /* V1.2：品类字典映射完整性；品类切片、品类列 与 物资类总额对账；品牌搜索命中（别名 / 品类关键词） */
   var mat=all.filter(isMat), matSum=sum(mat,amtOf);
   var stdMapOk=mat.length>0&&mat.every(function(r){return !!stdOf(r)});
-  var keep=state.heatBCat;
+  var keep=state.heatBCat, keepCol=state.heatCol;
   var firstCode=catCodes(all)[0]||'';
   state.heatBCat=[firstCode];                   /* V1.4：选中第一个二级品类做切片校验 */
+  state.heatCol='cat';                          /* V1.8：品类切片只在「品类」标签生效 */
   var slicedRows=matrixRows(MX.region), expectRows=rowsFor('region').filter(function(r){return r.std===firstCode});
-  state.heatBCat=keep;
+  state.heatBCat=keep; state.heatCol=keepCol;
   var stdColSum=sum(groupAmt(mat,stdKeyOf),function(x){return x.amt});
-  var searchOk=brandHit(all,'洛科威','rock')==='ROCKWOOL'&&brandHit(all,'华新','水泥')==='华新水泥'&&brandHit(all,'宝钢','混凝土')===false;
-  /* 品类价格带：每个二级品类内计量单位唯一，且该品类下全部清单行都计入样本；金额口径为不含税 */
-  var br=bandRows();
-  var bandOk=catCodes(all).length>0&&catCodes(all).every(function(code){
+  /* 品牌搜索命中：别名命中（洛科威→ROCKWOOL）、品牌名本身命中返回空串、品类关键词命中、
+     无关键词返回 false。V1.12 起全部二级品类都有数据，负例改成构造式（取该品牌首个品类的名称片段），
+     不再依赖「宝钢一定没有混凝土品类」这种会随数据变化而失效的假设 */
+  var bProbe='海螺', cProbe=brandCats(all,bProbe)[0], nmProbe=cProbe?STD_L2[cProbe].name.slice(0,2):'';
+  var searchOk=brandHit(all,'洛科威','rock')==='ROCKWOOL'&&
+    brandHit(all,bProbe,bProbe)===''&&
+    !!nmProbe&&!!brandHit(all,bProbe,nmProbe)&&
+    brandHit(all,'宝钢','zzz不存在')===false;
+  /* 品类价格带：每个二级品类内计量单位唯一；样本 ≥5 的品类必须给出价格带统计，
+     且样本数与行数一致。V1.12 起大量长尾品类只有 1~3 行，这类按设计显示「样本不足」，不算失败 */
+  var br=bandRows(), catList=catCodes(all), bandAny=false;
+  var bandOk=catList.length>0&&catList.every(function(code){
     var rs=br.filter(function(r){return r.std===code}), st=priceStats(rs);
-    return !!st&&st.n===rs.length;
-  });
+    if(st){bandAny=true;return st.n===rs.length}
+    return rs.length<5;
+  })&&bandAny;
   var taxOk=state.tax==='excl'&&Math.abs(amtOf(ROWS[0])-ROWS[0].amount/1.13)<1e-6;
   /* 【全部品类】第三级物料/规格：编码可校验、可被统一匹配器命中 */
   var sp0=groupAmt(mat,specKey)[0];
   var specFilterOk=!!sp0&&dfCatValid('spec|'+sp0.k,all)&&sp0.rows.every(function(r){return mmCatMatch(r,'spec|'+sp0.k)});
+  /* V1.10 品类榜：从二级品类起（cat2 › product），顶层只列有数据的二级；
+     校验块内品牌金额合计 = 块金额、块内行确实属于该二级，且「有数据 + 暂无数据」覆盖全部物料类二级 */
+  var cr=buildCatRank();
+  var dataBlocks=cr.blocks.filter(function(b){return b.amt>0});
+  var catRankOk=cr.depth===0&&cr.dim==='cat2'&&cr.blocks.length>0&&dataBlocks.length===cr.blocks.length&&
+    cr.blocks.every(function(b){
+      return Math.abs(sum(b.brands,function(x){return x.amt})-b.amt)<1&&b.rows.length>0&&
+        b.rows.every(function(r){return (r[cr.dim]||'未分类')===b.name});
+    });
+  /* V1.6：采购渠道恰为集采 / 单采 / 商城三类，且每类均有数据；结算类型随归并同步（商城→2） */
+  var chKeys=groupAmt(all,function(r){return r.channel}).map(function(x){return x.k});
+  var chAllow={集采:1,单采:1,商城:1};
+  var channelOk=chKeys.length===3&&chKeys.every(function(k){return !!chAllow[k]});
+  /* V1.12：组织矩阵改为「左侧组织树 + 右侧矩阵」——树的三级结构完整（1 根 + 6 板块 + 43 单位）、
+     分组配置覆盖全部单位、品牌/品类筛选行与展开面板齐备且默认收起 */
+  var treeBody=document.getElementById('orgTreeBody');
+  var ofDomOk=!!treeBody&&!!document.getElementById('orgBrandPanel')&&
+    !!document.getElementById('orgBrandSelChips')&&!!document.getElementById('orgBrandOpen')&&
+    !!document.getElementById('orgCatClear')&&!!document.getElementById('orgBrandCat')&&
+    document.getElementById('orgBrandPanel').hidden===true&&
+    ORG_TREE_OK&&ORG_TREE.length>=2&&
+    !!treeBody.querySelector('[data-org-root]')&&
+    treeBody.querySelectorAll('.ot-grp').length===ORG_TREE.length&&
+    treeBody.querySelectorAll('.ot-unit').length===ORG_UNITS.length;
+  var beforeOrg=MODULES.map(function(m){return rowsFor(m).length});
+  var keepU=state.orgUnits;
+  var oneOrg=orgKeys(matrixRows(MX.org))[0];
+  if(oneOrg)state.orgUnits=[oneOrg];
+  var afterOrg=MODULES.map(function(m){return rowsFor(m).length});
+  state.orgUnits=keepU;
+  var orgFilterOk=ofDomOk&&(!oneOrg||(afterOrg[3]<=beforeOrg[3]&&[0,1,2,4,5].every(function(i){return beforeOrg[i]===afterOrg[i]})));
+  /* V1.9：组织矩阵「品牌 / 品类」标签互斥——初始品牌行显示、品类行隐藏 */
+  var orgTabOk=!!document.getElementById('orgBrandSummary')&&!!document.getElementById('mxOrgCatLine')&&
+    document.getElementById('orgBrandSummary').hidden===false&&document.getElementById('mxOrgCatLine').hidden===true;
+  orgFilterOk=orgFilterOk&&orgTabOk;
+  /* V1.28：区域矩阵筛选 DOM（区域 chips / 品牌摘要+面板 / 品类清空）齐全，面板默认收起；区域默认全部 */
+  var mxDomOk=!!document.getElementById('heatBrandPanel')&&
+    !!document.getElementById('heatBrandSelChips')&&!!document.getElementById('heatCatClear')&&
+    !!document.getElementById('heatBrandOpen')&&document.getElementById('heatBrandPanel').hidden===true;
+  var regDomOk=!!document.getElementById('heatRegChips')&&!!document.getElementById('heatBrandCat')&&!state.heatRegions;
+  /* V1.8：品牌 / 品类两组筛选按标签互斥——初始「品牌」标签下品牌行显示、品类行隐藏 */
+  var mxTabOk=!!document.getElementById('heatBrandSummary')&&!!document.getElementById('mxCatLine')&&
+    document.getElementById('heatBrandSummary').hidden===false&&document.getElementById('mxCatLine').hidden===true;
+  var mxFilterOk=mxDomOk&&regDomOk&&mxTabOk;
+  /* V1.10：品类榜顶层 = 有数据的二级品类 + 折叠的暂无数据二级，二者覆盖清单中心全部物料类二级品类 */
+  var rootCat=buildCatRank();
+  var matL2={}; STD_CAT.forEach(function(g){if(isRankMatGroup(g))g[2].forEach(function(c){matL2[c[1]]=1})});
+  var matL2Total=Object.keys(matL2).length;
+  var catFullOk=rootCat.depth===0&&matL2Total>0&&(rootCat.blocks.length+rootCat.zeros.length)===matL2Total;
+  /* V1.17：【全部品类】弹窗（指标明细 / 排行榜 / 价格带 / 两个矩阵共用）内不再有「一级品类」筛选项：
+     渲染后所有 data-v 编码都必须是二级品类或物料规格，且二级品类行数 > 0 */
+  var l1Set={}; STD_CAT.forEach(function(g){l1Set[g[0]]=1});
+  dfOpen('cats');
+  var dfCodes=[].map.call(document.querySelectorAll('#dfOpts [data-v]'),function(x){return x.getAttribute('data-v')});
+  var catModalOk=dfCodes.length>0&&!dfCodes.some(function(c){return !!l1Set[c]});
+  dfClose();
+  /* V1.31：两个榜单共用分页条存在；取页信息始终落在合法区间，单页条数不越界 */
+  var bp=rankPageInfo('brand'), cp=rankPageInfo('cat');
+  var rankPageOk=!!document.getElementById('rankPager')&&
+    bp.page>=1&&bp.page<=bp.pages&&bp.slice.length<=bp.size&&
+    cp.page>=1&&cp.page<=cp.pages&&cp.slice.length<=cp.size;
   return {rows:ROWS.length, total:k.amt, matShare:k.matShare, miss:k.miss,
     catCheck:Math.abs(catSum-k.amt)<1, regCheck:Math.abs(regSum-k.amt)<1,
     isolateCheck:isolate,
     stdL1:STD_CAT.length, stdL2:Object.keys(STD_L2).length, stdMapOk:stdMapOk,
     stdSliceOk:!!firstCode&&slicedRows.length===expectRows.length&&Math.abs(sum(slicedRows,amtOf)-sum(expectRows,amtOf))<1,
     stdColOk:Math.abs(stdColSum-matSum)<1, searchOk:searchOk,
-    bandOk:bandOk, taxOk:taxOk, specFilterOk:specFilterOk};
+    bandOk:bandOk, taxOk:taxOk, specFilterOk:specFilterOk, catRankOk:catRankOk,
+    channelOk:channelOk, orgFilterOk:orgFilterOk, mxFilterOk:mxFilterOk, catFullOk:catFullOk,
+    catModalOk:catModalOk, rankPageOk:rankPageOk};
 }
-window.__SELFTEST=selfTest();
+/* 先渲染再自检：V1.12 的 orgFilterOk 要校验组织树真实节点数（1 根 + 6 板块 + 43 单位），
+   selfTest 内部只做临时状态读取并全部还原，不会把 DOM 改坏 */
 render();
+window.__SELFTEST=selfTest();
 
 /* URL hash 直达下钻状态（演示/调试用）：维度按归属分派到各自模块
-   #cat1=黑色及有色金属>cat2=钢筋 · #region=华中公司 · #channel=集中采购 · #month=2026-11 · #brand=宝钢
-   V1.2 新增：#page=admin（直达管理后台·指标明细） · #rankcat=WL0101（排行榜按品类，一级/二级/物料规格编码） */
+   #cat2=钢筋>product=螺纹钢 HRB400E · #region=华中公司 · #channel=集采 · #month=2026-11 · #brand=宝钢
+   V1.2 新增：#page=admin（直达管理后台·指标明细） · #rankcat=WL0101（排行榜按品类，按编码筛选）
+   V1.5 新增：#ranktab=cat（直达品类排行榜；brand = 品牌排行榜） */
 function applyHash(){
   var h=decodeURIComponent(location.hash.replace(/^#/,''));
   if(!h)return;
@@ -2898,8 +4609,12 @@ function applyHash(){
       state.rankCats=[val];
       return;
     }
+    if(dim==='ranktab'){    /* V1.5：直达排行榜标签页 */
+      state.rankTab=(val==='cat')?'cat':'brand';
+      return;
+    }
     if(dim==='band'){   /* #band=WL0101 品类价格带定位到某个一级或二级品类（物料/规格请用【全部品类】控件） */
-      state.band={cats:[val],focus:''};
+      state.band={cats:[val],focus:''}; state.bandPage=1;
       return;
     }
     var mod=owner[dim];
