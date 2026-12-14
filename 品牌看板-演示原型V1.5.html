@@ -442,6 +442,11 @@ svg text{font-family:inherit}
 .mm-brand-line{display:flex;align-items:center;gap:8px;min-height:26px}
 .mm-brand-lab{font-size:11px;color:var(--t3);flex:none}
 .mm-brand-line #mmBrandSelChips{padding-bottom:0}
+/* V1.39 明细弹窗组织筛选行 */
+.mm-org-line{display:flex;align-items:center;gap:8px;min-height:24px;margin-top:7px;padding-top:7px;border-top:1px dashed var(--line2)}
+.mm-org-sel{height:24px;max-width:320px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:#fff;font-family:inherit;font-size:11.5px;color:var(--t2);cursor:pointer}
+.mm-org-sel:focus{outline:0;border-color:var(--blue)}
+.mm-org-sel.on{border-color:var(--blue);color:var(--blue);font-weight:600}
 .modal-bd{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .mm-scroll{flex:1;min-height:0;overflow-y:auto;padding:14px 20px 20px}
 #rankFullCat{flex:1;min-height:0;overflow-y:auto;padding:14px 20px 20px}
@@ -483,6 +488,8 @@ svg text{font-family:inherit}
 .mm-tbl-foot{flex:none;padding-top:8px;box-shadow:0 -2px 6px rgba(14,78,140,.06)}
 .mm-grid{table-layout:fixed}
 .mm-grid td:first-child{white-space:normal}
+/* V1.39 组织列窄，长名称省略号显示（title 悬浮看全称） */
+.mm-grid td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mm-hidden{display:none!important}
 .modal table.dt th,.modal table.dt td{padding:6px 9px}
 .modal tr.mm-sub td{background:#E6EEF5;color:var(--t2);font-weight:600}
@@ -868,6 +875,11 @@ table.sp-tbl .sp-bn:hover .sp-go{color:var(--blue)}
         <span class="mx-summary-state" id="mmBrandHint"></span>
         <span class="mx-selchips" id="mmBrandSelChips"></span>
         <button type="button" class="mx-summary-open" id="mmBrandOpen" title="弹窗选择品牌（可搜索 / 多选）">选择品牌</button>
+      </div>
+      <!-- V1.39 组织筛选：局属2级单位下拉，只影响本弹窗 -->
+      <div class="mm-org-line">
+        <span class="mm-brand-lab">组织</span>
+        <select id="mmOrgSel" class="mm-org-sel" title="按局属2级单位筛选（只影响本弹窗）"><option value="">全部组织</option></select>
       </div>
     </div>
   </div>
@@ -1531,7 +1543,8 @@ var state={
   detailPage:1, detailPageSize:20
 };
 /* 趋势柱点击弹窗：只保存当月快照，不写入任何模块的下钻路径 */
-var monthModal={open:false,month:'',rows:[],brands:[],cat:''};
+/* V1.39 orgUnits = 明细弹窗组织筛选（局属2级单位 id 数组，空 = 全部）；只影响本弹窗 */
+var monthModal={open:false,month:'',rows:[],brands:[],cat:'',orgUnits:[]};
 var PALETTE=['#1668B8','#0E8B85','#C2410C','#7C5CBF','#B45309','#2F6F4F','#5B9BD5','#8A99A8','#C2607E','#4A7C9B'];
 var DIM_LABEL={cat1:'一级品类',cat2:'二级品类',cat3:'三级品类',product:'物料 / 清单项',brand:'品牌',
   region:'区域',sub:'分公司',proj:'项目',org:'组织',supplier:'供应商',channel:'渠道',month:'月份'};
@@ -2169,18 +2182,26 @@ function mmCatMatch(r,code){
   var l2=STD_L2[code];
   return l2?r.std===code:(!!stdOf(r)&&stdOf(r).l1===code);
 }
-function mmBrandRows(){
+/* V1.39 组织筛选：按局属2级单位 org id 过滤（空数组 = 全部），叠在品牌筛选之上 */
+function mmOrgRows(){
   var rs=monthModal.rows;
+  if(monthModal.orgUnits&&monthModal.orgUnits.length)rs=rs.filter(function(r){return monthModal.orgUnits.indexOf(orgOf(r))>=0});
+  return rs;
+}
+function mmBrandRows(){
+  var rs=mmOrgRows();
   if(monthModal.brands.length)rs=rs.filter(function(r){return monthModal.brands.indexOf(brandOf(r))>=0});
   return rs;
 }
 function mmRows(){
   return mmBrandRows().filter(function(r){return mmCatMatch(r,monthModal.cat)});
 }
-function mmBrandAll(){return groupAmt(monthModal.rows,brandOf).map(function(x){return x.k})}
-function mmFiltered(){return !!(monthModal.brands.length||monthModal.cat)}
+function mmBrandAll(){return groupAmt(mmOrgRows(),brandOf).map(function(x){return x.k})}
+/* V1.39 明细弹窗可选的局属2级单位：来自当前范围全部行的 org（按金额降序） */
+function mmOrgAll(){return groupAmt(monthModal.rows,orgOf).filter(function(x){return x.k}).map(function(x){return x.k})}
+function mmFiltered(){return !!(monthModal.brands.length||monthModal.cat||(monthModal.orgUnits&&monthModal.orgUnits.length))}
 function mmNote(){
-  return '<div class="note-bar">金额口径：不含税 · 全类型 · 品牌为归一后的标准品牌；品类取清单中心标准分类（物资类），非物资类单列。品牌 / 品类筛选只影响本弹窗。</div>';
+  return '<div class="note-bar">金额口径：不含税 · 全类型 · 品牌为归一后的标准品牌；品类取清单中心标准分类（物资类），非物资类单列。组织显示为结算归属的局属2级 / 3级单位。品牌 / 组织 / 品类筛选只影响本弹窗。</div>';
 }
 /* V1.23：品牌不再铺 chip 网格，改为一行摘要（已选 chip 可单个移除）+ 弹窗多选 */
 function renderMMBrandChips(){
@@ -2209,23 +2230,37 @@ function mmCatTableHtml(rs,baseTotal,total){
   /* V1.21：按规格拆分后每组金额变小，兜底的「非物资类」容易冲到头几行 —— 固定压到末尾 */
   cats.sort(function(a,b){return (a.k==='非物资类'?1:0)-(b.k==='非物资类'?1:0)||b.amt-a.amt});
   var shareLabel=monthModal.scopeType==='channel'?'占该渠道总额':'占当前月总额';
-  var COLS='<colgroup><col style="width:38%"><col style="width:18%"><col style="width:16%"><col style="width:16%"><col style="width:12%"></colgroup>';
+  /* V1.39：新增局属2级 / 局属3级单位两列，7 列列宽 */
+  var COLS='<colgroup><col style="width:26%"><col style="width:10%"><col style="width:17%"><col style="width:14%"><col style="width:13%"><col style="width:12%"><col style="width:8%"></colgroup>';
   var catHead='品类(小类 › 物料/规格)';   /* V1.21：去掉一级大类，改为 二级品类 › 物料/规格 */
-  h+='<div class="mm-tbl-scroll"><table class="dt mm-grid">'+COLS+'<thead><tr><th>'+catHead+'</th><th>品牌</th><th class="r">结算金额</th><th class="r">'+shareLabel+'</th><th class="r">清单项</th></tr></thead><tbody>';
-  if(!cats.length)h+='<tr><td colspan="5" class="empty">当前筛选下无数据</td></tr>';
+  var org2Name=function(id){return id?orgUnitName(id):'—'};
+  var org3Name=function(r){return r.sub||'—'};
+  h+='<div class="mm-tbl-scroll"><table class="dt mm-grid">'+COLS+'<thead><tr><th>'+catHead+'</th><th>品牌</th>'+
+     '<th>局属2级单位</th><th>局属3级单位</th><th class="r">结算金额</th><th class="r">'+shareLabel+'</th><th class="r">清单项</th></tr></thead><tbody>';
+  if(!cats.length)h+='<tr><td colspan="7" class="empty">当前筛选下无数据</td></tr>';
   cats.forEach(function(c){
-    var bs=groupAmt(c.rows,brandOf);
-    bs.forEach(function(b){
-      h+='<tr><td>'+esc(c.k)+'</td><td>'+esc(b.k)+'</td><td class="r"><b>'+fm(b.amt)+'</b></td>'+
-         '<td class="r">'+fp(baseTotal?b.amt/baseTotal:0)+'</td><td class="r">'+b.n+'</td></tr>';
+    /* V1.39：品类 › 组织(局属2级+局属3级) › 品牌 三级归集 */
+    var os=groupAmt(c.rows,function(r){return orgOf(r)+'\u0001'+(r.sub||'')});
+    var detailN=0;
+    os.forEach(function(o){
+      var parts=o.k.split('\u0001'), o2=parts[0], o3=parts[1];
+      var bs=groupAmt(o.rows,brandOf);
+      detailN+=bs.length;
+      bs.forEach(function(b){
+        h+='<tr><td>'+esc(c.k)+'</td><td>'+esc(b.k)+'</td>'+
+           '<td title="'+esc(org2Name(o2))+'">'+esc(o2?orgShort(o2):'—')+'</td>'+
+           '<td title="'+esc(o3||'')+'">'+esc(o3||'—')+'</td>'+
+           '<td class="r"><b>'+fm(b.amt)+'</b></td>'+
+           '<td class="r">'+fp(baseTotal?b.amt/baseTotal:0)+'</td><td class="r">'+b.n+'</td></tr>';
+      });
     });
-    /* 单一品牌时该行本身即为小计，不再重复一行 */
-    if(bs.length>1)h+='<tr class="mm-sub"><td>'+esc(c.k)+'</td><td>小计</td><td class="r">'+fm(c.amt)+'</td>'+
-       '<td class="r">'+fp(baseTotal?c.amt/baseTotal:0)+'</td><td class="r">'+c.n+'</td></tr>';
+    /* 单一行时该行本身即为小计，不再重复一行 */
+    if(detailN>1)h+='<tr class="mm-sub"><td>'+esc(c.k)+'</td><td colspan="3">小计</td><td class="r">'+fm(c.amt)+'</td>'+
+      '<td class="r">'+fp(baseTotal?c.amt/baseTotal:0)+'</td><td class="r">'+c.n+'</td></tr>';
   });
   /* 合计独立成表并置于滚动区外：数据少时同样固定在弹窗底部，列宽与上方表格一致 */
   h+='</tbody></table></div><div class="mm-tbl-foot"><table class="dt mm-grid">'+COLS+
-     '<tbody><tr class="mm-total"><td colspan="2">合计</td><td class="r">'+fm(total)+'</td>'+
+     '<tbody><tr class="mm-total"><td colspan="4">合计</td><td class="r">'+fm(total)+'</td>'+
      '<td class="r">'+fp(baseTotal?total/baseTotal:0)+'</td><td class="r">'+rs.length+'</td></tr></tbody></table></div>';
   return h;
 }
@@ -2249,6 +2284,16 @@ function renderMMTree(){
   if(non.length)h+='<div class="mm-tree-item'+(cur==='__nonmat__'?' on':'')+'" data-cat="__nonmat__"><span class="nm">非物资类</span><span class="amt">'+fm(sum(non,amtOf))+'</span></div>';
   document.getElementById('mmTree').innerHTML=h;
 }
+/* V1.39 组织下拉：选项 = 当前范围全部行的局属2级单位（按金额降序），仅本弹窗生效 */
+function renderMMOrgSel(){
+  var el=document.getElementById('mmOrgSel'); if(!el)return;
+  var cur=(monthModal.orgUnits&&monthModal.orgUnits[0])||'';
+  el.innerHTML='<option value="">全部组织</option>'+mmOrgAll().map(function(id){
+    return '<option value="'+esc(id)+'">'+esc(orgUnitName(id))+'</option>';
+  }).join('');
+  el.value=cur;
+  el.classList.toggle('on',!!cur);
+}
 function renderMonthModal(){
   var all=monthModal.rows, rs=mmRows();
   var baseTotal=sum(all,amtOf), total=sum(rs,amtOf);
@@ -2256,6 +2301,7 @@ function renderMonthModal(){
     '　结算金额 '+fm(baseTotal)+'　·　'+all.length+' 条清单项'+
     (mmFiltered()?('　｜　筛选后 '+fm(total)+'（占 '+fp(baseTotal?total/baseTotal:0)+'）'):'');
   renderMMBrandChips();
+  renderMMOrgSel();
   document.getElementById('mmBody').innerHTML='<div class="mm-cat-layout"><div class="mm-tree" id="mmTree"></div>'+
     '<div class="mm-data">'+mmNote()+mmCatTableHtml(rs,baseTotal,total)+'</div></div>';
   renderMMTree();
@@ -2265,7 +2311,7 @@ function renderMonthModal(){
 function openMonthModal(month,scopeRows,scopeType){
   var rows=(scopeType==='channel')?scopeRows:scopeRows.filter(function(r){return r.month===month});
   if(!rows.length)return;
-  monthModal={open:true,month:month,rows:rows,brands:[],cat:'',scopeType:scopeType||'month'};
+  monthModal={open:true,month:month,rows:rows,brands:[],cat:'',orgUnits:[],scopeType:scopeType||'month'};
   document.getElementById('mmTitle').textContent=month+' 结算金额明细';
   renderMonthModal();
   document.getElementById('mmMask').classList.add('on');
@@ -4601,6 +4647,11 @@ function openMMBrandPicker(){
   });
 }
 document.getElementById('mmBrandOpen').addEventListener('click',openMMBrandPicker);
+/* V1.39 组织筛选：单选局属2级单位，只影响本弹窗，与品牌/品类叠加 */
+document.getElementById('mmOrgSel').addEventListener('change',function(){
+  monthModal.orgUnits=this.value?[this.value]:[];
+  renderMonthModal();
+});
 document.getElementById('mmBrandSelChips').addEventListener('click',function(e){
   var x=e.target.closest('[data-mm-rm]'); if(!x)return;
   var v=x.getAttribute('data-mm-rm');
