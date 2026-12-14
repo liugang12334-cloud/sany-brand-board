@@ -439,9 +439,12 @@ svg text{font-family:inherit}
 .mm-tools{display:flex;align-items:flex-start;gap:10px;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line2);flex:none}
 .mm-brand-box{flex:1;min-width:0}
 /* V1.23 弹窗内品牌筛选改为「一行摘要 + 弹窗多选」，与矩阵的品牌行一致 */
-.mm-brand-line{display:flex;align-items:center;gap:8px;min-height:26px}
+.mm-brand-line{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:26px}
+.mm-brand-line #mmBrandHint:empty{display:none}
 .mm-brand-lab{font-size:11px;color:var(--t3);flex:none}
-.mm-brand-line #mmBrandSelChips{padding-bottom:0}
+/* V1.41：【选择品牌】左对齐——chip 区不再撑满剩余宽度，空态元素不占位 */
+.mm-brand-line #mmBrandSelChips{padding-bottom:0;flex:0 1 auto}
+.mm-brand-line #mmBrandSelChips:empty{display:none}
 /* V1.39 明细弹窗组织筛选行（V1.40 改为按钮+层级弹窗） */
 .mm-org-line{display:flex;align-items:center;gap:8px;min-height:24px;margin-top:7px;padding-top:7px;border-top:1px dashed var(--line2)}
 .mm-org-btn{display:inline-flex;align-items:center;gap:6px;height:24px;max-width:300px;padding:0 9px;border:1px solid var(--line);
@@ -2269,14 +2272,10 @@ function mmNote(){
 /* V1.23：品牌不再铺 chip 网格，改为一行摘要（已选 chip 可单个移除）+ 弹窗多选 */
 function renderMMBrandChips(){
   var all=mmBrandAll(), sel=monthModal.brands||[];
-  document.getElementById('mmBrandHint').textContent=all.length
-    ? (sel.length?('已选 '+sel.length+' / '+all.length+' 个品牌'):('全部 '+all.length+' 个品牌'))
-    : '当前范围无品牌数据';
+  /* V1.41：去掉「全部 N 个品牌」「未筛选，显示全部品牌」两条文案，空态只留标签与按钮 */
+  document.getElementById('mmBrandHint').textContent=sel.length?('已选 '+sel.length+' / '+all.length+' 个品牌'):'';
   var el=document.getElementById('mmBrandSelChips');
-  if(!sel.length){
-    el.innerHTML='<span class="bs-hint" style="margin:0">未筛选，显示全部品牌</span>';
-    return;
-  }
+  if(!sel.length){el.innerHTML='';return}
   el.innerHTML=sel.map(function(b){
     var amt=sum(monthModal.rows.filter(function(r){return brandOf(r)===b}),amtOf);
     return '<span class="mx-selchip" data-mm-rm="'+esc(b)+'" title="'+esc(b+'　结算金额 '+fm(amt)+'　点击移除')+'">'+
