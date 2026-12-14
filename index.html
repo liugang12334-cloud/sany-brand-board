@@ -49,6 +49,28 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 /* V1.26 品类价格带分页条：贴在清单下方 */
 #bandPager{margin-top:8px;border:1px solid var(--line2);border-radius:8px;padding:7px 10px;background:#FBFCFE}
 #bandPager .pg-info{color:var(--t2)}
+/* V1.41 价格带改造：金额加权分箱直方图 + 主流价格区间（替换四分位五刻度） */
+.band-cur .bc-hd .bc-mode{margin-left:auto;flex:none;padding:1px}
+.band-cur .bc-hd .bc-mode button{padding:2px 8px;font-size:11px}
+.band-cur .bc-hd .bc-n{margin-left:12px}
+.band-cur .bc-hd .bdv{color:var(--blue);font-weight:650;font-variant-numeric:tabular-nums}
+.band-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 6px}
+.band-kpi{padding:7px 10px;border:1px solid var(--line2);border-radius:7px;background:#fff}
+.band-kpi .kl{font-size:10.5px;color:var(--t3);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band-kpi .kv{margin-top:3px;font-size:13px;font-weight:650;color:var(--txt);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band-kpi.hi{border-color:#C9DDF0;background:var(--blue-bg)}
+.band-kpi.hi .kv{color:var(--blue)}
+.band-kpi .ku{font-size:10.5px;color:var(--t3);font-weight:500;margin-left:3px}
+.band-histo{display:block;width:100%}
+.band-histo .hb{transition:opacity .12s}
+.band-histo .hb:hover{opacity:1}
+.band-hint{margin-top:4px;font-size:11px;color:var(--t3);line-height:1.6}
+.dist-cell{min-width:140px}
+.dist-cell svg{display:block;width:100%;height:24px}
+.band-tbl td.band-main{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.band-tbl td.band-main .u{font-weight:400;color:var(--t3);font-size:10.5px;margin-left:2px}
+.band-tbl .share-bar{display:inline-block;width:30px;height:5px;border-radius:3px;background:var(--line2);vertical-align:middle;margin-right:5px;overflow:hidden}
+.band-tbl .share-bar i{display:block;height:100%;background:var(--blue);border-radius:3px}
 .badge{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:11px;padding:2px 10px;font-size:11px}
 .wrap{max-width:1560px;margin:0 auto;padding:16px 22px 40px}
 
@@ -1590,6 +1612,8 @@ var state={
   band:{cats:[],focus:''},
   /* V1.26 品类价格带分页：bandPage / bandPageSize 只作用于看板页的价格带清单 */
   bandPage:1, bandPageSize:20,
+  /* V1.41 价格带口径：'amt' = 结算金额加权（默认）；'n' = 清单项数加权 */
+  bandMetric:'amt',
   /* V1.2 品牌详情页里的价格带模块的二级选择（每次打开详情时重置为该品牌金额最大的小类） */
   dBand:{c1:'',c2:''},
   /* V1.4 指标明细筛选：各维度多选（空数组 = 不限），只作用于明细表与 CSV 导出 */
@@ -1868,25 +1892,130 @@ function priceStats(rows){
   if(ps.length<5)return null;
   return {min:ps[0],p25:percentile(ps,.25),p50:percentile(ps,.5),p75:percentile(ps,.75),max:ps[ps.length-1],n:ps.length,unit:units[0]};
 }
-function bandText(st){
-  return '四分位距 '+fprice(st.p75-st.p25)+' · 最大/最小价差 '+fp(st.p50?(st.max-st.min)/st.p50:0);
+/* V1.41 价格带：把「四分位五刻度」换成「分箱直方图」，直接回答「结算金额集中在哪个价格区间」。
+   1) 分箱自适应：价格跨度 >8 倍走对数等宽（边界取 1/2/5×10^k 整齐数），否则等宽；端值按 P1/P99 截断，极端值并入端箱；
+   2) 柱高 = 该价格区间的口径权重（结算金额 / 清单项数），主峰实心高亮、主流区间半亮；
+   3) 主流价格区间 = 以主峰为核向两侧合并相邻箱，邻箱权重低于主峰 1/3 即停止；
+   4) 80% 金额集中区间 = 金额加权 P10–P90；
+   5) 样本门槛降到 3 条（原 5 条让长尾品类大面积显示「样本不足」）。 */
+function niceStep(v){
+  if(!(v>0))return 1;
+  var e=Math.floor(Math.log10(v)), b=Math.pow(10,e), m=v/b;
+  var n=m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10;
+  return n*b;
 }
-function chartBox(st,W){
-  if(!st)return '';
-  W=W||700;
-  var H=96,L=54,R=54,T=34;
-  var lo=st.min, hi=st.max, span=(hi-lo)||1;
-  function X(v){return L+(W-L-R)*(v-lo)/span}
-  var s='';
-  s+='<line x1="'+L+'" y1="'+T+'" x2="'+(W-R)+'" y2="'+T+'" stroke="#EDF1F5"/>';
-  s+='<line x1="'+X(st.min)+'" y1="'+(T-12)+'" x2="'+X(st.max)+'" y2="'+(T-12)+'" stroke="#C9D6E2" stroke-width="2"/>';
-  s+='<rect x="'+X(st.p25)+'" y="'+(T-26)+'" width="'+Math.max(X(st.p75)-X(st.p25),2)+'" height="28" rx="3" fill="#1668B8" opacity=".22" stroke="#1668B8"/>';
-  s+='<line x1="'+X(st.p50)+'" y1="'+(T-28)+'" x2="'+X(st.p50)+'" y2="'+(T+4)+'" stroke="#C2410C" stroke-width="2.5"/>';
-  [[st.min,'最低'],[st.p25,'P25'],[st.p50,'中位'],[st.p75,'P75'],[st.max,'最高']].forEach(function(pair){
-    s+='<text x="'+X(pair[0])+'" y="'+(T+24)+'" text-anchor="middle" font-size="10.5" fill="#16202B" font-weight="600">'+fprice(pair[0])+'</text>'+
-       '<text x="'+X(pair[0])+'" y="'+(T+38)+'" text-anchor="middle" font-size="9.5" fill="#8A99A8">'+pair[1]+'</text>';
+/* 金额加权分位：按单价升序累计结算金额，累计到 p 时的单价 */
+function wquant(rows,p){
+  var arr=rows.slice().sort(function(a,b){return unitPrice(a)-unitPrice(b)});
+  var tot=sum(arr,amtOf), tgt=tot*p, cum=0;
+  for(var i=0;i<arr.length;i++){cum+=amtOf(arr[i]);if(cum>=tgt)return unitPrice(arr[i])}
+  return unitPrice(arr[arr.length-1]);
+}
+/* 价格分箱边界：返回 {edges,lo,hi,log}；edges 长度 = 箱数 + 1；
+   target 为期望箱数（按样本量收缩，3 条样本不再硬切成 9 箱） */
+function distEdges(lo,hi,target){
+  if(!(hi>lo))hi=lo*1.05+1;
+  var edges=[],i;
+  if(hi/lo>8){                                  /* 长尾：对数等宽，边界取整齐数 */
+    var a=Math.floor(Math.log10(lo)), b=Math.ceil(Math.log10(hi));
+    for(var e=a;e<=b;e++){[1,2,5].forEach(function(m){
+      var v=m*Math.pow(10,e); if(v>lo*1.001&&v<hi*.999)edges.push(v);
+    })}
+    if(edges.length<4||edges.length>13){        /* 整齐边界太少/太多时退回几何等宽 8 箱 */
+      edges=[]; var r=Math.pow(hi/lo,1/8);
+      for(i=1;i<8;i++)edges.push(lo*Math.pow(r,i));
+    }
+    return {lo:lo,hi:hi,edges:[lo].concat(edges,[hi]),log:true};
+  }
+  var tgt=Math.max(3,Math.min(12,target||10));
+  var st=niceStep((hi-lo)/tgt), l2=Math.floor(lo/st)*st, h2=Math.ceil(hi/st)*st;
+  var k=Math.round((h2-l2)/st), guard=0;
+  while(k>12&&guard++<20){st=niceStep(st*1.8);l2=Math.floor(lo/st)*st;h2=Math.ceil(hi/st)*st;k=Math.round((h2-l2)/st)}
+  while(k<3&&guard++<40){st=niceStep(st*.5);l2=Math.floor(lo/st)*st;h2=Math.ceil(hi/st)*st;k=Math.round((h2-l2)/st)}
+  edges=[]; for(i=1;i<k;i++)edges.push(l2+i*st);
+  return {lo:l2,hi:h2,edges:[l2].concat(edges,[h2]),log:false};
+}
+/* 价格分布：metric = 'amt'（结算金额）/ 'n'（清单项数） */
+function priceDist(rows,metric){
+  var us=uniq(rows,function(r){return r.unit});
+  if(us.length!==1)return null;
+  var arr=rows.filter(function(r){return r.price>0&&r.qty>0});
+  if(arr.length<3)return null;
+  var ps=arr.map(unitPrice).sort(function(x,y){return x-y});
+  var lo=percentile(ps,.01), hi=percentile(ps,.99);
+  if(!(hi>lo)){lo=ps[0];hi=ps[ps.length-1]}
+  if(!(hi>lo))hi=lo*1.02+1;
+  var ed=distEdges(lo,hi,Math.round(Math.sqrt(arr.length))), E=ed.edges, n=E.length-1, bins=[];
+  for(var i=0;i<n;i++)bins.push({lo:E[i],hi:E[i+1],amt:0,qty:0,cnt:0});
+  arr.forEach(function(r){
+    var v=unitPrice(r), idx;
+    if(v<=E[0])idx=0;
+    else if(v>=E[n])idx=n-1;
+    else{idx=0;while(idx<n-1&&v>E[idx+1])idx++}
+    bins[idx].amt+=amtOf(r); bins[idx].qty+=r.qty; bins[idx].cnt++;
   });
-  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" style="width:'+W+'px;max-width:100%">'+s+'</svg>';
+  var tAmt=sum(bins,function(b){return b.amt})||1;
+  var tQty=sum(bins,function(b){return b.qty})||1;
+  bins.forEach(function(b){b.sa=b.amt/tAmt;b.sq=b.qty/tQty;b.sn=b.cnt/arr.length});
+  var key=metric==='n'?'sn':metric==='qty'?'sq':'sa';
+  var peak=0; bins.forEach(function(b,j){if(b[key]>bins[peak][key])peak=j});
+  /* 主流区间：以主峰箱为核，优先并入权重更大的一侧，直到覆盖 ≥50% 权重或两侧都低于主峰 1/4；
+     主峰自身已过半时区间就收成 1 箱，不会把整条价格轴都框进来 */
+  var l=peak,r=peak,cov=bins[peak][key],th=bins[peak][key]*.25;
+  while(cov<.5){
+    var lw=l>0?bins[l-1][key]:-1, rw=r<n-1?bins[r+1][key]:-1;
+    if(lw<th&&rw<th)break;
+    if(rw>=lw){r++;cov+=rw}else{l--;cov+=lw}
+  }
+  var mA=0,mC=0,mQ=0;
+  for(var j=l;j<=r;j++){mA+=bins[j].amt;mC+=bins[j].cnt;mQ+=bins[j].qty}
+  return {bins:bins,edges:E,log:ed.log,unit:us[0],metric:metric==='n'?'n':'amt',key:key,n:arr.length,
+    lo:E[0],hi:E[n],peak:peak,ml:l,mr:r,mainLo:E[l],mainHi:E[r+1],
+    mainShare:key==='sa'?mA/tAmt:key==='sn'?mC/arr.length:mQ/tQty,
+    mainAmt:mA,mainCnt:mC,
+    w10:wquant(arr,.1),w50:wquant(arr,.5),w90:wquant(arr,.9),
+    avg:tAmt/tQty,min:ps[0],max:ps[ps.length-1],
+    p25:percentile(ps,.25),p50:percentile(ps,.5),p75:percentile(ps,.75)};
+}
+function metricLabel(m){return (m==='n'||m==='sn')?'清单项数':(m==='qty'||m==='sq')?'材料数量':'结算金额'}
+/* 价格刻度：≥1000 取整千分位，<1000 最多保留 2 位有效感受 */
+function fpx(v){
+  if(!isFinite(v))return '—';
+  if(v>=1000)return Math.round(v).toLocaleString('zh-CN');
+  if(v>=100)return String(Math.round(v*10)/10);
+  if(v>=10)return String(Math.round(v*100)/100);
+  return String(Math.round(v*1000)/1000);
+}
+/* 直方图：等宽柱展示每个价格区间的权重占比（对数分箱时箱宽不等，仍按等宽柱展示） */
+function bandHisto(d,W){
+  if(!d)return '';
+  var n=d.bins.length, H=140, L=6, R=6, T=10, B=26, iw=W-L-R, bw=iw/n, gap=Math.min(8,bw*.22);
+  var max=0; d.bins.forEach(function(b){if(b[d.key]>max)max=b[d.key]}); max=max||1;
+  var s='<line x1="'+L+'" y1="'+(H-B)+'" x2="'+(W-R)+'" y2="'+(H-B)+'" stroke="#E3E9EF"/>';
+  /* 主流区间在坐标轴上用一段加粗蓝线标出，避免整块底色压住柱体 */
+  if(d.mr>=d.ml)s+='<line x1="'+(L+d.ml*bw+2).toFixed(1)+'" y1="'+(H-B+3)+'" x2="'+(L+(d.mr+1)*bw-2).toFixed(1)+
+    '" y2="'+(H-B+3)+'" stroke="#1668B8" stroke-width="3" stroke-linecap="round"/>';
+  d.bins.forEach(function(b,i){
+    var v=b[d.key], h=Math.max(1.5,(H-T-B)*.94*v/max), isPk=i===d.peak, inMain=i>=d.ml&&i<=d.mr;
+    s+='<rect class="hb" x="'+(L+i*bw+gap/2).toFixed(1)+'" y="'+(H-B-h).toFixed(1)+'" width="'+Math.max(2,bw-gap).toFixed(1)+
+       '" height="'+h.toFixed(1)+'" rx="2" fill="#1668B8" opacity="'+(isPk?1:(inMain?.52:.28))+'">'+
+       '<title>'+fpx(b.lo)+'–'+fpx(b.hi)+' '+d.unit+'：'+metricLabel(d.metric)+' '+fp(b[d.key])+
+       '（'+(b.cnt)+' 条 · 结算 '+fm(b.amt)+'）</title></rect>';
+  });
+  /* 金额加权中位价参考线：落在哪个箱就按箱内线性插值定位 */
+  if(d.w50>d.lo&&d.w50<d.hi){
+    var xi=0; for(var i2=0;i2<n;i2++){if(d.w50<=d.bins[i2].hi){xi=i2;break}}
+    var b0=d.bins[xi], fr=(d.w50-b0.lo)/((b0.hi-b0.lo)||1);
+    var xm=L+xi*bw+Math.min(1,Math.max(0,fr))*bw;
+    s+='<line x1="'+xm.toFixed(1)+'" y1="'+(H-B-76)+'" x2="'+xm.toFixed(1)+'" y2="'+(H-B)+'" stroke="#C2410C" stroke-width="1" stroke-dasharray="3 3" opacity=".75">'+
+       '<title>金额加权中位价 '+fprice(d.w50)+'</title></line>';
+  }
+  /* x 轴刻度：首尾全保留，中间取四等分位置，避免字号重叠 */
+  [0,Math.round(n*.25),Math.round(n*.5),Math.round(n*.75),n].forEach(function(k,i,arr){
+    var x=L+Math.min(n,k)*bw, anchor=i===0?'start':(i===4?'end':'middle');
+    s+='<text x="'+x.toFixed(1)+'" y="'+(H-9)+'" text-anchor="'+anchor+'" font-size="10" fill="#8A99A8">'+fpx(d.edges[Math.min(n,k)])+'</text>';
+  });
+  return '<svg class="band-histo" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="价格分布直方图">'+s+'</svg>';
 }
 
 /* =====================================================================
@@ -1898,61 +2027,88 @@ function chartBox(st,W){
 function specKey(r){return r.product+'|'+r.model}
 function specName(k){var i=k.indexOf('|');return k.slice(0,i)+' '+k.slice(i+1)}
 function bandRows(){return baseRows().filter(function(r){return isMat(r)&&stdOf(r)&&r.price>0})}
-/* 把一组清单行按 f 分组，每项算出结算金额与价格带 */
+/* 把一组清单行按 f 分组，每项算出结算金额与价格分布 */
 function bandItems(rows,f,nameFn){
   return groupAmt(rows,f).map(function(x){
     var units=uniq(x.rows,function(r){return r.unit});
-    return {key:x.k, name:nameFn(x.k), rows:x.rows, amt:x.amt, st:priceStats(x.rows), units:units.join(' / '),
-            why:units.length>1?'含 '+units.length+' 个计量单位，单价不可比':'样本不足'};
+    return {key:x.k, name:nameFn(x.k), rows:x.rows, amt:x.amt, dist:priceDist(x.rows,state.bandMetric),
+            units:units.join(' / '),
+            why:units.length>1?'含 '+units.length+' 个计量单位，单价不可比':'样本不足（少于 3 条）'};
   });
 }
-/* 清单里每行的小价格带；lo/hi 为同一计量单位共用的价格轴。SVG 横向铺满单元格（preserveAspectRatio=none），
-   描边用 non-scaling-stroke 保持粗细不随拉伸变化 */
-function bandMini(st,lo,hi){
-  var W=250,H=22,L=6,R=6,y=11,pad=(hi-lo)*.04,ns=' vector-effect="non-scaling-stroke"';
-  lo-=pad; hi+=pad;
-  function X(v){return L+(W-L-R)*(v-lo)/((hi-lo)||1)}
-  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="display:block;width:100%;height:22px">'+
-    '<line x1="'+L+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'" stroke="#F1F5F9" stroke-width="6"'+ns+'/>'+
-    '<line x1="'+X(st.min)+'" y1="'+y+'" x2="'+X(st.max)+'" y2="'+y+'" stroke="#9CC6E8" stroke-width="2"'+ns+'/>'+
-    '<rect x="'+X(st.p25)+'" y="4" width="'+Math.max(X(st.p75)-X(st.p25),1.5)+'" height="14" rx="2" fill="#1668B8" opacity=".85"/>'+
-    '<line x1="'+X(st.p50)+'" y1="1" x2="'+X(st.p50)+'" y2="21" stroke="#C2410C" stroke-width="2"'+ns+'/></svg>';
+/* 行内迷你分布：与上方直方图同一分箱，最高箱实心；横向铺满单元格 */
+function bandMiniDist(d){
+  if(!d)return '';
+  var n=d.bins.length,W=120,H=24,bw=W/n,gap=Math.min(2,bw*.2),max=0;
+  d.bins.forEach(function(b){if(b[d.key]>max)max=b[d.key]}); max=max||1;
+  var s='';
+  d.bins.forEach(function(b,i){
+    var h=Math.max(1,(H-4)*b[d.key]/max),pk=i===d.peak,inMain=i>=d.ml&&i<=d.mr;
+    s+='<rect x="'+(i*bw+gap/2).toFixed(1)+'" y="'+(H-2-h).toFixed(1)+'" width="'+Math.max(1.5,bw-gap).toFixed(1)+
+       '" height="'+h.toFixed(1)+'" rx="1" fill="#1668B8" opacity="'+(pk?1:(inMain?.5:.24))+'"/>';
+  });
+  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+s+'</svg>';
 }
-/* 价格带清单表：同一计量单位的行共用一根价格轴（可横向比较），不同单位各用各的轴；bandMin = 价格带列的最小宽度 */
+/* 价格带清单：名称 · 价格分布（迷你柱）· 主流区间 · 区间占比 · 加权均价 · 样本 · 结算金额。
+   原「最低/P25/中位/P75/最高」收进分布格的悬浮提示，首屏只留业务能直接用的几列 */
 function bandList(items,nameTitle,opts){
   opts=opts||{};
   if(!items.length)return '<div class="empty">当前筛选下无数据</div>';
-  var scale={};
-  items.forEach(function(it){
-    if(!it.st)return;
-    var s=scale[it.st.unit]||(scale[it.st.unit]=[Infinity,-Infinity]);
-    s[0]=Math.min(s[0],it.st.min); s[1]=Math.max(s[1],it.st.max);
-  });
   var h='<div class="tbl-scroll"><table class="dt band-tbl"><thead><tr><th>'+esc(nameTitle)+'</th>'+
-    '<th style="min-width:'+(opts.bandMin||270)+'px">价格带（最低 — P25 ▮ 中位 ▮ P75 — 最高）</th>'+
-    '<th class="r">样本</th><th class="r">结算金额</th><th class="r">最低</th><th class="r">P25</th><th class="r">中位</th><th class="r">P75</th><th class="r">最高</th><th class="c">单位</th></tr></thead><tbody>';
+    '<th class="dist-cell">价格分布（按'+metricLabel(state.bandMetric)+'）</th>'+
+    '<th>主流价格区间</th><th class="r">区间占比</th><th class="r">加权均价</th>'+
+    '<th class="r">样本</th><th class="r">结算金额</th></tr></thead><tbody>';
   items.forEach(function(it){
-    var st=it.st;
-    h+='<tr'+(it.attr?' '+it.attr:'')+'><td>'+it.name+'</td>'+
-      '<td>'+(st?bandMini(st,scale[st.unit][0],scale[st.unit][1]):'<span class="miss">'+it.why+'</span>')+'</td>'+
-      '<td class="r">'+(st?st.n:'—')+'</td><td class="r">'+fm(it.amt)+'</td>';
-    h+=st?
-      '<td class="r">'+fprice(st.min)+'</td><td class="r">'+fprice(st.p25)+'</td><td class="r"><b>'+fprice(st.p50)+'</b></td><td class="r">'+fprice(st.p75)+'</td><td class="r">'+fprice(st.max)+'</td><td class="c">'+esc(st.unit)+'</td></tr>':
-      '<td class="r" colspan="5"></td><td class="c">'+esc(it.units)+'</td></tr>';
+    var d=it.dist;
+    h+='<tr'+(it.attr?' '+it.attr:'')+'><td>'+it.name+'</td>';
+    if(d){
+      var tip='最低 '+fprice(d.min)+' · P25 '+fprice(d.p25)+' · 中位 '+fprice(d.p50)+' · P75 '+fprice(d.p75)+
+        ' · 最高 '+fprice(d.max)+' · 金额加权中位 '+fprice(d.w50)+' · 平均单价 '+fprice(d.avg)+
+        ' · 分箱 '+(d.log?'对数':'等宽')+' '+d.bins.length+' 箱';
+      h+='<td class="dist-cell" title="'+esc(tip)+'">'+bandMiniDist(d)+'</td>'+
+         '<td class="band-main">'+fpx(d.mainLo)+'–'+fpx(d.mainHi)+'<span class="u">'+esc(d.unit)+'</span></td>'+
+         '<td class="r"><span class="share-bar"><i style="width:'+Math.round(Math.min(1,d.mainShare)*100)+'%"></i></span>'+fp(d.mainShare)+'</td>'+
+         '<td class="r">'+fprice(d.avg)+'</td>'+
+         '<td class="r">'+d.n+'</td>'+
+         '<td class="r"><b>'+fm(it.amt)+'</b></td></tr>';
+    }else{
+      h+='<td colspan="5" class="miss">'+it.why+'</td><td class="r">—</td><td class="r">'+fm(it.amt)+'</td></tr>';
+    }
   });
   return h+'</tbody></table></div>';
 }
+/* 当前块：三个业务指标 + 直方图 + 口径切换（结算金额 / 清单项数） */
 function bandCurBlock(rows,name,note,widthEl){
-  var units=uniq(rows,function(r){return r.unit}), st=priceStats(rows);
+  var units=uniq(rows,function(r){return r.unit}), d=priceDist(rows,state.bandMetric);
   var head='<div class="bc-hd"><b>当前：'+esc(name)+'</b>';
-  head+='<span class="ps">'+(st?
-    bandText(st)+(note?' · '+note:''):
-    (units.length>1?'含 '+units.length+' 个计量单位（'+esc(units.join('、'))+'），单价不可比，不计算价格带；请选择具体小类':'样本不足，无法计算价格带'))+'</span>';
-  head+='<span class="bc-n">样本数 '+(st?st.n:rows.length)+'</span></div>';
-  /* 价格带图的宽度跟随所在模块的宽度（面板随窗口伸缩），保证字号不被缩放；widthEl 默认为看板页的价格带模块 */
+  if(d){
+    head+='<span class="ps">'+fp(d.mainShare)+' 的'+metricLabel(d.metric)+'集中在 <span class="bdv">'+
+      fpx(d.mainLo)+'–'+fpx(d.mainHi)+' '+esc(d.unit)+'</span>'+(note?' · '+note:'')+'</span>';
+  }else{
+    head+='<span class="ps">'+(units.length>1?
+      '含 '+units.length+' 个计量单位（'+esc(units.join('、'))+'），单价不可比；请选择具体小类':
+      '样本不足（少于 3 条），暂不计算分布')+'</span>';
+  }
+  head+='<span class="seg bc-mode">'+
+    '<button type="button" data-bm="amt" class="'+(state.bandMetric==='amt'?'on':'')+'">按结算金额</button>'+
+    '<button type="button" data-bm="n" class="'+(state.bandMetric==='n'?'on':'')+'">按清单项数</button></span>';
+  head+='<span class="bc-n">样本 '+(d?d.n:rows.length)+'</span></div>';
+  /* 图的宽度跟随所在模块的宽度（面板随窗口伸缩），保证字号不被缩放；widthEl 默认为看板页的价格带模块 */
   var box=widthEl||document.getElementById('cBand');
-  var w=Math.max(360,Math.min(1400,(box.clientWidth||980)-26));
-  return '<div class="band-cur">'+head+chartBox(st,w)+'</div>';
+  var w=Math.max(360,Math.min(1400,((box&&box.clientWidth)||980)-26));
+  var body='';
+  if(d){
+    var bwid=(d.hi-d.lo)/d.bins.length;
+    body='<div class="band-kpis">'+
+      '<div class="band-kpi hi" title="覆盖过半（≥50%）'+metricLabel(d.metric)+'的最窄连续价格区间"><div class="kl">主流价格区间</div><div class="kv">'+fpx(d.mainLo)+'–'+fpx(d.mainHi)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
+      '<div class="band-kpi" title="该区间'+metricLabel(d.metric)+' ÷ 当前范围'+metricLabel(d.metric)+'"><div class="kl">该区间'+metricLabel(d.metric)+'占比</div><div class="kv">'+fp(d.mainShare)+'</div></div>'+
+      '<div class="band-kpi" title="按金额加权，从 P10 到 P90 的价格范围，即八成结算金额落在其中"><div class="kl">80% 金额集中区间</div><div class="kv">'+fpx(d.w10)+'–'+fpx(d.w90)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
+      '</div>'+bandHisto(d,w)+
+      '<div class="band-hint">共 '+d.bins.length+' 箱（'+(d.log?'对数等宽，箱宽按数量级递增':'箱宽约 '+fpx(bwid)+' '+esc(d.unit))+
+      '），柱高 = 该区间的'+metricLabel(d.metric)+'占比；橙色虚线为金额加权中位价 '+fprice(d.w50)+
+      '，样本均价 '+fprice(d.avg)+'。极端值并入首末箱。</div>';
+  }
+  return '<div class="band-cur">'+head+body+'</div>';
 }
 /* 价格带公共部分（看板页模块与品牌详情里的模块共用） */
 /* 校验并归一化品类多选（会就地修正 b）：返回有效编码、所选品类范围内的行；
@@ -2028,7 +2184,7 @@ function renderBand(){
   if(state.bandPage>pages)state.bandPage=pages;
   if(state.bandPage<1)state.bandPage=1;
   var pageItems=items.slice((state.bandPage-1)*size,state.bandPage*size);
-  h+='<div class="band-sub">'+title+'<span class="ps">'+hint+'；同一单位的价格带共用一根价格轴</span></div>'+
+  h+='<div class="band-sub">'+title+'<span class="ps">'+(hint?hint+'；':'')+'每行按自身价格范围独立分箱，柱高为该区间的'+metricLabel(state.bandMetric)+'占比</span></div>'+
      bandList(pageItems,listTitle);
   if(total>size)h+='<div class="pager band-pager" id="bandPager">'+pagerHTML(total,state.bandPage,size,[10,20,50,100])+'</div>';
   document.getElementById('cBand').innerHTML=h;
@@ -2094,7 +2250,7 @@ function renderDBand(){
     items.forEach(function(it){it.attr=bandRowAttr('l2',it.key)});
   }
   h+=cur?bandCurBlock(cur,bandPath(b.c1,b.c2),'',body):'';
-  h+='<div class="band-sub">'+title+'<span class="ps">'+(hint?hint+'；':'')+'同一单位的价格带共用一根价格轴</span></div>'+bandList(items,listTitle,{bandMin:200});
+  h+='<div class="band-sub">'+title+'<span class="ps">'+(hint?hint+'；':'')+'每行按自身价格范围独立分箱，柱高为该区间的'+metricLabel(state.bandMetric)+'占比</span></div>'+bandList(items,listTitle);
   h+='<div style="margin-top:8px;font-size:11.5px"><span class="link" id="dGoBand">到看板「品类价格带」查看全部品牌 ›</span></div>';
   body.innerHTML=h;
 }
@@ -4856,6 +5012,16 @@ document.getElementById('cBand').addEventListener('change',function(e){
     state.bandPage=Math.min(pages,Math.max(1,v));
     renderBand();
   }
+});
+/* V1.41 价格带口径切换（按结算金额 / 按清单项数）：看板页与品牌详情共用同一套按钮，切换后一起重绘 */
+document.addEventListener('click',function(e){
+  var m=e.target.closest?e.target.closest('[data-bm]'):null;
+  if(!m)return;
+  var v=m.getAttribute('data-bm');
+  if(v===state.bandMetric)return;
+  state.bandMetric=v;
+  renderBand();
+  if(dCtx.name)renderDBand();
 });
 /* 品牌详情里的价格带：模块的下拉与行下钻（抽屉内容每次打开都会重建，所以用事件委托）；
    以及两个跳转：右侧小块 → 滚到下方价格带模块；价格带模块 → 看板页「品类价格带」（定位到该品牌并高亮） */
