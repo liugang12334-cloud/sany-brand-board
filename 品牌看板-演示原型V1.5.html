@@ -2479,6 +2479,11 @@ function bandTips(metric,nameTitle){
     amt:'<b>结算金额</b><br>该行全部有效样本的结算金额合计（不含税）。'
   };
 }
+/* V1.59 价格带模块标题后的统一说明：原可见文案收进【?】气泡（含当前层级的点击提示，口径随切换联动） */
+function bandSubTip(hint){
+  return '<b>价格带说明</b><br>'+(hint?esc(hint)+'；':'')+
+    '每行按自身价格范围独立统计；最低/最高为样本实际极值，中位价按价格排序取 50% 位置，主流区间与占比按'+metricLabel(state.bandMetric)+'口径；悬浮「中位价」可看金额加权中位与分箱明细。';
+}
 /* 价格带清单（V1.5 九列版）：名称 · 最低–最高 · 常见价格范围（P25–P75）· 主流区间 · 区间占比 · 中位价 · 加权均价 · 样本 · 结算金额。
    不再放价格分布图；金额加权中位、分箱等明细收进「中位价」的悬浮提示；V1.55 起每个字段后带【?】图标说明定义/算法 */
 function bandList(items,nameTitle,opts){
@@ -2662,7 +2667,7 @@ function renderBand(){
   if(state.bandPage>pages)state.bandPage=pages;
   if(state.bandPage<1)state.bandPage=1;
   var pageItems=items.slice((state.bandPage-1)*size,state.bandPage*size);
-  h+='<div class="band-sub">'+title+'<span class="ps">'+(hint?hint+'；':'')+'每行按自身价格范围独立统计；最低/最高为样本实际极值，中位价按价格排序取 50% 位置，主流区间与占比按'+metricLabel(state.bandMetric)+'口径；悬浮「中位价」可看金额加权中位与分箱明细</span></div>'+
+  h+='<div class="band-sub">'+title+qh(bandSubTip(hint))+'</div>'+
      bandList(pageItems,listTitle);
   if(total>size)h+='<div class="pager band-pager" id="bandPager">'+pagerHTML(total,state.bandPage,size,[10,20,50,100])+'</div>';
   document.getElementById('cBand').innerHTML=h;
@@ -2728,7 +2733,7 @@ function renderDBand(){
     items.forEach(function(it){it.attr=bandRowAttr('l2',it.key)});
   }
   h+=cur?bandCurBlock(cur,bandPath(b.c1,b.c2),'',body,'dBand'):'';
-  h+='<div class="band-sub">'+title+'<span class="ps">'+(hint?hint+'；':'')+'每行按自身价格范围独立统计；最低/最高为样本实际极值，中位价按价格排序取 50% 位置，主流区间与占比按'+metricLabel(state.bandMetric)+'口径；悬浮「中位价」可看金额加权中位与分箱明细</span></div>'+bandList(items,listTitle);
+  h+='<div class="band-sub">'+title+qh(bandSubTip(hint))+'</div>'+bandList(items,listTitle);
   h+='<div style="margin-top:8px;font-size:11.5px"><span class="link" id="dGoBand">到看板「品类价格带」查看全部品牌 ›</span></div>';
   body.innerHTML=h;
 }
