@@ -64,6 +64,8 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 .band-histo{display:block;width:100%}
 .band-histo .hb{transition:opacity .12s}
 .band-histo .hb:hover{opacity:1}
+/* V1.5 分布曲线开关 + 曲线描边 */
+.band-histo .kdeline,.band-histo .lnline{pointer-events:none}
 .band-hint{margin-top:4px;font-size:11px;color:var(--t3);line-height:1.6}
 .dist-cell{min-width:140px}
 .dist-cell svg{display:block;width:100%;height:24px}
@@ -153,7 +155,7 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 /* ===== V1.12 组织树（局 › 业务板块 › 二级单位）：左侧树 + 右侧矩阵 ===== */
 .org-wrap{display:flex;gap:10px;align-items:flex-start}
 .org-main{flex:1;min-width:0}
-.org-tree{flex:0 0 232px;min-width:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;
+.org-tree{flex:0 0 326px;min-width:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;
   background:#FBFDFF;position:sticky;top:8px;max-height:min(760px,calc(100vh - 120px))}
 .ot-hd{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:7px 10px 6px;border-bottom:1px solid var(--line2)}
 .ot-hd .ot-title{font-size:12px;font-weight:600;color:var(--t1)}
@@ -175,7 +177,6 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 .ot-node.on .ot-nm{color:var(--t1);font-weight:600}
 .ot-node.hit .ot-nm{color:#0E4F9B}
 .ot-root{padding-left:8px;font-weight:600;color:var(--t1)}
-.ot-grp{padding-left:8px;font-weight:600;color:var(--t1)}
 .ot-unit{padding-left:25px}
 .ot-unit .ot-nm{color:var(--t2)}
 .ot-caret{flex:none;width:12px;height:12px;position:relative}
@@ -195,7 +196,7 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 .ot-foot i{font-style:normal;color:#C6D0DA}
 .ot-foot .ot-hint{margin-left:auto;color:#A9B8C6}
 .org-empty{padding:10px 12px;font-size:11px;color:var(--t3)}
-@media (max-width:1200px){.org-tree{flex-basis:186px}.ot-unit{padding-left:22px}}
+@media (max-width:1200px){.org-tree{flex-basis:252px}.ot-unit{padding-left:22px}}
 /* 窄屏优先保证组织名完整：暂不显示行尾金额（悬停 title 仍有全称） */
 @media (max-width:1100px){.ot-unit .ot-n{display:none}}
 .mx-summary-open{font-size:11px;padding:3px 10px;border:1px dashed #9CC6E8;border-radius:6px;background:var(--blue-bg);color:var(--blue);cursor:pointer;font-family:inherit;font-weight:600;flex:none;white-space:nowrap}
@@ -493,7 +494,6 @@ svg text{font-family:inherit}
 .mm-org-modal .modal-bd{background:#fff}
 .mm-org-tree{padding:6px 12px 10px;background:#fff}
 .mm-org-tree .ot-node{height:26px}
-.mm-org-tree .ot-grp{padding-left:6px}
 .mm-org-tree .ot-unit{padding-left:20px}
 .mm-org-tree .ot-sub{padding-left:38px}
 .mm-org-tree .ot-sub .ot-nm{color:var(--t3);font-size:11px}
@@ -834,7 +834,7 @@ table.sp-tbl .sp-bn:hover .sp-go{color:var(--blue)}
          勾选即时过滤右侧矩阵；品牌/品类筛选行仍在右侧表格上方，保持 V1.9 的单行制与标签互斥 -->
     <div class="org-wrap">
       <aside class="org-tree" id="orgTree">
-        <div class="ot-hd"><span class="ot-title">组织</span><span class="ot-cnt" id="orgTreeCnt">全部 43</span></div>
+        <div class="ot-hd"><span class="ot-title">组织</span><span class="ot-cnt" id="orgTreeCnt">全部 21 个二级单位</span></div>
         <div class="ot-search">
           <input id="orgTreeQ" type="text" placeholder="搜索组织" autocomplete="off">
           <i class="bx" id="orgTreeQx" title="清空搜索">×</i>
@@ -928,10 +928,10 @@ table.sp-tbl .sp-bn:hover .sp-go{color:var(--blue)}
         <span class="mx-selchips" id="mmBrandSelChips"></span>
         <button type="button" class="mx-summary-open" id="mmBrandOpen" title="弹窗选择品牌（可搜索 / 多选）">选择品牌</button>
       </div>
-      <!-- V1.40 组织筛选：点击弹窗，按「局 › 业务板块 › 局属2级单位 › 局属3级单位」层级勾选，只影响本弹窗 -->
+      <!-- V1.46 组织筛选：点击弹窗，按「一级单位 › 二级单位 › 三级单位」层级勾选，只影响本弹窗 -->
       <div class="mm-org-line">
         <span class="mm-brand-lab">组织</span>
-        <button type="button" class="mm-org-btn" id="mmOrgOpen" title="按组织层级筛选（局属2级 / 3级单位，只影响本弹窗）">
+        <button type="button" class="mm-org-btn" id="mmOrgOpen" title="按组织层级筛选（一级 / 二级 / 三级单位，只影响本弹窗）">
           <span class="mm-org-btn-txt" id="mmOrgBtnTxt">全部组织</span>
           <span class="mm-org-btn-caret"></span>
         </button>
@@ -947,7 +947,7 @@ table.sp-tbl .sp-bn:hover .sp-go{color:var(--blue)}
 <div class="tf-modal mm-org-modal" id="mmOrgModal" role="dialog" aria-modal="true">
   <div class="tf-hd">
     <h2>选择组织</h2>
-    <div class="mm-org-hd-sub">局属2级 / 3级单位 · 只影响当前明细弹窗</div>
+    <div class="mm-org-hd-sub">一级 › 二级 › 三级单位 · 只影响当前明细弹窗</div>
     <div class="close" id="mmOrgClose">×</div>
   </div>
   <div class="mm-org-bar">
@@ -1084,80 +1084,338 @@ var ORG = [
   {r:'西北地区', w:8,  cities:['西安','兰州','乌鲁木齐']}
 ];
 
-/* ---------- 组织维（可配置）：局 → 二级单位 → 分公司 → 项目 ----------
-   数据来源：用户提供的"选择组织"截图（中建三局集团有限公司下二级单位，2026-11-26），共 43 个：
-   截图 42 项中剔除"[已删除]测试组织001"得 41 个，另按用户指定补充
-   中建三局能源建设（湖北）有限公司、苏州天工数智科技有限公司。
-   注：截图中"中建三局第三建设工程有限责任公司"名称带【中…后缀被截断，暂按现名，如有全称请替换。
-   以配置数组形式独立声明，不在渲染逻辑里写死；后续如提供真实组织维表，
-   只需替换 ORG_UNITS 即可，orgOf()/组织×品牌模块自动适配。
-   region 字段为该二级单位的归属区域（仅用于演示数据分布，不展示）；演示区域维度为六大区，
-   名称含西南/海外的单位演示数据就近挂靠，不影响组织×品牌矩阵的展示。            */
+/* ---------- 组织维（真实组织表）：局 → 二级单位 → 三级单位 ----------
+   数据来源：用户 2026-12-14 提供的「中建三局21家单位一二三级组织_20261213.csv」
+   —— 1 个一级单位、21 个二级单位、222 个三级单位。
+   二级单位名称一律取 CSV 原文全称（name/short 同值）：中建三局集团有限公司工程总承包公司、
+   中建三局集团北京有限公司、…、基础设施事业部（铁投公司）、…、中建三局国际工程公司（海外事业部）。
+   顺序沿用业务清单顺序（总承包、北京、西南…国际工程），名称不改写、不简称。
+   subs 为该单位名下三级单位全名（勾选 token 用全名，保证同名不同法人也能区分），
+   树上展示时由 orgSubShort() 去掉二级前缀与通用后缀，悬浮可看全名。
+   region 仅用于演示数据分布，不展示。                                              */
 var ORG_ROOT = '中建三局集团有限公司';
 var ORG_UNITS = [
-  {id:'U01', name:'基础设施事业部（铁投公司）',               region:'华中地区'},
-  {id:'U02', name:'中建三局第一建设工程有限责任公司',         region:'华北地区'},
-  {id:'U03', name:'中建三局第二建设工程有限责任公司',         region:'华中地区'},
-  {id:'U04', name:'中建三局第三建设工程有限责任公司',         region:'华东地区'},
-  {id:'U05', name:'中建三局集团有限公司工程总承包公司',       region:'华东地区'},
-  {id:'U06', name:'中建三局城市投资运营有限公司',             region:'华中地区'},
-  {id:'U07', name:'中建壹品投资发展有限公司',                 region:'华南地区'},
-  {id:'U08', name:'中建三局集团建设发展有限公司',             region:'华东地区'},
-  {id:'U09', name:'中建三局绿色产业投资有限公司',             region:'华南地区'},
-  {id:'U10', name:'中建三局集团北京有限公司',                 region:'华北地区'},
-  {id:'U11', name:'中建三局集团华东有限公司',                 region:'华东地区'},
-  {id:'U12', name:'中建三局集团华南有限公司',                 region:'华南地区'},
-  {id:'U13', name:'中建三局集团西北有限公司',                 region:'西北地区'},
-  {id:'U14', name:'中建三局集团西南有限公司',                 region:'西南地区'},
-  {id:'U15', name:'中建三局集团（深圳）有限公司',             region:'华南地区'},
-  {id:'U16', name:'中建三局集团（新疆）有限公司',             region:'西北地区'},
-  {id:'U17', name:'中建三局集团东北公司',                     region:'东北地区'},
-  {id:'U18', name:'中建三局（山东）建设有限公司',             region:'华东地区'},
-  {id:'U19', name:'中建三局铁路建设公司',                     region:'华中地区'},
-  {id:'U20', name:'中建三局路桥有限公司',                     region:'华中地区'},
-  {id:'U21', name:'中建三局城乡建设发展有限公司',             region:'华中地区'},
-  {id:'U22', name:'中建三局数字工程公司',                     region:'华中地区'},
-  {id:'U23', name:'中建三局西南分局',                         region:'西南地区'},
-  {id:'U24', name:'中建三局智能建造公司',                     region:'华中地区'},
-  {id:'U25', name:'中建沙特分公司',                           region:'华北地区'},
-  {id:'U26', name:'中建三局国际工程公司（海外事业部）',       region:'华南地区'},
-  {id:'U27', name:'中建三局印尼总部',                         region:'华南地区'},
-  {id:'U28', name:'中建三局北方分局',                         region:'华北地区'},
-  {id:'U29', name:'中建三局华东分局',                         region:'华东地区'},
-  {id:'U30', name:'中建三局南方分局',                         region:'华南地区'},
-  {id:'U31', name:'中建三局西北分局',                         region:'西北地区'},
-  {id:'U32', name:'中建三局北方投资建设有限公司',             region:'华北地区'},
-  {id:'U33', name:'中建三局（福建）投资建设有限公司',         region:'华东地区'},
-  {id:'U34', name:'中建三局华中投资建设有限公司',             region:'华中地区'},
-  {id:'U35', name:'中建三局黄河投资建设有限公司',             region:'华北地区'},
-  {id:'U36', name:'中建三局设计总院',                         region:'华中地区'},
-  {id:'U37', name:'中国建筑先进技术研究院',                   region:'华中地区'},
-  {id:'U38', name:'中国建筑智能建造研究院',                   region:'华中地区'},
-  {id:'U39', name:'中建三局绿色低碳技术研究院',               region:'华中地区'},
-  {id:'U40', name:'中建三局城市规划与产业研究院',             region:'华中地区'},
-  {id:'U41', name:'中建三局人工智能研究院',                   region:'华中地区'},
-  {id:'U42', name:'中建三局能源建设（湖北）有限公司',         region:'华中地区'},
-  {id:'U43', name:'苏州天工数智科技有限公司',                 region:'华东地区'}
+  {
+    id:'U01', name:'中建三局集团有限公司工程总承包公司', short:'中建三局集团有限公司工程总承包公司', region:'华中地区',
+    subs:[
+      '中建三局集团有限公司工程总承包公司总部',
+      '中建三局集团有限公司工程总承包公司直管项目',
+      '中建三局集团有限公司工程总承包公司华北公司',
+      '中建三局集团有限公司工程总承包公司山东公司',
+      '中建三局集团有限公司工程总承包公司中原公司',
+      '中建三局集团有限公司工程总承包公司湖北公司',
+      '中建三局集团有限公司工程总承包公司华东公司',
+      '中建三局集团有限公司工程总承包公司中南公司',
+      '中建三局集团（海南）有限公司',
+      '中建三局集团有限公司工程总承包公司安装公司',
+      '中建三局集团有限公司长江有限公司',
+      '中建三局装饰有限公司',
+      '中建三局集团有限公司工程总承包公司国际公司',
+      '中建三局机场工程事业部-暂用',
+      '中建三局云采供应链有限公司',
+      '中建三局集团有限公司工程总承包公司工程装备科技公司',
+      '中建三局机场工程事业部',
+      '武汉中建三局开元珞珈房地产开发有限公司',
+      '中建三局集团长江有限公司'
+    ]},
+  {
+    id:'U02', name:'中建三局集团北京有限公司', short:'中建三局集团北京有限公司', region:'华北地区',
+    subs:[
+      '中建三局集团北京有限公司总部',
+      '中建三局集团北京有限公司直管项目',
+      '中建三局集团北京有限公司直属分公司',
+      '中建三局集团北京有限公司产业基础发展分公司',
+      '中建三局集团北京有限公司天津分公司',
+      '中建三局集团北京有限公司河北分公司',
+      '中建三局集团北京有限公司山东分公司',
+      '中建三局集团北京有限公司山西分公司-待封存',
+      '中建三局集团北京有限公司东北分公司',
+      '中建三局集团北京有限公司机电事业部'
+    ]},
+  {
+    id:'U03', name:'中建三局集团有限公司西南分公司', short:'中建三局集团有限公司西南分公司', region:'西南地区',
+    subs:[
+      '中建三局集团有限公司西南分公司总部',
+      '中建三局集团有限公司西南分公司成都分公司',
+      '中建三局集团有限公司西南分公司重庆分公司',
+      '中建三局集团有限公司西南分公司四川分公司',
+      '中建三局集团有限公司西南分公司云南分公司',
+      '中建三局集团有限公司西南分公司城建公司',
+      '四川云链科技有限公司',
+      '中建三局集团有限公司西南分公司云智运营公司',
+      '中建三局集团有限公司西南分公司机电事业部',
+      '中建三局西南公司新材料事业部总部',
+      '云南机场建设发展有限公司'
+    ]},
+  {
+    id:'U04', name:'中建三局集团华东建设有限公司', short:'中建三局集团华东建设有限公司', region:'华东地区',
+    subs:[
+      '中建三局集团华东建设有限公司总部',
+      '中建三局集团华东建设有限公司上海分公司',
+      '中建三局集团华东建设有限公司浙江分公司',
+      '中建三局集团华东建设有限公司江苏分公司',
+      '中建三局集团华东建设有限公司基础设施分公司',
+      '中建三局集团华东建设有限公司机电事业部',
+      '华东公司直属项目',
+      '中建三局上海有限公司',
+      '中建三局集团华东建设有限公司总承包分公司-待封存',
+      '中建三局（杭州）建设有限公司',
+      '中建三局集团有限公司浙江分公司',
+      '中建三局集团（宁波）投资建设有限公司',
+      '中建三局安装工程有限公司华东分公司',
+      '华东公司装饰园林（城市更新）事业部',
+      '华东公司海外事业部',
+      '租赁站'
+    ]},
+  {
+    id:'U05', name:'中建三局科创产业发展有限公司', short:'中建三局科创产业发展有限公司', region:'华东地区',
+    subs:[
+      '中建三局智能建造公司总部',
+      '中建三局科创产业发展有限公司智能建造分公司',
+      '中建三局科创产业发展有限公司华东分公司',
+      '中建三局科创产业发展有限公司华南分公司',
+      '中建三局科创产业发展有限公司西北事业部',
+      '中建三局科创产业发展有限公司华中事业部',
+      '中建三局科创产业发展有限公司北方分公司',
+      '中建三局云构机器人有限公司',
+      '中建三局科创产业发展有限公司智能工厂事业部',
+      '中建三局钢构科技有限公司'
+    ]},
+  {
+    id:'U06', name:'中建三局第二建设工程有限责任公司', short:'中建三局第二建设工程有限责任公司', region:'华中地区',
+    subs:[
+      '中建三局第二建设工程有限责任公司总部',
+      '中建三局集团（江苏）有限公司',
+      '中建三局第二建设工程有限责任公司华中公司',
+      '中建三局第二建设工程有限责任公司北京公司',
+      '中建三局第二建设工程有限责任公司华南公司',
+      '中建三局第二建设工程有限责任公司直属分公司',
+      '中建三局第二建设工程有限责任公司浙江分公司',
+      '中建三局第二建设工程有限责任公司安徽分公司',
+      '中建三局第二建设工程有限责任公司西部公司',
+      '中建三局第二建设工程有限责任公司安装公司',
+      '中建三局第二建设工程有限责任公司江苏公司',
+      '中建三局第二建设工程有限责任公司土木分公司',
+      '中建三局第二建设工程有限责任公司国际公司',
+      '中建三局第二建设工程有限责任公司产业发展公司',
+      '中建三局第二建设工程有限责任公司实业管理公司',
+      '中建三局第二建设工程有限责任公司直管项目',
+      '中国建筑先进技术研究院苏州分院',
+      '湖北云能生态科技有限公司'
+    ]},
+  {
+    id:'U07', name:'中建三局路桥有限公司', short:'中建三局路桥有限公司', region:'华中地区',
+    subs:[
+      '中建三局路桥有限公司总部',
+      '中建三局路桥有限公司直管项目',
+      '中建铁路投资建设集团华中建工有限责任公司',
+      '辽宁省路桥建设集团有限公司',
+      '中建铁投试验检测有限公司',
+      '中建铁路投资建设集团有限公司华中分公司机关项目',
+      '三局路桥公司经理部及事业部',
+      '三局路桥公司营销平台'
+    ]},
+  {
+    id:'U08', name:'中建三局铁路建设公司', short:'中建三局铁路建设公司', region:'东北地区',
+    subs:[
+      '中建三局铁路建设公司总部',
+      '中建三局铁路建设公司直管项目',
+      '总承包公司桥梁分公司',
+      '总承包公司西北分公司',
+      '总承包公司精测中心',
+      '总承包公司哈尔滨分公司',
+      '总承包公司大型设备管理中心',
+      '铁路建设有限公司'
+    ]},
+  {
+    id:'U09', name:'中建三局安装工程有限公司', short:'中建三局安装工程有限公司', region:'华中地区',
+    subs:[
+      '中建三局安装工程有限公司总部',
+      '中建三局智能技术有限公司',
+      '中建三局信息技术研究院',
+      '中建三局安装工程有限公司华中大区（机电总承包公司）',
+      '中建三局安装工程有限公司北方大区',
+      '中建三局安装工程有限公司西南大区',
+      '中建三局安装工程有限公司南方大区',
+      '湖北省城市生命线建设发展有限公司',
+      '湖北省城市生命线科技有限公司-待封存',
+      '中建三局信息科技有限公司',
+      '数字能源事业部（中建三局天工云碳事业团队）'
+    ]},
+  {
+    id:'U10', name:'中建三局集团华南有限公司', short:'中建三局集团华南有限公司', region:'华南地区',
+    subs:[
+      '中建三局集团华南有限公司总部',
+      '中建三局集团华南有限公司广州分公司',
+      '中建三局集团华南有限公司深圳分公司',
+      '中建三局集团华南有限公司福建分公司',
+      '中建三局集团华南有限公司佛山分公司',
+      '中建三局集团华南有限公司基础设施事业部',
+      '中建三局集团华南有限公司机电安装事业部',
+      '中建三局集团华南有限公司数智产业事业部',
+      '中建三局集团华南有限公司创新发展事业部',
+      '华南公司标化租赁站',
+      '华南公司昆明工作组',
+      '服务中转部',
+      '中建三局集团华南有限公司直管项目'
+    ]},
+  {
+    id:'U11', name:'中建三局（山东）建设有限公司', short:'中建三局（山东）建设有限公司', region:'华东地区',
+    subs:[
+      '中建铁路投资建设集团开发建设有限公司总部',
+      '中建三局（山东）建设有限公司直管项目',
+      '中建三局（山东）建设有限公司青岛分公司'
+    ]},
+  {
+    id:'U12', name:'中建三局集团东北公司', short:'中建三局集团东北公司', region:'东北地区',
+    subs:[
+      '中建铁路投资建设集团（烟台）有限公司',
+      '中建三局集团东北公司总部',
+      '中建三局集团东北公司直管项目',
+      '中建三局集团东北公司长春分公司',
+      '中建三局集团有限公司长春分公司'
+    ]},
+  {
+    id:'U13', name:'基础设施事业部（铁投公司）', short:'基础设施事业部（铁投公司）', region:'华北地区',
+    subs:[
+      '基础设施事业部（铁投公司）总部',
+      '中建铁路投资建设集团有限公司直管项目',
+      '中建铁投集团设计研究院',
+      '中建铁投直管项目',
+      '中建铁投集团设计研究院总部-封存',
+      '中建三局基础设施建设投资有限公司（南方）',
+      '中建三局基础设施建设投资有限公司（北方）'
+    ]},
+  {
+    id:'U14', name:'中建三局城乡建设发展有限公司', short:'中建三局城乡建设发展有限公司', region:'华北地区',
+    subs:[
+      '中建三局城乡建设发展有限公司总部',
+      '中建三局城乡建设发展有限公司直管项目'
+    ]},
+  {
+    id:'U15', name:'中建三局绿色产业投资有限公司', short:'中建三局绿色产业投资有限公司', region:'西南地区',
+    subs:[
+      '中建三局绿色产业投资有限公司总部',
+      '中建三局绿色产业投资有限公司水务环保事业部（水务环保产业研究院） 绿投公司（华中）',
+      '中建三局绿色产业投资有限公司静脉产业事业部（静脉产业研究院）',
+      '中建三局绿色产业投资有限公司新能源事业部 （新能源与储能研究院） 绿投公司（西部）',
+      '中建三局绿色环境技术研究院',
+      '中建三局绿色产业投资有限公司（华南）',
+      '西部营销平台',
+      '中建三局绿色产业投资有限公司（华北）',
+      '中建三局绿色产业投资有限公司直管项目'
+    ]},
+  {
+    id:'U16', name:'中建三局第一建设工程有限责任公司', short:'中建三局第一建设工程有限责任公司', region:'华中地区',
+    subs:[
+      '中建三局第一建设工程有限责任公司总部',
+      '中建三局第一建设工程有限责任公司华东公司',
+      '中建三局第一建设工程有限责任公司华南公司',
+      '中建三局第一建设工程有限责任公司珠海分公司',
+      '中建三局第一建设工程有限责任公司西部公司',
+      '中建三局第一建设工程有限责任公司北方公司',
+      '中建三局第一建设工程有限责任公司中南公司',
+      '中建三局第一建设安装有限公司',
+      '中建三局第一建设工程有限责任公司基础公司',
+      '中建三局第一建设工程有限责任公司钢结构分公司',
+      '中建三局科技厂房建设公司',
+      '第一建设工程有限责任公司国际公司（海外事业部）',
+      '中建三局云采科技有限公司',
+      '中建三局第一建设工程有限责任公司建筑设计院',
+      '中建三局第一建设工程有限责任公司创新业务单元群',
+      '中建三局第一建设公司装配式装修事业部',
+      '中建三局第一建设工程有限责任公司荆门物业分公司',
+      '中建三局第一建设工程有限责任公司直管项目',
+      '中建三局第一建设工程有限责任公司投资项目公司',
+      '停用组织（已作废）',
+      '中建三局云家科技公司',
+      '中建三局广西投资建设有限公司'
+    ]},
+  {
+    id:'U17', name:'中建三局集团（新疆）有限公司', short:'中建三局集团（新疆）有限公司', region:'西北地区',
+    subs:[
+      '中建三局集团（新疆）有限公司总部',
+      '中建三局集团（新疆）有限公司直属分公司'
+    ]},
+  {
+    id:'U18', name:'中建三局第三建设工程有限责任公司', short:'中建三局第三建设工程有限责任公司', region:'华东地区',
+    subs:[
+      '中建三局第三建设工程有限责任公司总部',
+      '中建三局集团（浙江）有限公司',
+      '中建三局第三建设工程有限责任公司中南分公司',
+      '中建三局桥梁事业部',
+      '中建三局第三建设工程有限责任公司西部分公司',
+      '中建三局第三建设工程有限责任公司华南分公司',
+      '中建三局三公司北方分公司',
+      '中建三局第三建设工程有限责任公司厦门分公司',
+      '中建三局第三建设工程有限责任公司上海分公司',
+      '中建三局第三建设工程有限责任公司直属分公司',
+      '中建三局第三建设工程有限责任公司国际公司',
+      '中建三局融建事业部（军民融合部）',
+      '中建三局第三建设工程有限责任公司安装分公司',
+      '中建三局设计总院三分院（三公司设计院）',
+      '中建三局第三建设工程有限责任公司投资运营事业部',
+      '中建三局第三建设工程有限责任公司科创事业部',
+      '中建三局设计总院三分院（三公司设计院）'
+    ]},
+  {
+    id:'U19', name:'中建三局集团有限公司西北分公司', short:'中建三局集团有限公司西北分公司', region:'西北地区',
+    subs:[
+      '中建三局集团有限公司西北分公司总部',
+      '西北公司直属项目',
+      '中建三局集团有限公司西北分公司第一分公司',
+      '中建三局集团有限公司西北分公司第二分公司',
+      '中建三局集团有限公司西北分公司第三分公司',
+      '中建三局集团有限公司西北分公司兰州分公司',
+      '中建三局集团有限公司西北分公司基础设施分公司',
+      '西北公司西宁经理部',
+      '西北公司安装分公司',
+      '中建三局集团有限公司西北分公司能源基建投资事业部'
+    ]},
+  {
+    id:'U20', name:'中建三局集团（深圳）有限公司', short:'中建三局集团（深圳）有限公司', region:'华南地区',
+    subs:[
+      '中建三局集团（深圳）有限公司总部',
+      '中建三局集团（深圳）有限公司一公司',
+      '中建三局集团（深圳）有限公司湾区公司',
+      '中建三局集团（深圳）有限公司总承包公司',
+      '中建三局集团（深圳）有限公司基础设施公司',
+      '中建三局集团（深圳）有限公司直属公司',
+      '中建三局集团（深圳）有限公司机电总承包事业部',
+      '中建三局集团（深圳）有限公司低空科技产业事业部',
+      '惠州中建市政五路投资有限公司'
+    ]},
+  {
+    id:'U21', name:'中建三局国际工程公司（海外事业部）', short:'中建三局国际工程公司（海外事业部）', region:'华南地区',
+    subs:[
+      '中建三局国际工程公司（海外事业部）总部',
+      '中建三局国际工程公司（海外事业部）直管项目',
+      '巴基斯坦国别公司',
+      '印度国别公司',
+      '中建华中柬埔寨有限责任公司',
+      '菲律宾公司',
+      '中建长江（摩洛哥）有限责任公司',
+      '中国建筑长江（印尼）有限责任公司',
+      '中国建筑第三工程局有限公司伊拉克分公司',
+      '中建三局越南公司（类机构立项，拟停用）',
+      '中国建筑越南长江有限责任公司',
+      '中建长江国际工程有限公司'
+    ]},
 ];
 var ORG_UNITS_READY = ORG_UNITS.length > 0;   /* 示例缺失时走占位，不写死 */
 
-/* ---------- 组织树（V1.12）：局 → 业务板块 → 二级单位 ----------
-   43 个二级单位按业务属性归入 6 个板块，作为树形筛选的两级中间层；
-   与品类树同构（根 › 分组 › 叶子），层级只在 UI 上分组，不改变 org 维度的数据口径。
-   若后续提供真实组织层级表（局 › 分局/区域公司 › 二级单位 › 分公司），替换本数组即可。 */
-var ORG_TREE=[
-  {id:'G1', name:'房建总承包',     units:['U02','U03','U04','U05','U08','U10','U11','U12','U13','U14','U15','U16','U17','U18','U33']},
-  {id:'G2', name:'基础设施与投资', units:['U01','U06','U07','U09','U19','U20','U21','U32','U34','U35']},
-  {id:'G3', name:'专业公司',       units:['U22','U24','U36','U42','U43']},
-  {id:'G4', name:'研究院',         units:['U37','U38','U39','U40','U41']},
-  {id:'G5', name:'海外机构',       units:['U25','U26','U27']},
-  {id:'G6', name:'区域分局',       units:['U23','U28','U29','U30','U31']}
-];
-/* 树的分组必须完整覆盖 ORG_UNITS（漏配的单位会自动兜底到最后一次分组，避免选项丢失） */
-var ORG_TREE_OK=(function(){
-  var seen={},n=0;
-  ORG_TREE.forEach(function(g){g.units.forEach(function(id){if(!seen[id]){seen[id]=1;n++}})});
-  return n===ORG_UNITS.length&&ORG_UNITS.every(function(u){return !!seen[u.id]});
+/* ---------- 组织层级（V1.46）：一级单位 → 二级单位 → 三级单位 ----------
+   按用户给定口径直接成树，不设业务板块等任何中间层：
+     一级：中建三局集团有限公司（ORG_ROOT）
+     二级：ORG_UNITS 的 21 家，顺序与用户给定完全一致
+     三级：各家下属分公司（取自行数据 sub 字段，见 ROWS 生成处的挂靠逻辑）
+   层级、数量、顺序全部由数据决定，增删 ORG_UNITS 时树自动跟随，无需再维护分组表。 */
+var ORG_UNITS_OK=(function(){
+  var seen={};
+  return ORG_UNITS.length>0&&ORG_UNITS.every(function(u){
+    if(!u||!u.id||seen[u.id]||!u.name||!u.subs||!u.subs.length)return false;
+    seen[u.id]=1; return true;
+  });
 })();
 var SUB_SUFFIX=['一分公司','二分公司'];
 var PROJ_SUFFIX=['金融中心项目','产业园项目','住宅总包项目','会展中心项目','轨道交通项目','医院项目'];
@@ -1408,6 +1666,20 @@ function pushRow(o){
   o.cat3=o.c3;
   /* 组织二级单位：按结算归属区域 + 项目轮询分配（可配置） */
   o.org=ORG_UNITS_READY?assignOrg(o.region,o.projId):'';
+  /* 局属3级单位：必须挂在所属二级单位名下。原实现按区域生成（华中地区一分公司），
+     二级单位换成 21 家后会错位成「北京公司 › 华中地区一分公司」，故改为
+     「二级单位简称 + 一/二分公司」，并按项目 id 散列固定，同一项目稳定落在同一分公司。 */
+  if(o.org){
+    /* 三级单位取该二级单位名下的真实清单：按项目 id 散列固定，
+       同一项目稳定落在同一三级单位；清单为空时不挂三级 */
+    var ou=ORG_UNITS.filter(function(x){return x.id===o.org})[0];
+    var os=(ou&&ou.subs)||[];
+    if(os.length){
+      var hk=0,k2=String(o.projId||o.proj||'');
+      for(var q=0;q<k2.length;q++)hk=(hk*31+k2.charCodeAt(q))%100003;
+      o.sub=os[hk%os.length];
+    }
+  }
   ROWS.push(o);
 }
 
@@ -1582,8 +1854,8 @@ var state={
   heatRegions:null, heatBrands:'__top12__',   /* 区域默认全部；V1.28 去掉常用/重点区域预置切换 */
   heatBrandOpen:false, orgBrandOpen:false,
   orgUnits:null, orgBrands:'__top12__',
-  /* V1.12 组织树：q = 搜索词；open = 展开的分组（null = 全部分组展开） */
-  orgTreeQ:'', orgTreeOpen:null,
+  /* V1.12 组织树：q = 搜索词；open = 是否展开二级单位（null / true 展开，false 收起） */
+  orgTreeQ:'', orgTreeOpen:null, orgSubOpen:{},   /* orgSubOpen：已展开三级单位的二级单位 id */
   /* V1.2 品类维度：null = 全部；否则为选中的二级品类编码数组。heatCol/orgCol = 矩阵列维度（brand | cat） */
   heatCol:'brand', orgCol:'brand',
   /* V1.4 品类切片：heatBCat/orgBCat = 选中的品类编码数组（一级或二级，空数组 = 全部），与指标明细品类筛选交互一致 */
@@ -1969,7 +2241,7 @@ function priceDist(rows,metric){
   }
   var mA=0,mC=0,mQ=0;
   for(var j=l;j<=r;j++){mA+=bins[j].amt;mC+=bins[j].cnt;mQ+=bins[j].qty}
-  return {bins:bins,edges:E,log:ed.log,unit:us[0],metric:metric==='n'?'n':'amt',key:key,n:arr.length,
+  return {bins:bins,edges:E,log:ed.log,unit:us[0],metric:metric==='n'?'n':'amt',key:key,n:arr.length,arr:arr,
     lo:E[0],hi:E[n],peak:peak,ml:l,mr:r,mainLo:E[l],mainHi:E[r+1],
     mainShare:key==='sa'?mA/tAmt:key==='sn'?mC/arr.length:mQ/tQty,
     mainAmt:mA,mainCnt:mC,
@@ -1985,6 +2257,41 @@ function fpx(v){
   if(v>=100)return String(Math.round(v*10)/10);
   if(v>=10)return String(Math.round(v*100)/100);
   return String(Math.round(v*1000)/1000);
+}
+/* V1.5 分布曲线：柱状图是事实，曲线只做形态引导，不改变任何统计结果。
+   wfnOf：按当前口径取权重（结算金额 / 材料数量 / 条数），保证曲线与柱高同源。
+   只用核密度（KDE）：不假设分布形态，直接平滑真实数据，带肩、带多价档都能描出来，
+   业务侧不需要理解任何分布假设。 */
+function wfnOf(key){
+  return key==='sa'?amtOf:key==='sq'?function(r){return r.qty}:function(){return 1};
+}
+/* 核密度平滑：不假设分布形态，直接平滑真实数据（带肩、多价档都能描出来）。
+   按当前口径加权，带宽用 Silverman 规则；样本少于 20 条不返回，避免把三四条数据画成曲线。 */
+function kdeSeries(d,G){
+  var arr=d.arr, n=arr?arr.length:0;
+  /* 样本或箱数太少时平滑会把分布拉宽，曲线与柱严重脱节，宁可不画 */
+  if(n<40||!d.bins||d.bins.length<5)return null;
+  var wfn=wfnOf(d.key), vals=[], ws=[], sw=0, m=0, i, v, w;
+  for(i=0;i<n;i++){v=unitPrice(arr[i]); w=wfn(arr[i])||0; if(!(v>0)||!(w>0))continue; vals.push(v); ws.push(w); sw+=w; m+=w*v;}
+  n=vals.length;
+  if(n<20||!(sw>0))return null;
+  m/=sw;
+  var vari=0; for(i=0;i<n;i++){var dd=vals[i]-m; vari+=ws[i]*dd*dd}
+  var sd=Math.sqrt(vari/sw)||1;
+  var ord=vals.map(function(_,i2){return i2}).sort(function(a,b){return vals[a]-vals[b]});
+  function wq(p){var t=sw*p,c=0;for(var j=0;j<n;j++){c+=ws[ord[j]];if(c>=t)return vals[ord[j]]}return vals[ord[n-1]]}
+  var iqr=wq(.75)-wq(.25);
+  var h=0.9*Math.min(sd,iqr>.0001?iqr/1.34:sd)*Math.pow(n,-.2);
+  /* 带宽不超过半箱，避免曲线把相邻几个箱抹成一个大鼓包 */
+  h=Math.min(h,(d.hi-d.lo)/d.bins.length*.55);
+  if(!(h>0))return null;
+  var S=h*Math.sqrt(2*Math.PI), lo=d.lo, hi=d.hi, out=[], max=0;
+  for(i=0;i<=G;i++){
+    var x=lo+(hi-lo)*i/G, y=0;
+    for(var j2=0;j2<n;j2++){var z=(x-vals[j2])/h; y+=ws[j2]*Math.exp(-.5*z*z)}
+    y=y/(sw*S); if(y>max)max=y; out.push({v:x,y:y});
+  }
+  return max>0?out:null;
 }
 /* 直方图：等宽柱展示每个价格区间的权重占比（对数分箱时箱宽不等，仍按等宽柱展示） */
 function bandHisto(d,W){
@@ -2002,6 +2309,43 @@ function bandHisto(d,W){
        '<title>'+fpx(b.lo)+'–'+fpx(b.hi)+' '+d.unit+'：'+metricLabel(d.metric)+' '+fp(b[d.key])+
        '（'+(b.cnt)+' 条 · 结算 '+fm(b.amt)+'）</title></rect>';
   });
+  /* 分布曲线：横轴是箱索引空间，曲线与等宽柱严格对位（对数分箱时曲线被同样压缩）。
+     曲线峰值归一到最高柱，与柱同源同高，避免各自缩放造成误读。 */
+  var barH=(H-T-B)*.94, K=barH/max;
+  function pxt(v){
+    if(v<=d.edges[0])return L;
+    if(v>=d.edges[n])return L+n*bw;
+    var k=0; while(k<n-1&&v>d.edges[k+1])k++;
+    var fr=(v-d.edges[k])/((d.edges[k+1]-d.edges[k])||1);
+    return L+(k+Math.min(1,Math.max(0,fr)))*bw;
+  }
+  /* 曲线纵坐标 = 密度 × 所在箱价格宽度 × 柱高比例：等价于“该箱的平均占比”，
+     与柱高同量纲、面积守恒，曲线不会凭空高出柱顶（对数分箱时箱宽按各箱自身宽度取） */
+  function binW(v){
+    if(v<=d.edges[0])return d.edges[1]-d.edges[0];
+    if(v>=d.edges[n])return d.edges[n]-d.edges[n-1];
+    var k=0; while(k<n-1&&v>d.edges[k+1])k++;
+    return d.edges[k+1]-d.edges[k]||1;
+  }
+  /* 密度曲线：纵坐标 = 密度 × 所在区间宽度 × 柱高比例，与柱高同量纲、面积守恒；
+     系数 .94 让曲线峰值略低于最高柱，避免把柱子盖住 */
+  function curvePath(pts){
+    var p='';
+    for(var q=0;q<pts.length;q++){
+      var hpx=Math.max(0,Math.min(barH*1.06,pts[q].y*binW(pts[q].v)*K*.94));
+      p+=(q?'L':'M')+pxt(pts[q].v).toFixed(1)+' '+((H-B)-hpx).toFixed(1);
+    }
+    return p;
+  }
+  /* 曲线画两层：先白色衬边把线从柱面里分离出来，再上色 */
+  function curveEl(dd,color,dash,wd,tip){
+    if(!dd)return '';
+    return '<path d="'+dd+'" fill="none" stroke="#fff" stroke-width="'+(wd+2.4)+'" stroke-linejoin="round" stroke-linecap="round" pointer-events="none" opacity=".85"/>'+
+      '<path d="'+dd+'" fill="none" stroke="'+color+'" stroke-width="'+wd+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+
+      ' stroke-linejoin="round" stroke-linecap="round" pointer-events="none" opacity=".95"><title>'+tip+'</title></path>';
+  }
+  var kd=kdeSeries(d,64);
+  if(kd)s+=curveEl(curvePath(kd),'#0B4C8C','',1.6,'核密度平滑曲线：不假设分布形态，直接平滑真实数据，只体现走势；柱体才是分箱结果');
   /* 金额加权中位价参考线：落在哪个箱就按箱内线性插值定位 */
   if(d.w50>d.lo&&d.w50<d.hi){
     var xi=0; for(var i2=0;i2<n;i2++){if(d.w50<=d.bins[i2].hi){xi=i2;break}}
@@ -2106,7 +2450,9 @@ function bandCurBlock(rows,name,note,widthEl){
       '</div>'+bandHisto(d,w)+
       '<div class="band-hint">共 '+d.bins.length+' 箱（'+(d.log?'对数等宽，箱宽按数量级递增':'箱宽约 '+fpx(bwid)+' '+esc(d.unit))+
       '），柱高 = 该区间的'+metricLabel(d.metric)+'占比；橙色虚线为金额加权中位价 '+fprice(d.w50)+
-      '，样本均价 '+fprice(d.avg)+'。极端值并入首末箱。</div>';
+      '，样本均价 '+fprice(d.avg)+'。'+
+      (d.n>=40&&d.bins.length>=5?'深蓝曲线为分布走势线，只描形状、不做分布假设，柱体仍是唯一事实依据':'样本或分箱偏少（不足 40 条 / 5 箱），仅按柱体阅读')+
+      '。极端值并入首末箱。</div>';
   }
   return '<div class="band-cur">'+head+body+'</div>';
 }
@@ -2503,12 +2849,12 @@ function renderMMTree(){
   document.getElementById('mmTree').innerHTML=h;
 }
 /* ---------- V1.40 组织层级筛选弹窗 ----------
-   层级：局（ORG_ROOT）› 6 个业务板块（ORG_TREE）› 局属2级单位 › 局属3级单位（分公司，取自行数据），
-   与【组织×品牌】左侧组织树同一套层级；勾选结果写回 monthModal.orgUnits，只影响本弹窗。 */
+   层级：一级单位（ORG_ROOT）› 二级单位（ORG_UNITS，21 家）› 三级单位（分公司，取自行数据），
+   与用户给定的组织口径一一对应，不设业务板块层；勾选结果写回 monthModal.orgUnits，只影响本弹窗。 */
 var mmOrgQ='', mmOrgOpenMap={};
 function mmOrgList(){return (monthModal.orgUnits||[]).slice()}
 function mmOrgTokParts(t){var i=t.indexOf('|');return i<0?[t,'']:[t.slice(0,i),t.slice(i+1)]}
-function mmOrgTokShort(t){var p=mmOrgTokParts(t);return p[1]?(orgShort(p[0])+' › '+p[1]):orgShort(p[0])}
+function mmOrgTokShort(t){var p=mmOrgTokParts(t);return p[1]?(orgShort(p[0])+' › '+orgSubShort(p[0],p[1])):orgShort(p[0])}
 function mmOrgTokFull(t){var p=mmOrgTokParts(t);return p[1]?(orgUnitName(p[0])+' › '+p[1]):orgUnitName(p[0])}
 /* 触发器：按钮文案 = 全部组织 / 单个名称 / 已选 N 项；已选项以 chip 逐个可移除 */
 function renderMMOrgBtn(){
@@ -2531,7 +2877,7 @@ function renderMMOrgBtn(){
       }).join('')
     : '';
 }
-/* 组织树数据：按当前品牌 / 品类范围聚合二级与三级单位金额（金额只用于展示与排序） */
+/* 组织树数据：按当前品牌 / 品类范围聚合二级与三级单位金额（金额只用于展示） */
 function mmOrgTreeData(){
   var rs=mmOrgScope(), by={}, order=[];
   rs.forEach(function(r){
@@ -2548,16 +2894,8 @@ function mmOrgTreeData(){
     return {id:id,name:orgUnitName(id),short:orgShort(id),amt:u.amt,n:u.n,
       subs:u.subOrder.map(function(s){return u.subs[s]}).sort(function(a,b){return b.amt-a.amt})};
   };
-  var groups=[], seen={};
-  ORG_TREE.forEach(function(g){
-    var units=g.units.filter(function(id){return by[id]}).map(mk).sort(function(a,b){return b.amt-a.amt});
-    if(!units.length)return;
-    units.forEach(function(u){seen[u.id]=1});
-    groups.push({id:g.id,name:g.name,units:units});
-  });
-  var rest=order.filter(function(id){return !seen[id]});
-  if(rest.length)groups.push({id:'GX',name:'其他单位',units:rest.map(mk).sort(function(a,b){return b.amt-a.amt})});
-  return groups;
+  /* 顺序即用户给定顺序（U01→U21），无数据的单位不出现 */
+  return ORG_UNITS.filter(function(u){return by[u.id]}).map(function(u){return mk(u.id)});
 }
 /* 二级单位勾选态：整单位 on / 仅部分三级单位 part */
 function mmOrgUnitCls(u,list){
@@ -2566,11 +2904,10 @@ function mmOrgUnitCls(u,list){
 }
 function renderMMOrgTree(){
   var box=document.getElementById('mmOrgTree'); if(!box)return;
-  var groups=mmOrgTreeData(), list=mmOrgList();
+  var units=mmOrgTreeData(), list=mmOrgList();
   var q=(mmOrgQ||'').trim().toLowerCase();
-  var allUnits=[]; groups.forEach(function(g){g.units.forEach(function(u){allUnits.push(u)})});
-  var total=allUnits.length, onUnits=0, onSubs=0;
-  allUnits.forEach(function(u){
+  var total=units.length, onUnits=0, onSubs=0;
+  units.forEach(function(u){
     if(list.indexOf(u.id)>=0)onUnits++;
     else u.subs.forEach(function(s){if(list.indexOf(u.id+'|'+s.name)>=0)onSubs++});
   });
@@ -2584,39 +2921,28 @@ function renderMMOrgTree(){
     '<span class="ot-caret'+(rootOpen?' open':'')+'"></span><span class="ot-cb"></span>'+
     '<span class="ot-nm" title="'+esc(ORG_ROOT)+'">'+esc(ORG_ROOT)+'</span>'+
     '<span class="ot-n">'+onUnits+'/'+total+'</span></div>';
+  /* 一级 › 二级 › 三级：根节点下直接铺 21 家二级单位，每家可再展开其三级单位 */
   var shown=0;
-  if(rootOpen)groups.forEach(function(g){
-    var units=g.units.filter(function(u){
-      if(!q)return true;
-      return (u.short+u.name).toLowerCase().indexOf(q)>=0||
-        u.subs.some(function(s){return s.name.toLowerCase().indexOf(q)>=0});
-    });
-    if(!units.length)return;
-    var gOn=0,gPart=0;
-    g.units.forEach(function(u){var c=mmOrgUnitCls(u,list);if(c==='on')gOn++;else if(c==='part')gPart++});
-    var gCls=(gOn===g.units.length)?'on':((gOn||gPart)?'part':'');
-    var gOpen=q?true:(mmOrgOpenMap['g:'+g.id]!==false);
-    h+='<div class="ot-node ot-grp '+gCls+'" data-grp="'+esc(g.id)+'">'+
-      '<span class="ot-caret'+(gOpen?' open':'')+'"></span><span class="ot-cb"></span>'+
-      '<span class="ot-nm" title="'+esc(g.name)+'">'+esc(g.name)+'</span>'+
-      '<span class="ot-n">'+gOn+'/'+g.units.length+'</span></div>';
-    if(!gOpen)return;
-    units.forEach(function(u){
-      var cls=mmOrgUnitCls(u,list);
-      var uOpen=q?true:!!mmOrgOpenMap['u:'+u.id];
-      shown++;
-      h+='<div class="ot-node ot-unit '+cls+(q?' hit':'')+'" data-org-unit="'+esc(u.id)+'">'+
-        '<span class="ot-caret'+(u.subs.length?(uOpen?' open':''):' leaf')+'"></span><span class="ot-cb"></span>'+
-        '<span class="ot-nm" title="'+esc(u.name)+'">'+esc(u.short)+'</span>'+
-        '<span class="ot-n">'+fm(u.amt)+'</span></div>';
-      if(!uOpen)return;
-      u.subs.forEach(function(s){
-        var on=cls==='on'||list.indexOf(u.id+'|'+s.name)>=0;
-        h+='<div class="ot-node ot-sub'+(on?' on':'')+'" data-org-unit="'+esc(u.id)+'" data-org-sub="'+esc(s.name)+'">'+
-          '<span class="ot-caret leaf"></span><span class="ot-cb"></span>'+
-          '<span class="ot-nm" title="'+esc(s.name)+'">'+esc(s.name)+'</span>'+
-          '<span class="ot-n">'+fm(s.amt)+'</span></div>';
-      });
+  if(rootOpen)units.forEach(function(u){
+    var hitUnit=!q||(u.short+u.name).toLowerCase().indexOf(q)>=0;
+    var hitSubs=u.subs.filter(function(s){return (orgSubShort(u.id,s.name)+s.name).toLowerCase().indexOf(q)>=0});
+    if(q&&!hitUnit&&!hitSubs.length)return;
+    var cls=mmOrgUnitCls(u,list);
+    var uOpen=q?true:!!mmOrgOpenMap['u:'+u.id];
+    shown++;
+    h+='<div class="ot-node ot-unit '+cls+(q?' hit':'')+'" data-org-unit="'+esc(u.id)+'">'+
+      '<span class="ot-caret'+(u.subs.length?(uOpen?' open':''):' leaf')+'"></span><span class="ot-cb"></span>'+
+      '<span class="ot-nm" title="'+esc(u.name)+'">'+esc(u.short)+'</span>'+
+      '<span class="ot-n">'+fm(u.amt)+'</span></div>';
+    if(!uOpen)return;
+    u.subs.forEach(function(s){
+      /* 搜索时只保留命中的三级单位 */
+      if(q&&!hitUnit&&hitSubs.indexOf(s)<0)return;
+      var on=cls==='on'||list.indexOf(u.id+'|'+s.name)>=0;
+      h+='<div class="ot-node ot-sub'+(on?' on':'')+'" data-org-unit="'+esc(u.id)+'" data-org-sub="'+esc(s.name)+'">'+
+        '<span class="ot-caret leaf"></span><span class="ot-cb"></span>'+
+        '<span class="ot-nm" title="'+esc(s.name)+'">'+esc(orgSubShort(u.id,s.name))+'</span>'+
+        '<span class="ot-n">'+fm(s.amt)+'</span></div>';
     });
   });
   if(!shown)h+='<div class="org-empty">'+(q?('没有匹配「'+esc(q)+'」的组织'):'当前范围没有可筛选的组织')+'</div>';
@@ -2632,7 +2958,7 @@ function mmOrgSet(list){
 }
 function mmOrgUnitSubs(id){
   var out=[];
-  mmOrgTreeData().forEach(function(g){g.units.forEach(function(u){if(u.id===id)out=u.subs.map(function(s){return s.name})})});
+  mmOrgTreeData().forEach(function(u){if(u.id===id)out=u.subs.map(function(s){return s.name})});
   return out;
 }
 function mmOrgToggleUnit(id){
@@ -2661,17 +2987,8 @@ function mmOrgToggleSub(id,name){
   }
   mmOrgSet(list);
 }
-function mmOrgToggleGroup(gid){
-  var g=mmOrgTreeData().filter(function(x){return x.id===gid})[0]; if(!g)return;
-  var list=mmOrgList(), ids=g.units.map(function(u){return u.id});
-  var on=g.units.filter(function(u){return mmOrgUnitCls(u,list)==='on'}).length;
-  list=list.filter(function(t){return ids.indexOf(mmOrgTokParts(t)[0])<0});
-  if(on!==g.units.length)ids.forEach(function(id){list.push(id)});
-  mmOrgSet(list);
-}
 function mmOrgToggleAll(){
-  var list=mmOrgList(), units=[];
-  mmOrgTreeData().forEach(function(g){g.units.forEach(function(u){units.push(u)})});
+  var list=mmOrgList(), units=mmOrgTreeData();
   var all=units.length&&units.every(function(u){return mmOrgUnitCls(u,list)==='on'});
   mmOrgSet(all?[]:units.map(function(u){return u.id}));
 }
@@ -2680,7 +2997,7 @@ function mmOrgPickVisible(){
   var q=(mmOrgQ||'').trim().toLowerCase();
   if(!q){mmOrgSet([]);return}
   var list=mmOrgList();
-  mmOrgTreeData().forEach(function(g){g.units.forEach(function(u){
+  mmOrgTreeData().forEach(function(u){
     var hitUnit=(u.short+u.name).toLowerCase().indexOf(q)>=0;
     var hitSubs=u.subs.some(function(s){return s.name.toLowerCase().indexOf(q)>=0});
     if(!hitUnit&&!hitSubs)return;
@@ -2690,10 +3007,10 @@ function mmOrgPickVisible(){
     }else{
       list=list.filter(function(t){return t!==u.id});
       u.subs.forEach(function(s){
-        if(s.name.toLowerCase().indexOf(q)>=0&&list.indexOf(u.id+'|'+s.name)<0)list.push(u.id+'|'+s.name);
+        if((orgSubShort(u.id,s.name)+s.name).toLowerCase().indexOf(q)>=0&&list.indexOf(u.id+'|'+s.name)<0)list.push(u.id+'|'+s.name);
       });
     }
-  })});
+  });
   mmOrgSet(list);
 }
 function openMMOrg(){
@@ -3189,51 +3506,80 @@ function orgKeys(rows){return groupAmt(rows,orgOf).map(function(x){return x.k}).
 function orgTreeSelList(){
   return state.orgUnits?state.orgUnits.slice():ORG_UNITS.map(function(u){return u.id});
 }
-function orgTreeAllOpen(){
-  var o=state.orgTreeOpen;
-  if(!o)return false;
-  return ORG_TREE.every(function(g){return o[g.id]!==false});
+/* 根节点只有一个开关：展开 = 显示 21 家二级单位，收起 = 只留根一行 */
+function orgTreeAllOpen(){ return state.orgTreeOpen!==false; }
+/* 树上列该单位名下全部三级单位（按 CSV 全量），本期无数据的排在最后、金额显示 — */
+function orgTreeSubs(u,subOrder){
+  var all=(u.subs||[]).slice(), used=(subOrder&&subOrder[u.id])||[];
+  used.forEach(function(s){if(all.indexOf(s)<0)all.push(s)});
+  return all;
 }
 function renderOrgTree(mrows){
   var box=document.getElementById('orgTreeBody'); if(!box)return;
-  var amtMap={}; groupAmt(mrows||[],orgOf).forEach(function(x){if(x.k)amtMap[x.k]=x.amt});
-  var sel=orgTreeSelList(), selMap={}, onTotal=0;
-  sel.forEach(function(id){selMap[id]=1});
+  /* 金额：二级单位合计 + 各三级单位（分公司）明细，均取当前矩阵行（含品类切片） */
+  var amtMap={}, subMap={}, subOrder={};
+  (mrows||[]).forEach(function(r){
+    var id=orgOf(r); if(!id)return;
+    var a=amtOf(r), s=r.sub||'未标注分公司';
+    amtMap[id]=(amtMap[id]||0)+a;
+    var o=subMap[id]||(subMap[id]={});
+    if(o[s]===undefined){o[s]=0;(subOrder[id]=subOrder[id]||[]).push(s)}
+    o[s]+=a;
+  });
+  var sel=orgTreeSelList(), selUnit={}, selSub={};
+  sel.forEach(function(t){var i=t.indexOf('|'); if(i<0)selUnit[t]=1; else selSub[t]=1;});
   var q=(state.orgTreeQ||'').trim().toLowerCase();
-  var o=state.orgTreeOpen, allOpen=orgTreeAllOpen();
-  var rootCnt=ORG_UNITS.filter(function(u){return selMap[u.id]}).length;
-  var rootCls=rootCnt===0?'':(rootCnt===ORG_UNITS.length?'on':'part');
+  var allOpen=orgTreeAllOpen(), subOpen=state.orgSubOpen||{};
+  /* 根计数：整单位全选记 on，仅部分三级被选记 part */
+  var onCnt=0, partCnt=0;
+  ORG_UNITS.forEach(function(u){
+    if(selUnit[u.id])onCnt++;
+    else if(Object.keys(selSub).some(function(t){return t.indexOf(u.id+'|')===0}))partCnt++;
+  });
+  var rootCls=onCnt===ORG_UNITS.length?'on':((onCnt||partCnt)?'part':'');
   var h='<div class="ot-node ot-root '+rootCls+'" data-org-root="1">'+
     '<span class="ot-caret'+(allOpen?' open':'')+'"></span><span class="ot-cb"></span>'+
     '<span class="ot-nm" title="'+esc(ORG_ROOT)+'">'+esc(ORG_ROOT)+'</span>'+
-    '<span class="ot-n">'+rootCnt+'/'+ORG_UNITS.length+'</span></div>';
-  ORG_TREE.forEach(function(g){
-    var units=g.units.filter(function(id){
-      if(!q)return true;
-      return (orgShort(id)+orgUnitName(id)).toLowerCase().indexOf(q)>=0;
-    });
-    if(!units.length)return;
-    var onCnt=g.units.filter(function(id){return selMap[id]}).length;
-    onTotal+=units.length;
-    var gOpen=q?true:((o&&o[g.id]===false)?false:true);
-    var cls=onCnt===0?'':(onCnt===g.units.length?'on':'part');
-    h+='<div class="ot-node ot-grp '+cls+'" data-grp="'+g.id+'">'+
-      '<span class="ot-caret'+(gOpen?' open':'')+'"></span><span class="ot-cb"></span>'+
-      '<span class="ot-nm" title="'+esc(g.name)+'">'+esc(g.name)+'</span>'+
-      '<span class="ot-n">'+onCnt+'/'+g.units.length+'</span></div>';
-    if(!gOpen)return;
-    units.forEach(function(id){
-      var v=amtMap[id]||0;
-      h+='<div class="ot-node ot-unit'+(selMap[id]?' on':'')+(q?' hit':'')+'" data-org="'+esc(id)+'">'+
-        '<span class="ot-caret leaf"></span><span class="ot-cb"></span>'+
-        '<span class="ot-nm" title="'+esc(orgUnitName(id))+'">'+esc(orgShort(id))+'</span>'+
-        '<span class="ot-n">'+(v?fm(v):'—')+'</span></div>';
+    '<span class="ot-n">'+onCnt+'/'+ORG_UNITS.length+'</span></div>';
+  /* 二级单位直接平铺在根下（顺序即用户给定顺序），每家可再展开其三级单位 */
+  var units=ORG_UNITS.filter(function(u){
+    if(!q)return true;
+    if((orgShort(u.id)+orgUnitName(u.id)).toLowerCase().indexOf(q)>=0)return true;
+    return orgTreeSubs(u,subOrder).some(function(s){
+      return (orgSubShort(u.id,s)+s).toLowerCase().indexOf(q)>=0;
     });
   });
-  if(!onTotal)h+='<div class="org-empty">没有匹配「'+esc(q)+'」的组织</div>';
+  if(allOpen)units.forEach(function(u){
+    var subs=orgTreeSubs(u,subOrder);
+    var subSelNames=subs.filter(function(s){return selSub[u.id+'|'+s]});
+    var uCls=selUnit[u.id]?'on':(subSelNames.length?'part':'');
+    var uOpen=q?true:!!subOpen[u.id];
+    var unitHit=!q||(orgShort(u.id)+orgUnitName(u.id)).toLowerCase().indexOf(q)>=0;
+    h+='<div class="ot-node ot-unit '+uCls+(q?' hit':'')+'" data-org="'+esc(u.id)+'">'+
+      '<span class="ot-caret'+(subs.length?(uOpen?' open':''):' leaf')+'"></span><span class="ot-cb"></span>'+
+      '<span class="ot-nm" title="'+esc(orgUnitName(u.id))+'">'+esc(orgShort(u.id))+'</span>'+
+      '<span class="ot-n">'+(amtMap[u.id]?fm(amtMap[u.id]):'—')+'</span></div>';
+    if(!uOpen)return;
+    /* 三级单位按金额降序；搜索时单位命中则全列，否则只列命中的三级 */
+    subs.slice().sort(function(a,b){return (subMap[u.id][b]||0)-(subMap[u.id][a]||0)}).forEach(function(s){
+      var sn=orgSubShort(u.id,s);
+      if(q&&!unitHit&&(sn+s).toLowerCase().indexOf(q)<0)return;
+      var on=selUnit[u.id]||selSub[u.id+'|'+s];
+      h+='<div class="ot-node ot-sub'+(on?' on':'')+'" data-org="'+esc(u.id)+'" data-org-sub="'+esc(s)+'">'+
+        '<span class="ot-caret leaf"></span><span class="ot-cb"></span>'+
+        '<span class="ot-nm" title="'+esc(s)+'">'+esc(sn)+'</span>'+
+        '<span class="ot-n">'+(subMap[u.id][s]?fm(subMap[u.id][s]):'—')+'</span></div>';
+    });
+  });
+  if(!units.length)h+='<div class="org-empty">没有匹配「'+esc(q)+'」的组织</div>';
   box.innerHTML=h;
   var cnt=document.getElementById('orgTreeCnt');
-  if(cnt)cnt.textContent=rootCnt===ORG_UNITS.length?('全部 '+ORG_UNITS.length):('已选 '+rootCnt+' / '+ORG_UNITS.length);
+  if(cnt)cnt.textContent=(!onCnt&&!partCnt)
+    ?('未选择 · 共 '+ORG_UNITS.length+' 个二级单位')
+    :(onCnt===ORG_UNITS.length&&!partCnt)
+      ?('全部 '+ORG_UNITS.length+' 个二级单位')
+      :('已选 '+(onCnt?onCnt+' 个二级单位':'')+(onCnt&&partCnt?' + ':'')+
+        (partCnt?partCnt+' 个二级单位的部分三级单位':''));
   var qx=document.getElementById('orgTreeQx');
   if(qx)qx.classList.toggle('on',!!q);
 }
@@ -3246,29 +3592,58 @@ function orgTreeRows(){
   state.paths.org=keep;
   return r;
 }
-/* 勾选结果写回 state.orgUnits：全选时归一为 null（与右侧矩阵、区域模块语义一致） */
+/* 勾选结果写回 state.orgUnits：token 为「单位 id」或「单位 id|三级单位名」，全选归一为 null */
 function orgTreeCommit(list){
   var all={}; ORG_UNITS.forEach(function(u){all[u.id]=1});
-  var uniq=[]; list.forEach(function(id){if(all[id]&&uniq.indexOf(id)<0)uniq.push(id)});
-  state.orgUnits=(uniq.length===ORG_UNITS.length)?null:uniq;
+  var uniq=[]; list.forEach(function(t){
+    if(!t)return;
+    var p=t.split('|');
+    if(!all[p[0]])return;
+    if(uniq.indexOf(t)<0)uniq.push(t);
+  });
+  var fullUnits=0;
+  ORG_UNITS.forEach(function(u){if(uniq.indexOf(u.id)>=0)fullUnits++});
+  state.orgUnits=(fullUnits===ORG_UNITS.length)?null:uniq;
   renderOrgHeat(rowsFor('org'));
 }
+/* 点二级单位：整选/取消整选，并清掉该单位下的三级 token（父级状态覆盖子级） */
 function orgTreeToggleUnit(id){
-  var cur=orgTreeSelList(), i=cur.indexOf(id);
-  if(i>=0)cur.splice(i,1); else cur.push(id);
-  orgTreeCommit(cur);
+  var cur=orgTreeSelList();
+  var kids=cur.filter(function(t){return t.indexOf(id+'|')===0});
+  var next=cur.filter(function(t){return t!==id&&t.indexOf(id+'|')!==0});
+  if(cur.indexOf(id)<0&&!kids.length)next.push(id);   /* 当前未选 → 整选；否则整组取消 */
+  orgTreeCommit(next);
 }
-function orgTreeToggleGroup(g){
-  var cur=orgTreeSelList(), onCnt=g.units.filter(function(id){return cur.indexOf(id)>=0}).length;
-  var next;
-  if(onCnt===g.units.length)next=cur.filter(function(id){return g.units.indexOf(id)<0});
-  else{next=cur.slice(); g.units.forEach(function(id){if(next.indexOf(id)<0)next.push(id)})}
+/* 点三级单位：父级整选时先拆成其余三级，再把该三级切掉；否则单纯切换该三级 */
+function orgTreeToggleSub(id,name){
+  var cur=orgTreeSelList(), tok=id+'|'+name, next;
+  if(cur.indexOf(id)>=0){
+    var all={};
+    orgTreeRows().forEach(function(r){if(orgOf(r)===id&&r.sub)all[r.sub]=1});
+    next=cur.filter(function(t){return t!==id});
+    Object.keys(all).forEach(function(s){if(s!==name&&next.indexOf(id+'|'+s)<0)next.push(id+'|'+s)});
+  }else{
+    next=cur.slice();
+    var k=next.indexOf(tok);
+    if(k>=0)next.splice(k,1); else next.push(tok);
+  }
   orgTreeCommit(next);
 }
 /* 组织是否命中：null = 全选；空数组 = 一个都没选（树里全部取消勾选），必须与全选区分开 */
 function orgSelIds(orgAll){
-  if(state.orgUnits===null||state.orgUnits===undefined)return orgAll.slice();
-  return orgAll.filter(function(id){return state.orgUnits.indexOf(id)>=0});
+  var s=state.orgUnits;
+  if(s===null||s===undefined)return orgAll.slice();
+  return orgAll.filter(function(id){
+    return s.indexOf(id)>=0||s.some(function(t){return t.indexOf(id+'|')===0});
+  });
+}
+/* 行级命中：勾整单位 → 该单位所有行；只勾三级 → 只算该三级所在行 */
+function orgRowHit(r){
+  var s=state.orgUnits;
+  if(s===null||s===undefined)return true;
+  var id=orgOf(r); if(!id)return false;
+  if(s.indexOf(id)>=0)return true;
+  return s.indexOf(id+'|'+(r.sub||''))>=0;
 }
 function renderOrgHeat(rows){
   var note=document.getElementById('orgNote');
@@ -3284,7 +3659,7 @@ function renderOrgHeat(rows){
   var orgAll=orgKeys(mrows), brandAll=allBrands(mrows);
   var orgSel=orgSelIds(orgAll);
   var brandSel=selected(state.orgBrands,brandAll);
-  var view=mrows.filter(function(r){return orgSel.indexOf(orgOf(r))>=0});
+  var view=mrows.filter(orgRowHit);               /* 勾整单位取该单位全部行，只勾三级则只取该三级 */
   var keys=orgKeys(view);
   /* V1.12：组织改由左侧树勾选，勾空时右侧给出可恢复的空态，而不是渲染一张无行的表 */
   document.getElementById('cOrg').innerHTML=orgSel.length
@@ -3301,12 +3676,56 @@ function renderOrgHeat(rows){
 /* V1.9 组织名简写：剥掉「中建三局集团 / 中建三局 / 中建」与「有限责任公司 / 有限公司 / 公司」等通用前后缀，
    单行 chips 更紧凑；全称仍放在 title 里，悬浮可查 */
 function orgShort(id){
+  var u=ORG_UNITS.filter(function(x){return x.id===id})[0];
+  if(u&&u.short)return u.short;             /* 真实组织表已给出简称，优先使用 */
   var n=orgUnitName(id), s=n;
+  /* 只剥「有限公司 / 有限责任公司」，保留「公司」——用户给的名称本身已是简称，
+     再砍尾会把「一公司」变成「一」，chips 与表头就没法读了 */
   s=s.replace(/中建三局集团/g,'').replace(/中建三局/g,'').replace(/^中建/g,'')
-     .replace(/有限责任公司/g,'').replace(/有限公司/g,'').replace(/公司$/,'');
+     .replace(/有限责任公司$/,'').replace(/有限公司$/,'');
   s=s.replace(/^[（(]([^）)]*)[）)]/,'$1');   /* 「（深圳）」「（山东）建设」→「深圳」「山东建设」 */
   s=s.trim();
   return s||n;
+}
+/* 三级单位展示名：去掉二级单位全称前缀与通用公司前后缀，只留业务可读部分。
+   全名仍是勾选 token 与 title；同名不做合并——源表里可能是不同法人。 */
+var _ORG_SUB_SHORT={};
+function orgSubShort(id,sub){
+  var k=id+'|'+sub; if(_ORG_SUB_SHORT[k])return _ORG_SUB_SHORT[k];
+  var u=ORG_UNITS.filter(function(x){return x.id===id})[0], s=String(sub||'');
+  if(u){
+    var cands=[], nm0=u.legal||u.name;
+    if(nm0)cands.push(nm0);
+    if(u.name&&u.name!==nm0)cands.push(u.name);
+    var base=nm0.replace(/中建三局集团有限公司/,'').replace(/中建三局集团/,'').replace(/中建三局/,'');
+    if(base&&base!==nm0)cands.push(base);
+    cands.sort(function(a,b){return b.length-a.length});
+    for(var i=0;i<cands.length;i++){
+      var pf=cands[i];
+      if(pf&&s.indexOf(pf)===0&&s.length>pf.length){s=s.slice(pf.length);break}
+    }
+  }
+  var PFX=['中国建筑第三工程局有限公司','中国建筑第三工程局','武汉中建三局',
+           '基础设施事业部（铁投公司）',
+           '中建三局集团有限公司','中建三局集团','中建三局'];
+  for(var j=0;j<PFX.length;j++){
+    if(s.indexOf(PFX[j])===0&&s.length>PFX[j].length){s=s.slice(PFX[j].length);break}
+  }
+  /* 铁投系前缀统一缩成「铁投」，避免同一单位下出现两个「直管项目」 */
+  s=s.replace(/^中建铁路投资建设集团/,'铁投集团').replace(/^中建铁投集团/,'铁投').replace(/^中建铁投/,'铁投');
+  /* 基础设施事业部（铁投公司）旗下的法人名「中建三局基础设施建设投资有限公司」
+     展示时缩成「基建投」，便于「基建投（南方）」这类读法（前缀可能已被上一步剥掉） */
+  s=s.replace(/^(中建三局)?基础设施建设投资有限公司/,'基建投');
+  /* 纯括号后缀时补单位简称（绿色产业投资（华南）），避免只剩「（华南）」 */
+  if(u&&/^[（(][^）)]+[）)]$/.test(s)){
+    var sb=u.short.replace(/[（(][^）)]*[）)]/g,'').replace(/中建三局集团有限公司|中建三局集团|中建三局/g,'').replace(/有限责任公司|有限公司|公司/g,'').trim();
+    if(sb&&sb.length<=6)s=sb+s;
+  }
+  s=s.replace(/^[（(]([^）)]+)[）)](建设|投资建设)?有限公司$/,'（$1）公司')
+     .replace(/^[（(]([^）)]+)[）)](建设|投资建设)?$/,'（$1）')
+     .replace(/有限责任公司/g,'').replace(/有限公司/g,'')
+     .replace(/\s+/g,' ').replace(/^[\s-]+|[\s-]+$/g,'');
+  return _ORG_SUB_SHORT[k]=s||String(sub||'');
 }
 /* V1.6 组织名（id→name），全局供筛选弹窗 / 矩阵表头 / 触发器共用 */
 function orgUnitName(id){var u=ORG_UNITS.filter(function(x){return x.id===id})[0];return u?u.name:id}
@@ -4691,9 +5110,7 @@ document.getElementById('orgTreeBody').addEventListener('click',function(e){
   var onCaret=!!e.target.closest('.ot-caret');
   if(node.hasAttribute('data-org-root')){
     if(onCaret){
-      var allOpen=orgTreeAllOpen(), m={};
-      if(allOpen)ORG_TREE.forEach(function(g){m[g.id]=false});
-      state.orgTreeOpen=allOpen?m:null;
+      state.orgTreeOpen=orgTreeAllOpen()?false:null;
       renderOrgTree(orgTreeRows());
     }else{
       var cur=orgTreeSelList();
@@ -4701,18 +5118,18 @@ document.getElementById('orgTreeBody').addEventListener('click',function(e){
     }
     return;
   }
-  var gid=node.getAttribute('data-grp');
-  if(gid){
-    var g=ORG_TREE.filter(function(x){return x.id===gid})[0]; if(!g)return;
-    if(onCaret){
-      var o=state.orgTreeOpen||{}; o[gid]=(o[gid]===false);
-      state.orgTreeOpen=o;
-      renderOrgTree(orgTreeRows());
-    }else orgTreeToggleGroup(g);
+  var id=node.getAttribute('data-org');
+  if(!id)return;
+  var sub=node.getAttribute('data-org-sub');
+  if(sub!==null&&sub!==undefined&&sub!==''){orgTreeToggleSub(id,sub);return}
+  if(onCaret){                                    /* 单位左侧箭头：展开/收起三级单位 */
+    var m=state.orgSubOpen||{};
+    m[id]=!m[id];
+    state.orgSubOpen=m;
+    renderOrgTree(orgTreeRows());
     return;
   }
-  var id=node.getAttribute('data-org');
-  if(id)orgTreeToggleUnit(id);
+  orgTreeToggleUnit(id);
 });
 document.getElementById('orgTreeQ').addEventListener('input',function(e){
   state.orgTreeQ=e.target.value;
@@ -5095,10 +5512,6 @@ document.getElementById('mmOrgTree').addEventListener('click',function(e){
     if(node.hasAttribute('data-org-root')){
       mmOrgOpenMap['__root']=(mmOrgOpenMap['__root']===false);
       renderMMOrgTree();
-    }else if(node.hasAttribute('data-grp')){
-      var gk='g:'+node.getAttribute('data-grp');
-      mmOrgOpenMap[gk]=(mmOrgOpenMap[gk]===false);
-      renderMMOrgTree();
     }else if(uid&&sub===null){
       mmOrgOpenMap['u:'+uid]=!mmOrgOpenMap['u:'+uid];
       renderMMOrgTree();
@@ -5106,7 +5519,6 @@ document.getElementById('mmOrgTree').addEventListener('click',function(e){
     return;
   }
   if(node.hasAttribute('data-org-root')){mmOrgToggleAll();return}
-  if(node.hasAttribute('data-grp')){mmOrgToggleGroup(node.getAttribute('data-grp'));return}
   if(sub!==null&&sub!==undefined){mmOrgToggleSub(uid,sub);return}
   if(uid){mmOrgToggleUnit(uid)}
 });
@@ -5222,16 +5634,16 @@ function selfTest(){
   var chKeys=groupAmt(all,function(r){return r.channel}).map(function(x){return x.k});
   var chAllow={集采:1,单采:1,商城:1};
   var channelOk=chKeys.length===3&&chKeys.every(function(k){return !!chAllow[k]});
-  /* V1.12：组织矩阵改为「左侧组织树 + 右侧矩阵」——树的三级结构完整（1 根 + 6 板块 + 43 单位）、
-     分组配置覆盖全部单位、品牌/品类筛选行与展开面板齐备且默认收起 */
+  /* V1.46：组织矩阵改为「左侧组织树 + 右侧矩阵」——树为 1 根 + 21 家二级单位（无业务板块层）、
+     单位数量与配置一致、品牌/品类筛选行与展开面板齐备且默认收起 */
   var treeBody=document.getElementById('orgTreeBody');
   var ofDomOk=!!treeBody&&!!document.getElementById('orgBrandPanel')&&
     !!document.getElementById('orgBrandSelChips')&&!!document.getElementById('orgBrandOpen')&&
     !!document.getElementById('orgCatClear')&&!!document.getElementById('orgBrandCat')&&
     document.getElementById('orgBrandPanel').hidden===true&&
-    ORG_TREE_OK&&ORG_TREE.length>=2&&
+    ORG_UNITS_OK&&ORG_UNITS.length>1&&
     !!treeBody.querySelector('[data-org-root]')&&
-    treeBody.querySelectorAll('.ot-grp').length===ORG_TREE.length&&
+    treeBody.querySelectorAll('.ot-grp').length===0&&
     treeBody.querySelectorAll('.ot-unit').length===ORG_UNITS.length;
   var beforeOrg=MODULES.map(function(m){return rowsFor(m).length});
   var keepU=state.orgUnits;
