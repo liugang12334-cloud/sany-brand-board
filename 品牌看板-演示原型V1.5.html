@@ -2563,8 +2563,8 @@ function bandCurBlock(rows,name,note,widthEl,mod){
   /* 图的宽度跟随所在模块的宽度（面板随窗口伸缩），保证字号不被缩放；widthEl 默认为看板页的价格带模块 */
   var box=widthEl||document.getElementById('cBand');
   var full=Math.max(360,((box&&box.clientWidth)||980)-26);
-  /* V1.53：宽屏左图右卡；V1.57：图宽封顶在 880 基础上再缩减 30% → 616，小屏（<1080）卡片在上、图在下 */
-  var CAP=616, wide=full>=1080;
+  /* V1.53：宽屏左图右卡；V1.57：图宽封顶在 880 基础上缩减 30% → 616；V1.58：再扩大 15% → 708，小屏（<1080）卡片在上、图在下 */
+  var CAP=708, wide=full>=1080;
   var w=wide?Math.max(380,Math.min(CAP,full-320-18)):Math.min(CAP,full);
   var body='';
   if(d){
