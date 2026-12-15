@@ -67,8 +67,9 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 /* V1.5 分布曲线开关 + 曲线描边 */
 .band-histo .kdeline,.band-histo .lnline{pointer-events:none}
 .band-hint{margin-top:4px;font-size:11px;color:var(--t3);line-height:1.6}
-.dist-cell{min-width:140px}
-.dist-cell svg{display:block;width:100%;height:24px}
+.dist-cell{width:184px;min-width:184px}
+.dist-cell .ruler-wrap{width:168px;max-width:100%}
+.dist-cell svg{display:block;width:100%;height:auto}
 .band-tbl td.band-main{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
 .band-tbl td.band-main .u{font-weight:400;color:var(--t3);font-size:10.5px;margin-left:2px}
 .band-tbl .share-bar{display:inline-block;width:30px;height:5px;border-radius:3px;background:var(--line2);vertical-align:middle;margin-right:5px;overflow:hidden}
@@ -2380,26 +2381,33 @@ function bandItems(rows,f,nameFn){
             why:units.length>1?'含 '+units.length+' 个计量单位，单价不可比':'样本不足（少于 3 条）'};
   });
 }
-/* 行内迷你分布：与上方直方图同一分箱，最高箱实心；横向铺满单元格 */
+/* 行内价格尺（V1.5 方案 A）：用真实价格刻度画一条横尺。
+   浅灰轨道 = 最低~最高价格范围；浅蓝段 = P25–P75（中间一半样本）；
+   深蓝段 = 主流价格区间；白点 = 金额加权均价位置；两端标注价格刻度。 */
 function bandMiniDist(d){
   if(!d)return '';
-  var n=d.bins.length,W=120,H=24,bw=W/n,gap=Math.min(2,bw*.2),max=0;
-  d.bins.forEach(function(b){if(b[d.key]>max)max=b[d.key]}); max=max||1;
+  var W=176,H=44,T=10,B=W-10,x0=d.lo,x1=d.hi;
+  if(!(x1>x0))return '';
+  function X(v){v=Math.max(x0,Math.min(x1,v));return T+(B-T)*(v-x0)/(x1-x0)}
   var s='';
-  d.bins.forEach(function(b,i){
-    var h=Math.max(1,(H-4)*b[d.key]/max),pk=i===d.peak,inMain=i>=d.ml&&i<=d.mr;
-    s+='<rect x="'+(i*bw+gap/2).toFixed(1)+'" y="'+(H-2-h).toFixed(1)+'" width="'+Math.max(1.5,bw-gap).toFixed(1)+
-       '" height="'+h.toFixed(1)+'" rx="1" fill="#1668B8" opacity="'+(pk?1:(inMain?.5:.24))+'"/>';
-  });
-  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+s+'</svg>';
+  s+='<rect x="'+T+'" y="18" width="'+(B-T).toFixed(1)+'" height="6" rx="3" fill="#E1E8EF"/>';
+  var x25=X(d.p25),x75=X(d.p75),xm=X(d.mainLo),xM=X(d.mainHi),xa=X(d.avg);
+  s+='<rect x="'+x25.toFixed(1)+'" y="14" width="'+Math.max(3,x75-x25).toFixed(1)+'" height="14" rx="4" fill="#BDD5EC"/>';
+  s+='<rect x="'+xm.toFixed(1)+'" y="10" width="'+Math.max(4,xM-xm).toFixed(1)+'" height="22" rx="5" fill="#1668B8"/>';
+  s+='<line x1="'+xa.toFixed(1)+'" y1="7" x2="'+xa.toFixed(1)+'" y2="35" stroke="#fff" stroke-width="2"/>'+
+     '<circle cx="'+xa.toFixed(1)+'" cy="21" r="3.6" fill="#fff" stroke="#0B4C8C" stroke-width="1.6"/>';
+  s+='<text x="'+T+'" y="41" font-size="10" fill="#7C8B9A">'+fpx(d.lo)+'</text>'+
+     '<text x="'+B+'" y="41" font-size="10" fill="#7C8B9A" text-anchor="end">'+fpx(d.hi)+'</text>';
+  return '<div class="ruler-wrap"><svg class="band-ruler" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="价格尺：'+
+    fpx(d.lo)+'到'+fpx(d.hi)+'，主流区间'+fpx(d.mainLo)+'到'+fpx(d.mainHi)+'">'+s+'</svg></div>';
 }
-/* 价格带清单：名称 · 价格分布（迷你柱）· 主流区间 · 区间占比 · 加权均价 · 样本 · 结算金额。
+/* 价格带清单：名称 · 价格尺 · 主流区间 · 区间占比 · 加权均价 · 样本 · 结算金额。
    原「最低/P25/中位/P75/最高」收进分布格的悬浮提示，首屏只留业务能直接用的几列 */
 function bandList(items,nameTitle,opts){
   opts=opts||{};
   if(!items.length)return '<div class="empty">当前筛选下无数据</div>';
   var h='<div class="tbl-scroll"><table class="dt band-tbl"><thead><tr><th>'+esc(nameTitle)+'</th>'+
-    '<th class="dist-cell">价格分布（按'+metricLabel(state.bandMetric)+'）</th>'+
+    '<th class="dist-cell" title="横条两端为价格范围；浅蓝段为中间一半样本（P25–P75）；深蓝段为主流价格区间；白点为加权均价">价格分布（按'+metricLabel(state.bandMetric)+'）</th>'+
     '<th>主流价格区间</th><th class="r">区间占比</th><th class="r">加权均价</th>'+
     '<th class="r">样本</th><th class="r">结算金额</th></tr></thead><tbody>';
   items.forEach(function(it){
@@ -2530,7 +2538,7 @@ function renderBand(){
   if(state.bandPage>pages)state.bandPage=pages;
   if(state.bandPage<1)state.bandPage=1;
   var pageItems=items.slice((state.bandPage-1)*size,state.bandPage*size);
-  h+='<div class="band-sub">'+title+'<span class="ps">'+(hint?hint+'；':'')+'每行按自身价格范围独立分箱，柱高为该区间的'+metricLabel(state.bandMetric)+'占比</span></div>'+
+  h+='<div class="band-sub">'+title+'<span class="ps">'+(hint?hint+'；':'')+'价格尺：浅灰条为首尾价格范围，浅蓝段为 P25–P75，深蓝段为主流价格区间，白点为加权均价（按'+metricLabel(state.bandMetric)+'）</span></div>'+
      bandList(pageItems,listTitle);
   if(total>size)h+='<div class="pager band-pager" id="bandPager">'+pagerHTML(total,state.bandPage,size,[10,20,50,100])+'</div>';
   document.getElementById('cBand').innerHTML=h;
@@ -2596,7 +2604,7 @@ function renderDBand(){
     items.forEach(function(it){it.attr=bandRowAttr('l2',it.key)});
   }
   h+=cur?bandCurBlock(cur,bandPath(b.c1,b.c2),'',body):'';
-  h+='<div class="band-sub">'+title+'<span class="ps">'+(hint?hint+'；':'')+'每行按自身价格范围独立分箱，柱高为该区间的'+metricLabel(state.bandMetric)+'占比</span></div>'+bandList(items,listTitle);
+  h+='<div class="band-sub">'+title+'<span class="ps">'+(hint?hint+'；':'')+'价格尺：浅灰条为首尾价格范围，浅蓝段为 P25–P75，深蓝段为主流价格区间，白点为加权均价（按'+metricLabel(state.bandMetric)+'）</span></div>'+bandList(items,listTitle);
   h+='<div style="margin-top:8px;font-size:11.5px"><span class="link" id="dGoBand">到看板「品类价格带」查看全部品牌 ›</span></div>';
   body.innerHTML=h;
 }
