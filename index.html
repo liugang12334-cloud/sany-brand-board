@@ -68,8 +68,7 @@ table.dt.band-tbl th .qh{vertical-align:-1px}
 #qtip b{color:#FFD08A;font-weight:600}
 .band-cur .bc-hd .bc-n .qh{vertical-align:-1px}
 .band-kpi .kv{margin-top:3px;font-size:13px;font-weight:650;color:var(--txt);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.band-kpi.hi{border-color:#C9DDF0;background:var(--blue-bg)}
-.band-kpi.hi .kv{color:var(--blue)}
+/* V1.56 六张指标卡统一白底浅边框，不再单独高亮第一张 */
 .band-kpi .ku{font-size:10.5px;color:var(--t3);font-weight:500;margin-left:3px}
 /* V1.53 价格带：宽屏时直方图与 KPI 卡片左右并排，图宽封顶，避免拉成 1400px 横条 */
 /* V1.54 价格带：左侧指标卡（2×3）+ 右侧直方图；窄屏时卡片 3×2 在上、图在下 */
@@ -2480,7 +2479,7 @@ function bandCurBlock(rows,name,note,widthEl){
   if(d){
     var bwid=(d.hi-d.lo)/d.bins.length;
     var kpis='<div class="band-kpis">'+
-      '<div class="band-kpi hi"><div class="kl"><span class="kt">主流价格区间</span>'+qh(tips.main)+'</div><div class="kv">'+fpx(d.mainLo)+'–'+fpx(d.mainHi)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
+      '<div class="band-kpi"><div class="kl"><span class="kt">主流价格区间</span>'+qh(tips.main)+'</div><div class="kv">'+fpx(d.mainLo)+'–'+fpx(d.mainHi)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
       '<div class="band-kpi"><div class="kl"><span class="kt">该区间'+metricLabel(d.metric)+'占比</span>'+qh(tips.share)+'</div><div class="kv">'+fp(d.mainShare)+'</div></div>'+
       '<div class="band-kpi"><div class="kl"><span class="kt">80% 金额集中区间</span>'+qh(tips.w80)+'</div><div class="kv">'+fpx(d.w10)+'–'+fpx(d.w90)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
       '<div class="band-kpi"><div class="kl"><span class="kt">最低–最高</span>'+qh(tips.range)+'</div><div class="kv">'+fprice(d.min)+'–'+fprice(d.max)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
