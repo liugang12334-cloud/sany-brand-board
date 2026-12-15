@@ -37,6 +37,26 @@ body{margin:0;background:var(--bg);color:var(--txt);
 .band-cur .bc-hd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--txt2)}
 .band-cur .bc-hd b{font-size:13px;color:var(--txt)}
 .band-cur .bc-n{margin-left:auto;flex:none;font-size:11.5px;color:var(--t2);white-space:nowrap}
+.band-cur .bc-hd .bc-n{margin-left:12px}
+/* V1.57 分箱设置：弹出面板，可自定义分箱方式 / 箱数 / 价格范围 */
+.bin-wrap{position:relative;display:inline-flex;flex:none;flex-direction:column;align-items:flex-end}
+.bin-btn{flex:none;padding:2px 9px;font-size:11px;line-height:1.5;border:1px solid #C9D8E6;border-radius:6px;background:#fff;color:var(--t2);cursor:pointer;white-space:nowrap;font-family:inherit}
+.bin-btn:hover,.bin-btn.on{border-color:#8FB9E3;color:var(--blue);background:var(--blue-bg)}
+.bin-btn .bdot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--blue);margin-left:4px;vertical-align:1px}
+.bin-pop{position:absolute;right:0;top:100%;margin-top:6px;z-index:120;width:318px;padding:10px 12px;border:1px solid var(--line2);border-radius:9px;background:#fff;box-shadow:0 10px 28px rgba(15,30,45,.18);text-align:left;white-space:normal;font-weight:400}
+.bin-pop[hidden]{display:none}
+.bin-pop .bp-row{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.bin-pop .bp-l{flex:0 0 56px;font-size:11.5px;color:var(--t2)}
+.bin-pop .bp-seg{padding:1px;gap:2px}
+.bin-pop .bp-seg button{padding:2px 8px;font-size:11px}
+.bin-pop .bp-num{width:48px;height:24px;padding:0 4px;font-size:11.5px;border:1px solid var(--line2);border-radius:5px;color:var(--txt);font-variant-numeric:tabular-nums;text-align:center;font-family:inherit}
+.bin-pop .bp-num:disabled{background:#F6F8FA;color:var(--t3)}
+.bin-pop .bp-u{font-size:11.5px;color:var(--t3)}
+.bin-pop .bp-note{font-size:10.5px;color:var(--t3);line-height:1.65;margin:2px 0 8px}
+.bin-pop .bp-ft{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line2);padding-top:7px}
+.bin-pop .bp-cur{font-size:10.5px;color:var(--t2)}
+.bin-pop .bp-reset{border:0;background:none;color:var(--blue);font-size:11px;cursor:pointer;padding:0;white-space:nowrap;font-family:inherit}
+.bin-pop .bp-reset:hover{text-decoration:underline}
 .band-tip{font-size:12px;color:var(--t2);line-height:1.75}
 .band-sub{font-size:12.5px;font-weight:640;margin:4px 0 6px}
 .band-sub .ps{font-weight:400;margin-left:8px}
@@ -1906,6 +1926,10 @@ var state={
   bandPage:1, bandPageSize:20,
   /* V1.41 价格带口径：'amt' = 结算金额加权（默认）；'n' = 清单项数加权 */
   bandMetric:'amt',
+  /* V1.57 分箱规则自定义：mode = auto(自动) / equal(等宽) / log(对数)；n = 0 自动箱数，3–20 为手动箱数；
+     rng = p1p99(默认截尾 1%) / minmax(最小–最大)；binPop 记录当前打开“分箱设置”的模块（'' / 'band' / 'dBand'） */
+  bandBins:{mode:'auto',n:0,rng:'p1p99'},
+  binPop:'',
   /* V1.2 品牌详情页里的价格带模块的二级选择（每次打开详情时重置为该品牌金额最大的小类） */
   dBand:{c1:'',c2:''},
   /* V1.4 指标明细筛选：各维度多选（空数组 = 不限），只作用于明细表与 CSV 导出 */
@@ -2203,21 +2227,50 @@ function wquant(rows,p){
   for(var i=0;i<arr.length;i++){cum+=amtOf(arr[i]);if(cum>=tgt)return unitPrice(arr[i])}
   return unitPrice(arr[arr.length-1]);
 }
-/* 价格分箱边界：返回 {edges,lo,hi,log}；edges 长度 = 箱数 + 1；
-   target 为期望箱数（按样本量收缩，3 条样本不再硬切成 9 箱） */
-function distEdges(lo,hi,target){
+/* V1.57 分箱规则读取与默认值归一 */
+function bandBinCfg(){
+  var c=state.bandBins||{};
+  var n=Math.round(+c.n||0);
+  return {mode:(c.mode==='equal'||c.mode==='log')?c.mode:'auto',
+          n:n>0?Math.max(3,Math.min(20,n)):0,
+          rng:c.rng==='minmax'?'minmax':'p1p99'};
+}
+function bandBinsCustom(c){return c.mode!=='auto'||c.n>0||c.rng!=='p1p99'}
+function bandBinsDesc(c){
+  return (c.mode==='equal'?'等宽':c.mode==='log'?'对数':'自动')+' · '+
+    (c.n?('手动 '+c.n+' 箱'):'箱数自动')+' · '+(c.rng==='minmax'?'最小–最大':'P1–P99');
+}
+/* 价格分箱边界：返回 {edges,lo,hi,log,fixed}；edges 长度 = 箱数 + 1；
+   target 为期望箱数（按样本量收缩，3 条样本不再硬切成 9 箱）。
+   cfg（V1.57）：mode = auto/equal/log；n = 手动箱数（3–20，0 自动）；rng 在 priceDist 里处理。
+   - auto + 自动箱数：保持原规则（hi/lo>8 用 1/2/5×10ᵏ 对数边界，否则整齐步长等宽 3–12 箱）；
+   - 手动箱数：等宽 → 在 [lo,hi] 内等分为 n 箱；对数 → 按几何等比等分为 n 箱（对数空间等宽）；
+   - equal / log + 自动箱数：强制对应方式，箱数仍按原规则（等宽 3–12 箱或 1/2/5 边界）。 */
+function distEdges(lo,hi,target,cfg){
+  cfg=cfg||bandBinCfg();
   if(!(hi>lo))hi=lo*1.05+1;
-  var edges=[],i;
-  if(hi/lo>8){                                  /* 长尾：对数等宽，边界取整齐数 */
+  var edges=[],i,mode=cfg.mode||'auto',fixed=Math.max(0,Math.min(20,Math.round(+cfg.n||0)));
+  if(mode==='auto')mode=(hi/lo>8?'log':'equal');
+  if(fixed&&fixed>=2){
+    if(mode==='log'){
+      var fr=Math.pow(hi/lo,1/fixed);
+      for(i=1;i<fixed;i++)edges.push(lo*Math.pow(fr,i));
+      return {lo:lo,hi:hi,edges:[lo].concat(edges,[hi]),log:true,fixed:fixed,mode:'log'};
+    }
+    var fs=(hi-lo)/fixed;
+    for(i=1;i<fixed;i++)edges.push(lo+i*fs);
+    return {lo:lo,hi:hi,edges:[lo].concat(edges,[hi]),log:false,fixed:fixed,mode:'equal'};
+  }
+  if(mode==='log'){                             /* 长尾/对数：1/2/5 整齐边界，过多过少退回几何等分 8 箱 */
     var a=Math.floor(Math.log10(lo)), b=Math.ceil(Math.log10(hi));
     for(var e=a;e<=b;e++){[1,2,5].forEach(function(m){
       var v=m*Math.pow(10,e); if(v>lo*1.001&&v<hi*.999)edges.push(v);
     })}
-    if(edges.length<4||edges.length>13){        /* 整齐边界太少/太多时退回几何等宽 8 箱 */
+    if(edges.length<4||edges.length>13){
       edges=[]; var r=Math.pow(hi/lo,1/8);
       for(i=1;i<8;i++)edges.push(lo*Math.pow(r,i));
     }
-    return {lo:lo,hi:hi,edges:[lo].concat(edges,[hi]),log:true};
+    return {lo:lo,hi:hi,edges:[lo].concat(edges,[hi]),log:true,fixed:0,mode:'log'};
   }
   var tgt=Math.max(3,Math.min(12,target||10));
   var st=niceStep((hi-lo)/tgt), l2=Math.floor(lo/st)*st, h2=Math.ceil(hi/st)*st;
@@ -2225,19 +2278,20 @@ function distEdges(lo,hi,target){
   while(k>12&&guard++<20){st=niceStep(st*1.8);l2=Math.floor(lo/st)*st;h2=Math.ceil(hi/st)*st;k=Math.round((h2-l2)/st)}
   while(k<3&&guard++<40){st=niceStep(st*.5);l2=Math.floor(lo/st)*st;h2=Math.ceil(hi/st)*st;k=Math.round((h2-l2)/st)}
   edges=[]; for(i=1;i<k;i++)edges.push(l2+i*st);
-  return {lo:l2,hi:h2,edges:[l2].concat(edges,[h2]),log:false};
+  return {lo:l2,hi:h2,edges:[l2].concat(edges,[h2]),log:false,fixed:0,mode:'equal'};
 }
 /* 价格分布：metric = 'amt'（结算金额）/ 'n'（清单项数） */
-function priceDist(rows,metric){
+function priceDist(rows,metric,binCfg){
   var us=uniq(rows,function(r){return r.unit});
   if(us.length!==1)return null;
   var arr=rows.filter(function(r){return r.price>0&&r.qty>0});
   if(arr.length<3)return null;
+  var cfg=binCfg||bandBinCfg();
   var ps=arr.map(unitPrice).sort(function(x,y){return x-y});
-  var lo=percentile(ps,.01), hi=percentile(ps,.99);
+  var lo=cfg.rng==='minmax'?ps[0]:percentile(ps,.01), hi=cfg.rng==='minmax'?ps[ps.length-1]:percentile(ps,.99);
   if(!(hi>lo)){lo=ps[0];hi=ps[ps.length-1]}
   if(!(hi>lo))hi=lo*1.02+1;
-  var ed=distEdges(lo,hi,Math.round(Math.sqrt(arr.length))), E=ed.edges, n=E.length-1, bins=[];
+  var ed=distEdges(lo,hi,Math.round(Math.sqrt(arr.length)),cfg), E=ed.edges, n=E.length-1, bins=[];
   for(var i=0;i<n;i++)bins.push({lo:E[i],hi:E[i+1],amt:0,qty:0,cnt:0});
   arr.forEach(function(r){
     var v=unitPrice(r), idx;
@@ -2261,7 +2315,8 @@ function priceDist(rows,metric){
   }
   var mA=0,mC=0,mQ=0;
   for(var j=l;j<=r;j++){mA+=bins[j].amt;mC+=bins[j].cnt;mQ+=bins[j].qty}
-  return {bins:bins,edges:E,log:ed.log,unit:us[0],metric:metric==='n'?'n':'amt',key:key,n:arr.length,arr:arr,
+  return {bins:bins,edges:E,log:ed.log,fixed:ed.fixed||0,mode:ed.mode||'equal',rng:cfg.rng||'p1p99',
+    unit:us[0],metric:metric==='n'?'n':'amt',key:key,n:arr.length,arr:arr,
     lo:E[0],hi:E[n],peak:peak,ml:l,mr:r,mainLo:E[l],mainHi:E[r+1],
     mainShare:key==='sa'?mA/tAmt:key==='sn'?mC/arr.length:mQ/tQty,
     mainAmt:mA,mainCnt:mC,
@@ -2316,7 +2371,12 @@ function kdeSeries(d,G){
 /* 直方图：等宽柱展示每个价格区间的权重占比（对数分箱时箱宽不等，仍按等宽柱展示） */
 function bandHisto(d,W){
   if(!d)return '';
-  var n=d.bins.length, H=176, L=6, R=6, T=12, B=28, iw=W-L-R, bw=iw/n, gap=Math.min(10,bw*.22);
+  var n=d.bins.length, H=176, L=6, R=6, T=12, iw=W-L-R, bw=iw/n, gap=Math.min(10,bw*.22);
+  /* V1.57 刻度标签：箱很密（如自定义 15–20 箱）时字号缩小并上下错行排布，保证每个边界值都能完整显示且不重叠 */
+  var fs=bw>=36?10:(bw>=28?9:8.2), maxLab=0;
+  for(var lk=0;lk<=n;lk++)maxLab=Math.max(maxLab,String(fpx(d.edges[lk])).length);
+  /* 首尾标签贴边（占满半格以上），相邻中间标签居中：标签宽超过约 0.65 格就上下错行 */
+  var labW=maxLab*fs*.62+2, twoRow=bw<labW*1.55, B=twoRow?42:28;
   var max=0; d.bins.forEach(function(b){if(b[d.key]>max)max=b[d.key]}); max=max||1;
   var s='<line x1="'+L+'" y1="'+(H-B)+'" x2="'+(W-R)+'" y2="'+(H-B)+'" stroke="#E3E9EF"/>';
   /* 主流区间在坐标轴上用一段加粗蓝线标出，避免整块底色压住柱体 */
@@ -2374,11 +2434,11 @@ function bandHisto(d,W){
     s+='<line x1="'+xm.toFixed(1)+'" y1="'+(H-B-barH*.62).toFixed(1)+'" x2="'+xm.toFixed(1)+'" y2="'+(H-B)+'" stroke="#C2410C" stroke-width="1" stroke-dasharray="3 3" opacity=".75">'+
        '<title>金额加权中位价 '+fprice(d.w50)+'</title></line>';
   }
-  /* V1.55 x 轴刻度：全部箱边界都显示（首尾贴边对齐，内部居中）；刻度太密时缩小字号，避免数字重叠 */
-  var fs=bw>=36?10:(bw>=28?9:8.2);
+  /* V1.55 x 轴刻度：全部箱边界都显示（首尾贴边对齐，内部居中）；V1.57 过密时上下错行 */
   for(var k=0;k<=n;k++){
     var x=L+k*bw, anchor=k===0?'start':(k===n?'end':'middle');
-    s+='<text x="'+x.toFixed(1)+'" y="'+(H-9)+'" text-anchor="'+anchor+'" font-size="'+fs+'" fill="#8A99A8">'+fpx(d.edges[k])+'</text>';
+    var ty=(twoRow&&k%2===1)?(H-23):(H-9);
+    s+='<text x="'+x.toFixed(1)+'" y="'+ty+'" text-anchor="'+anchor+'" font-size="'+fs+'" fill="#8A99A8">'+fpx(d.edges[k])+'</text>';
   }
   return '<svg class="band-histo" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="价格分布直方图">'+s+'</svg>';
 }
@@ -2453,9 +2513,11 @@ function bandList(items,nameTitle,opts){
   return h+'</tbody></table></div>';
 }
 /* 当前块：三个业务指标 + 直方图 + 口径切换（结算金额 / 清单项数） */
-function bandCurBlock(rows,name,note,widthEl){
+function bandCurBlock(rows,name,note,widthEl,mod){
   var units=uniq(rows,function(r){return r.unit}), d=priceDist(rows,state.bandMetric);
+  mod=mod||'band';
   var tips=bandTips(state.bandMetric,'');
+  var bc=bandBinCfg(), bcCustom=bandBinsCustom(bc), popOpen=state.binPop===mod;
   var head='<div class="bc-hd"><b>当前：'+esc(name)+'</b>';
   if(d){
     head+='<span class="ps">'+fp(d.mainShare)+' 的'+metricLabel(d.metric)+'集中在 <span class="bdv">'+
@@ -2468,13 +2530,42 @@ function bandCurBlock(rows,name,note,widthEl){
   head+='<span class="seg bc-mode">'+
     '<button type="button" data-bm="amt" class="'+(state.bandMetric==='amt'?'on':'')+'">按结算金额</button>'+
     '<button type="button" data-bm="n" class="'+(state.bandMetric==='n'?'on':'')+'">按清单项数</button></span>';
+  /* V1.57 分箱设置：自定义分箱方式 / 箱数 / 价格范围，修改即时生效（看板与品牌详情共用同一份设置） */
+  if(d){
+    var curBins=Math.min(20,Math.max(3,d.bins.length));
+    var noteTxt=bc.n
+      ? ('手动 '+bc.n+' 箱：价格'+(bc.mode==='log'?'按几何等比等分':'按等宽等分')+'（自动方式下区间比 >8 时改用对数等比）')
+      : (bc.mode==='log'
+        ? '对数：按 1 / 2 / 5 × 10ᵏ 取整齐边界（内部边界 4–13 个，否则几何等分 8 箱）'
+        : bc.mode==='equal'
+          ? '等宽：按整齐步长分 3–12 箱（目标箱数 = √样本数）'
+          : '自动：区间比 ≤8 时按整齐步长等宽分 3–12 箱；>8 时按 1 / 2 / 5 × 10ᵏ 对数边界');
+    head+='<span class="bin-wrap"><button type="button" class="bin-btn'+(bcCustom||popOpen?' on':'')+'" data-bin-toggle="'+mod+'" title="自定义分箱方式、箱数与价格范围；当前：'+esc(bandBinsDesc(bc))+'">分箱设置'+(bcCustom?'<i class="bdot"></i>':'')+'</button>'+
+      '<div class="bin-pop" data-bin-pop'+(popOpen?'':' hidden')+'>'+
+        '<div class="bp-row"><span class="bp-l">分箱方式</span><span class="seg bp-seg">'+
+          '<button type="button" data-bin-mode="auto" class="'+(bc.mode==='auto'?'on':'')+'" title="按区间比自动选择：最高÷最低>8 用对数边界，否则整齐步长等宽">自动</button>'+
+          '<button type="button" data-bin-mode="equal" class="'+(bc.mode==='equal'?'on':'')+'" title="始终按等宽分箱">等宽</button>'+
+          '<button type="button" data-bin-mode="log" class="'+(bc.mode==='log'?'on':'')+'" title="始终按数量级（对数）分箱">对数</button>'+
+        '</span></div>'+
+        '<div class="bp-row"><span class="bp-l">箱数</span><span class="seg bp-seg">'+
+          '<button type="button" data-bin-n="0" class="'+(bc.n?'':'on')+'">自动</button>'+
+          '<button type="button" data-bin-n="fix" class="'+(bc.n?'on':'')+'">手动</button></span>'+
+          '<input type="number" class="bp-num" data-bin-num min="3" max="20" step="1" value="'+(bc.n||curBins)+'"'+(bc.n?'':' disabled')+' aria-label="手动箱数"><span class="bp-u">箱（3–20）</span></div>'+
+        '<div class="bp-row"><span class="bp-l">价格范围</span><span class="seg bp-seg">'+
+          '<button type="button" data-bin-rng="p1p99" class="'+(bc.rng==='p1p99'?'on':'')+'" title="两端各截去 1% 极端值作为分箱范围（极端值仍并入首末箱）">P1–P99</button>'+
+          '<button type="button" data-bin-rng="minmax" class="'+(bc.rng==='minmax'?'on':'')+'" title="用样本实际最小值与最大值作为分箱范围">最小–最大</button>'+
+        '</span></div>'+
+        '<div class="bp-note">'+noteTxt+'</div>'+
+        '<div class="bp-ft"><span class="bp-cur">当前：'+esc(bandBinsDesc(bc))+'</span><button type="button" class="bp-reset" data-bin-reset>恢复默认</button></div>'+
+      '</div></span>';
+  }
   head+='<span class="bc-n">样本 '+(d?d.n:rows.length)+qh(tips.sample)+'</span></div>';
   /* 图的宽度跟随所在模块的宽度（面板随窗口伸缩），保证字号不被缩放；widthEl 默认为看板页的价格带模块 */
   var box=widthEl||document.getElementById('cBand');
   var full=Math.max(360,((box&&box.clientWidth)||980)-26);
-  /* V1.53：图宽封顶（≤880），宽屏时 KPI 卡片改放右侧竖排，小屏（<1080）保持卡片在上、图在下 */
-  var wide=full>=1080;
-  var w=wide?Math.max(520,Math.min(880,full-320-18)):Math.min(960,full);
+  /* V1.53：宽屏左图右卡；V1.57：图宽封顶在 880 基础上再缩减 30% → 616，小屏（<1080）卡片在上、图在下 */
+  var CAP=616, wide=full>=1080;
+  var w=wide?Math.max(380,Math.min(CAP,full-320-18)):Math.min(CAP,full);
   var body='';
   if(d){
     var bwid=(d.hi-d.lo)/d.bins.length;
@@ -2486,10 +2577,11 @@ function bandCurBlock(rows,name,note,widthEl){
       '<div class="band-kpi"><div class="kl"><span class="kt">中位价</span>'+qh(tips.p50)+'</div><div class="kv">'+fprice(d.p50)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
       '<div class="band-kpi"><div class="kl"><span class="kt">加权均价</span>'+qh(tips.avg)+'</div><div class="kv">'+fprice(d.avg)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
       '</div>';
+    var binTxt=d.log?('对数'+(d.fixed?'等比':'等宽')+'，箱宽按数量级递增'):('箱宽约 '+fpx(bwid)+' '+esc(d.unit));
     body='<div class="band-split'+(wide?'':' narrow')+'">'+kpis+
       '<div class="band-plot" style="width:'+Math.round(w)+'px">'+bandHisto(d,w)+'</div></div>'+
-      '<div class="band-hint">共 '+d.bins.length+' 箱（'+(d.log?'对数等宽，箱宽按数量级递增':'箱宽约 '+fpx(bwid)+' '+esc(d.unit))+
-      '），柱高 = 该区间的'+metricLabel(d.metric)+'占比；橙色虚线为金额加权中位价 '+fprice(d.w50)+
+      '<div class="band-hint">共 '+d.bins.length+' 箱（'+binTxt+'；'+(d.rng==='minmax'?'范围取最小–最大':'范围截尾 P1–P99')+'）'+
+      (bcCustom?'，当前为自定义分箱':'')+'，柱高 = 该区间的'+metricLabel(d.metric)+'占比；橙色虚线为金额加权中位价 '+fprice(d.w50)+
       '，样本均价 '+fprice(d.avg)+'。'+
       (d.n>=40&&d.bins.length>=5?'深蓝曲线为分布走势线，只描形状、不做分布假设，柱体仍是唯一事实依据':'样本或分箱偏少（不足 40 条 / 5 箱），仅按柱体阅读')+
       '。极端值并入首末箱。</div>';
@@ -2635,7 +2727,7 @@ function renderDBand(){
     items=bandItems(rows,stdKeyOf,function(k){return esc(STD_L2[k].name)});
     items.forEach(function(it){it.attr=bandRowAttr('l2',it.key)});
   }
-  h+=cur?bandCurBlock(cur,bandPath(b.c1,b.c2),'',body):'';
+  h+=cur?bandCurBlock(cur,bandPath(b.c1,b.c2),'',body,'dBand'):'';
   h+='<div class="band-sub">'+title+'<span class="ps">'+(hint?hint+'；':'')+'每行按自身价格范围独立统计；最低/最高为样本实际极值，中位价按价格排序取 50% 位置，主流区间与占比按'+metricLabel(state.bandMetric)+'口径；悬浮「中位价」可看金额加权中位与分箱明细</span></div>'+bandList(items,listTitle);
   h+='<div style="margin-top:8px;font-size:11.5px"><span class="link" id="dGoBand">到看板「品类价格带」查看全部品牌 ›</span></div>';
   body.innerHTML=h;
@@ -5479,6 +5571,48 @@ document.addEventListener('click',function(e){
   state.bandMetric=v;
   renderBand();
   if(dCtx.name)renderDBand();
+});
+/* V1.57 分箱设置：打开/收起、切换方式·箱数·价格范围、恢复默认；修改后看板与品牌详情同步重绘 */
+function refreshBandViews(){ renderBand(); if(dCtx.name)renderDBand(); }
+document.addEventListener('click',function(e){
+  var t=e.target; if(!t||!t.closest)return;
+  var tg=t.closest('[data-bin-toggle]');
+  if(tg){
+    var md=tg.getAttribute('data-bin-toggle');
+    state.binPop=state.binPop===md?'':md;
+    refreshBandViews(); return;
+  }
+  var wrap=t.closest('.bin-wrap');
+  if(wrap){
+    var bmode=t.closest('[data-bin-mode]'), bn=t.closest('[data-bin-n]'), brng=t.closest('[data-bin-rng]'), rs=t.closest('[data-bin-reset]');
+    if(bmode){ state.bandBins.mode=bmode.getAttribute('data-bin-mode'); refreshBandViews(); return }
+    if(bn){
+      if(bn.getAttribute('data-bin-n')==='0'){ state.bandBins.n=0; }
+      else{
+        var inp=wrap.querySelector('[data-bin-num]');
+        var num=Math.round(+(inp&&inp.value)||0);
+        state.bandBins.n=Math.max(3,Math.min(20,num||8));
+      }
+      refreshBandViews(); return;
+    }
+    if(brng){ state.bandBins.rng=brng.getAttribute('data-bin-rng'); refreshBandViews(); return }
+    if(rs){ state.bandBins={mode:'auto',n:0,rng:'p1p99'}; refreshBandViews(); return }
+    return;
+  }
+  if(state.binPop){ state.binPop=''; refreshBandViews(); }
+});
+document.addEventListener('change',function(e){
+  var t=e.target;
+  if(!t||!t.matches||!t.matches('[data-bin-num]'))return;
+  var v=Math.round(+t.value||0);
+  if(!(v>=3))v=3; if(v>20)v=20;
+  state.bandBins.n=v;
+  var wrap=t.closest('.bin-wrap'), tg=wrap&&wrap.querySelector('[data-bin-toggle]');
+  if(tg)state.binPop=tg.getAttribute('data-bin-toggle');
+  refreshBandViews();
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&state.binPop){ state.binPop=''; refreshBandViews(); }
 });
 /* 品牌详情里的价格带：模块的下拉与行下钻（抽屉内容每次打开都会重建，所以用事件委托）；
    以及两个跳转：右侧小块 → 滚到下方价格带模块；价格带模块 → 看板页「品类价格带」（定位到该品牌并高亮） */
