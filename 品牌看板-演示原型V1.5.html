@@ -62,17 +62,17 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 .band-kpi.hi .kv{color:var(--blue)}
 .band-kpi .ku{font-size:10.5px;color:var(--t3);font-weight:500;margin-left:3px}
 /* V1.53 价格带：宽屏时直方图与 KPI 卡片左右并排，图宽封顶，避免拉成 1400px 横条 */
-.band-main{display:flex;gap:18px;align-items:stretch;margin:10px 0 6px}
-.band-main .band-plot{flex:0 0 auto;min-width:0;max-width:100%}
-.band-main .band-plot svg{display:block;width:100%;height:auto}
-.band-main .band-kpis{margin:0;flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:8px}
-.band-main .band-kpi{flex:1 1 0;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:7px 13px}
-.band-main .band-kpi .kv{margin-top:0}
-.band-main.narrow{flex-direction:column-reverse;gap:0}
-.band-main.narrow .band-plot{margin:0 auto}
-.band-main.narrow .band-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}
-.band-main.narrow .band-kpi{flex-direction:column;align-items:flex-start;justify-content:center;gap:0}
-.band-main.narrow .band-kpi .kv{margin-top:3px}
+/* V1.54 价格带：左侧指标卡（2×3）+ 右侧直方图；窄屏时卡片 3×2 在上、图在下 */
+.band-split{display:flex;gap:18px;align-items:stretch;margin:10px 0 6px}
+.band-split .band-plot{flex:0 0 auto;min-width:0;max-width:100%}
+.band-split .band-plot svg{display:block;width:100%;height:auto}
+.band-split .band-kpis{margin:0;flex:1 1 auto;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
+.band-split .band-kpi{display:flex;flex-direction:column;justify-content:center;gap:0;padding:6px 11px;min-width:0}
+.band-split .band-kpi .kv{margin-top:2px}
+.band-split.narrow{flex-direction:column;gap:0}
+.band-split.narrow .band-plot{margin:8px auto 0}
+.band-split.narrow .band-kpis{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto;margin:0}
+.band-split.narrow .band-kpi .kv{margin-top:3px}
 .band-histo{display:block;width:100%}
 .band-histo .hb{transition:opacity .12s}
 .band-histo .hb:hover{opacity:1}
@@ -2391,14 +2391,14 @@ function bandItems(rows,f,nameFn){
             why:units.length>1?'含 '+units.length+' 个计量单位，单价不可比':'样本不足（少于 3 条）'};
   });
 }
-/* 价格带清单（V1.5 九列版）：名称 · 最低–最高 · 中间一半（P25–P75）· 主流区间 · 区间占比 · 中位价 · 加权均价 · 样本 · 结算金额。
+/* 价格带清单（V1.5 九列版）：名称 · 最低–最高 · 常见价格范围（P25–P75）· 主流区间 · 区间占比 · 中位价 · 加权均价 · 样本 · 结算金额。
    不再放价格分布图；金额加权中位、分箱等明细收进「中位价」的悬浮提示 */
 function bandList(items,nameTitle,opts){
   opts=opts||{};
   if(!items.length)return '<div class="empty">当前筛选下无数据</div>';
   var h='<div class="tbl-scroll"><table class="dt band-tbl"><thead><tr><th>'+esc(nameTitle)+'</th>'+
     '<th title="样本中实际出现过的最低价与最高价">最低–最高</th>'+
-    '<th title="把样本按单价从低到高排序：P25 是 25% 位置的价格、P75 是 75% 位置的价格，中间一半样本落在其中">中间一半（P25–P75）</th>'+
+    '<th title="把样本按单价从低到高排：去掉最便宜和最贵的各 25%，中间一半样本落在的价格范围（P25–P75）">常见价格范围</th>'+
     '<th>主流价格区间</th><th class="r">区间占比</th>'+
     '<th class="r" title="按价格排序位于 50% 位置的价格，一半样本比它便宜、一半比它贵">中位价</th>'+
     '<th class="r">加权均价</th><th class="r">样本</th><th class="r">结算金额</th></tr></thead><tbody>';
@@ -2444,7 +2444,7 @@ function bandCurBlock(rows,name,note,widthEl){
   var full=Math.max(360,((box&&box.clientWidth)||980)-26);
   /* V1.53：图宽封顶（≤880），宽屏时 KPI 卡片改放右侧竖排，小屏（<1080）保持卡片在上、图在下 */
   var wide=full>=1080;
-  var w=wide?Math.max(520,Math.min(880,full-300-18)):Math.min(960,full);
+  var w=wide?Math.max(520,Math.min(880,full-320-18)):Math.min(960,full);
   var body='';
   if(d){
     var bwid=(d.hi-d.lo)/d.bins.length;
@@ -2452,9 +2452,12 @@ function bandCurBlock(rows,name,note,widthEl){
       '<div class="band-kpi hi" title="覆盖过半（≥50%）'+metricLabel(d.metric)+'的最窄连续价格区间"><div class="kl">主流价格区间</div><div class="kv">'+fpx(d.mainLo)+'–'+fpx(d.mainHi)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
       '<div class="band-kpi" title="该区间'+metricLabel(d.metric)+' ÷ 当前范围'+metricLabel(d.metric)+'"><div class="kl">该区间'+metricLabel(d.metric)+'占比</div><div class="kv">'+fp(d.mainShare)+'</div></div>'+
       '<div class="band-kpi" title="按金额加权，从 P10 到 P90 的价格范围，即八成结算金额落在其中"><div class="kl">80% 金额集中区间</div><div class="kv">'+fpx(d.w10)+'–'+fpx(d.w90)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
+      '<div class="band-kpi" title="样本中实际出现过的最低价与最高价"><div class="kl">最低–最高</div><div class="kv">'+fprice(d.min)+'–'+fprice(d.max)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
+      '<div class="band-kpi" title="把样本按单价从低到高排，排在一半位置的价格：一半样本比它便宜、一半比它贵"><div class="kl">中位价</div><div class="kv">'+fprice(d.p50)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
+      '<div class="band-kpi" title="总结算金额 ÷ 总结算数量，即按金额加权的平均单价"><div class="kl">加权均价</div><div class="kv">'+fprice(d.avg)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
       '</div>';
-    body='<div class="band-main'+(wide?'':' narrow')+'">'+
-      '<div class="band-plot" style="width:'+Math.round(w)+'px">'+bandHisto(d,w)+'</div>'+kpis+'</div>'+
+    body='<div class="band-split'+(wide?'':' narrow')+'">'+kpis+
+      '<div class="band-plot" style="width:'+Math.round(w)+'px">'+bandHisto(d,w)+'</div></div>'+
       '<div class="band-hint">共 '+d.bins.length+' 箱（'+(d.log?'对数等宽，箱宽按数量级递增':'箱宽约 '+fpx(bwid)+' '+esc(d.unit))+
       '），柱高 = 该区间的'+metricLabel(d.metric)+'占比；橙色虚线为金额加权中位价 '+fprice(d.w50)+
       '，样本均价 '+fprice(d.avg)+'。'+
