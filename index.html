@@ -66,9 +66,15 @@ table.dt.band-tbl tbody tr.clk{cursor:pointer}
 table.dt.band-tbl tbody tr.clk:hover{background:#F0F6FC}
 table.dt.band-tbl tbody tr.focus td{background:#FFF4E5}
 table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--orange)}
-/* V1.26 品类价格带分页条：贴在清单下方 */
-#bandPager{margin-top:8px;border:1px solid var(--line2);border-radius:8px;padding:7px 10px;background:#FBFCFE}
-#bandPager .pg-info{color:var(--t2)}
+/* V1.26 品类价格带分页条：贴在清单下方（看板页与下钻弹窗共用） */
+.band-pager{margin-top:8px;border:1px solid var(--line2);border-radius:8px;padding:7px 10px;background:#FBFCFE}
+.band-pager .pg-info{color:var(--t2)}
+/* V1.60 品类价格带下钻弹窗：点击列表行后在弹窗里展示下一级内容，原页面保持不变 */
+.modal.band-modal{width:1180px;height:88vh;max-width:94vw}
+.band-modal .mm-scroll{padding:12px 20px 20px}
+.modal-hd .bm-back{margin-left:auto;display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);background:#fff;color:var(--t2);font-size:12px;padding:3px 10px;border-radius:6px;cursor:pointer;font-family:inherit;align-self:center;white-space:nowrap}
+.modal-hd .bm-back:hover{border-color:#8FB9E3;color:var(--blue);background:var(--blue-bg)}
+.modal-hd .bm-back + .close{margin-left:8px}
 /* V1.41 价格带改造：金额加权分箱直方图 + 主流价格区间（替换四分位五刻度） */
 .band-cur .bc-hd .bc-mode{margin-left:auto;flex:none;padding:1px}
 .band-cur .bc-hd .bc-mode button{padding:2px 8px;font-size:11px}
@@ -1024,6 +1030,17 @@ table.sp-tbl .sp-bn:hover .sp-go{color:var(--blue)}
     <div class="mm-scroll" id="rankFullBrand"><div class="tbl-scroll"><table class="dt rank-dt rank-modal-dt" id="tRankFull"></table></div></div>
     <div id="rankFullCat" hidden></div>
   </div>
+</div>
+
+<!-- V1.60 品类价格带下钻弹窗：点击列表中的分类/规格行，在弹窗里展示下一级价格带内容，不替换原页面列表 -->
+<div class="mm-mask" id="bmMask"></div>
+<div class="modal band-modal" id="bmModal" role="dialog" aria-modal="true">
+  <div class="modal-hd">
+    <div><h2 id="bmTitle">品类价格带</h2><div class="alias" id="bmSub"></div></div>
+    <button type="button" class="bm-back" id="bmBack" title="返回上一层">‹ 返回列表</button>
+    <div class="close" id="bmClose">×</div>
+  </div>
+  <div class="modal-bd"><div class="mm-scroll" id="bmBody"></div></div>
 </div>
 
 <!-- V1.30 供应商详情弹窗（叠在供应商列表之上） -->
@@ -2625,17 +2642,17 @@ function topCatOf(rows){
   if(top){b.c1=stdOf(top.rows[0]).l1; b.c2=top.rows[0].std}
   return b;
 }
-function renderBand(){
-  var b=state.band, rows=bandRows();
-  var ctx=bandCtx(b,rows), cats=ctx.cats, scoped=ctx.scoped, hasSpec=ctx.hasSpec;
-  /* 品类控件与指标明细【全部品类】一致；物料/规格只来自该控件的筛选编码 */
-  setCatCtrl('bandCatTxt',cats);
-  /* V1.26：去掉「一级品类」价格带——顶层直接展示二级品类；点二级看该品类下物料/规格，点规格看各品牌 */
-  var catName=cats.map(function(c){return esc(catSelName(c))}).join('、');
+/* V1.60 价格带面板渲染（看板页与下钻弹窗共用）：传入品类筛选项、页码与每页条数，返回 HTML 与实际页码/总数 */
+function bandPanelHTML(cats,page,pageSize,opts){
+  opts=opts||{};
+  var rows=bandRows();
+  var b={cats:(cats||[]).slice(),focus:opts.focus||''};
+  var ctx=bandCtx(b,rows), cs=ctx.cats, scoped=ctx.scoped, hasSpec=ctx.hasSpec;
+  var catName=cs.map(function(c){return esc(catSelName(c))}).join('、');
   var h='', items, title, hint='', listTitle;
   var rowAttr=bandRowAttr;
   if(hasSpec){
-    h+=bandCurBlock(scoped,catName);
+    h+=bandCurBlock(scoped,catName,'',opts.widthEl,opts.mod||'band');
     title='所选物料/规格下各品牌的价格带'; hint='点击品牌查看详情';
     items=bandItems(scoped,brandOf,function(k){
       return k==='未识别品牌'?'<span class="miss">未识别品牌</span>':esc(k);
@@ -2647,8 +2664,8 @@ function renderBand(){
         (known?' data-band="brand" data-key="'+esc(it.key)+'" title="点击查看品牌详情"':'');
     });
     listTitle='品牌';
-  }else if(cats.length){
-    h+=bandCurBlock(scoped,catName);
+  }else if(cs.length){
+    h+=bandCurBlock(scoped,catName,'',opts.widthEl,opts.mod||'band');
     title='所选品类下各物料/规格的价格带'; hint='点击规格查看该规格下各品牌的价格带';
     items=bandItems(scoped,specKey,function(k){return esc(specName(k))});
     items.forEach(function(it){it.attr=rowAttr('spec',it.key)});
@@ -2660,17 +2677,60 @@ function renderBand(){
     items.forEach(function(it){it.attr=rowAttr('l2',it.key)});
     listTitle='二级品类';
   }
-  /* V1.26 分页：二级品类 1300+ 项、规格也可能上百项，统一按页展示（每页 10/20/50/100） */
-  var size=state.bandPageSize||20, total=items.length;
-  state.bandTotal=total;
+  var size=pageSize||20, total=items.length;
   var pages=Math.max(1,Math.ceil(total/size));
-  if(state.bandPage>pages)state.bandPage=pages;
-  if(state.bandPage<1)state.bandPage=1;
-  var pageItems=items.slice((state.bandPage-1)*size,state.bandPage*size);
-  h+='<div class="band-sub">'+title+qh(bandSubTip(hint))+'</div>'+
-     bandList(pageItems,listTitle);
-  if(total>size)h+='<div class="pager band-pager" id="bandPager">'+pagerHTML(total,state.bandPage,size,[10,20,50,100])+'</div>';
-  document.getElementById('cBand').innerHTML=h;
+  if(page>pages)page=pages;
+  if(page<1)page=1;
+  var pageItems=items.slice((page-1)*size,page*size);
+  h+='<div class="band-sub">'+title+qh(bandSubTip(hint))+'</div>'+bandList(pageItems,listTitle);
+  if(total>size)h+='<div class="pager band-pager">'+pagerHTML(total,page,size,[10,20,50,100])+'</div>';
+  return {html:h,total:total,page:page,pages:pages,hasSpec:hasSpec,cats:cs};
+}
+function renderBand(){
+  var b=state.band, rows=bandRows();
+  /* 品类控件与指标明细【全部品类】一致；物料/规格只来自该控件的筛选编码 */
+  var ctx=bandCtx(b,rows), cats=ctx.cats;
+  setCatCtrl('bandCatTxt',cats);
+  /* V1.26：去掉「一级品类」价格带——顶层直接展示二级品类；点二级看该品类下物料/规格，点规格看各品牌；
+     V1.60：行点击改为弹窗展示下一级内容（见 openBandModal），原页面不再切换 */
+  var res=bandPanelHTML(cats,state.bandPage,state.bandPageSize||20,{widthEl:document.getElementById('cBand'),mod:'band',focus:b.focus});
+  state.bandTotal=res.total;
+  state.bandPage=res.page;
+  document.getElementById('cBand').innerHTML=res.html;
+}
+/* V1.60 价格带下钻弹窗：列表行点击后弹窗展示下一级内容，不修改原页面 state.band，原列表保持不变；
+   弹窗内可继续下钻（二级品类 → 物料/规格 → 品牌），可「返回」逐层退回；点击品牌在其上叠加品牌详情抽屉 */
+var bandModal={open:false,cats:[],page:1,pageSize:20,total:0,hist:[],mod:'mBand'};
+function renderBandModal(){
+  if(!bandModal.open)return;
+  var body=document.getElementById('bmBody'); if(!body)return;
+  var res=bandPanelHTML(bandModal.cats,bandModal.page,bandModal.pageSize,{widthEl:body,mod:bandModal.mod});
+  bandModal.total=res.total; bandModal.page=res.page; bandModal.cats=res.cats;
+  var name=res.cats.map(function(c){return catSelName(c)}).join('、')||'全部品类';
+  document.getElementById('bmTitle').textContent=name+' · '+(res.hasSpec?'各品牌价格带':'物料/规格价格带');
+  document.getElementById('bmSub').textContent='共 '+res.total+' 条 · '+
+    (res.hasSpec?'点击品牌查看其完整详情':'点击规格查看该规格下各品牌的价格带')+' · 弹窗查看，原页面列表保持不变';
+  document.getElementById('bmBack').textContent=bandModal.hist.length?'‹ 返回上级':'‹ 返回列表';
+  body.innerHTML=res.html;
+  body.scrollTop=0;
+}
+function openBandModal(cats){
+  bandModal.open=true;
+  bandModal.cats=(cats||[]).slice();
+  bandModal.page=1; bandModal.hist=[]; bandModal.total=0;
+  if(state.binPop==='mBand')state.binPop='';
+  document.getElementById('bmMask').classList.add('on');
+  document.getElementById('bmModal').classList.add('on');
+  lockPage('bandModal');
+  renderBandModal();
+}
+function closeBandModal(){
+  if(!bandModal.open)return;
+  bandModal.open=false;
+  if(state.binPop==='mBand')state.binPop='';
+  document.getElementById('bmMask').classList.remove('on');
+  document.getElementById('bmModal').classList.remove('on');
+  unlockPage('bandModal');
 }
 /* 从品牌详情跳到看板页的价格带模块：定位到该品牌结算金额最大的 品类 › 小类，并在品牌价格带里高亮它 */
 function goBandFromBrand(name){
@@ -3211,7 +3271,7 @@ function unlockPage(k){
   if(!Object.keys(__locks).length)document.documentElement.classList.remove('wb-lock');
 }
 function anyModalOpen(){
-  return !!(spModal.open||monthModal.open||
+  return !!(spModal.open||monthModal.open||bandModal.open||
     document.getElementById('rankModal').classList.contains('on')||
     document.getElementById('suppModal').classList.contains('on')||
     document.getElementById('suppDetailModal').classList.contains('on')||
@@ -5535,7 +5595,7 @@ document.getElementById('nav').addEventListener('click',function(e){
 /* 品类价格带：品类多选控件（含第三级物料/规格）；清单行点击下钻 二级 → 物料/规格 → 品牌 */
 document.getElementById('cBand').addEventListener('click',function(e){
   /* V1.26 分页按钮（在清单下方）先于行点击处理 */
-  var pg=e.target.closest('#bandPager button[data-pg]');
+  var pg=e.target.closest('.band-pager button[data-pg]');
   if(pg&&!pg.disabled){
     var pv=parseInt(pg.getAttribute('data-pg'),10);
     if(!isNaN(pv)){state.bandPage=pv;renderBand()}
@@ -5549,10 +5609,48 @@ document.getElementById('cBand').addEventListener('click',function(e){
     }));
     return;
   }
-  b.focus=''; state.bandPage=1;
-  if(dim==='spec')b.cats=['spec|'+key];        /* 物料/规格 → 该规格下各品牌的价格带 */
-  else b.cats=[key];                            /* 二级品类（兼容旧的一级编码） */
-  renderBand();
+  /* V1.60：点击分类/规格行 → 弹窗展示下一级内容，原页面列表与筛选保持不变（不写 state.band） */
+  openBandModal(dim==='spec'?['spec|'+key]:[key]);
+});
+/* V1.60 价格带下钻弹窗：分页 / 继续下钻 / 返回 / 关闭 */
+document.getElementById('bmBody').addEventListener('click',function(e){
+  var pg=e.target.closest('.band-pager button[data-pg]');
+  if(pg&&!pg.disabled){
+    var pv=parseInt(pg.getAttribute('data-pg'),10);
+    if(!isNaN(pv)){bandModal.page=pv;renderBandModal()}
+    return;
+  }
+  var row=e.target.closest('[data-band]'); if(!row)return;
+  var dim=row.getAttribute('data-band'), key=row.getAttribute('data-key');
+  if(dim==='brand'){
+    openBrand(key,bandRows().filter(function(r){
+      return !bandModal.cats.length||bandModal.cats.some(function(c){return mmCatMatch(r,c)});
+    }));
+    return;
+  }
+  bandModal.hist.push({cats:bandModal.cats.slice(),page:bandModal.page});
+  bandModal.cats=dim==='spec'?['spec|'+key]:[key];
+  bandModal.page=1;
+  renderBandModal();
+});
+document.getElementById('bmBody').addEventListener('change',function(e){
+  var s=e.target.closest('[data-pg-size]');
+  if(s){bandModal.pageSize=+s.value||20;bandModal.page=1;renderBandModal();return}
+  var j=e.target.closest('[data-pg-jump]');
+  if(j){
+    var pages=Math.max(1,Math.ceil((bandModal.total||0)/bandModal.pageSize));
+    var v=parseInt(j.value,10); if(!v)return;
+    bandModal.page=Math.min(pages,Math.max(1,v));
+    renderBandModal();
+  }
+});
+document.getElementById('bmClose').addEventListener('click',closeBandModal);
+document.getElementById('bmMask').addEventListener('click',closeBandModal);
+document.getElementById('bmBack').addEventListener('click',function(){
+  if(bandModal.hist.length){
+    var p=bandModal.hist.pop();
+    bandModal.cats=p.cats; bandModal.page=p.page; renderBandModal();
+  }else closeBandModal();
 });
 /* V1.26 价格带分页：每页条数 / 跳页 */
 document.getElementById('cBand').addEventListener('change',function(e){
@@ -5576,9 +5674,10 @@ document.addEventListener('click',function(e){
   state.bandMetric=v;
   renderBand();
   if(dCtx.name)renderDBand();
+  if(bandModal.open)renderBandModal();
 });
 /* V1.57 分箱设置：打开/收起、切换方式·箱数·价格范围、恢复默认；修改后看板与品牌详情同步重绘 */
-function refreshBandViews(){ renderBand(); if(dCtx.name)renderDBand(); }
+function refreshBandViews(){ renderBand(); if(dCtx.name)renderDBand(); if(bandModal.open)renderBandModal(); }
 document.addEventListener('click',function(e){
   var t=e.target; if(!t||!t.closest)return;
   var tg=t.closest('[data-bin-toggle]');
@@ -5617,7 +5716,7 @@ document.addEventListener('change',function(e){
   refreshBandViews();
 });
 document.addEventListener('keydown',function(e){
-  if(e.key==='Escape'&&state.binPop){ state.binPop=''; refreshBandViews(); }
+  if(e.key==='Escape'&&state.binPop){ state.binPop=''; refreshBandViews(); e.stopImmediatePropagation(); }
 });
 /* 品牌详情里的价格带：模块的下拉与行下钻（抽屉内容每次打开都会重建，所以用事件委托）；
    以及两个跳转：右侧小块 → 滚到下方价格带模块；价格带模块 → 看板页「品类价格带」（定位到该品牌并高亮） */
@@ -5722,6 +5821,7 @@ document.addEventListener('keydown',function(e){
   /* V1.25：抽屉可叠加在弹窗之上，先关最上层（抽屉），弹窗保持打开 */
   if(document.getElementById('mmOrgModal').classList.contains('on')){closeMMOrg();return}
   if(document.getElementById('drawer').classList.contains('on')){closeDrawer();return}
+  if(bandModal.open){closeBandModal();return}
   if(spModal.open){closeSpecModal();return}
   if(document.getElementById('suppDetailModal').classList.contains('on')){closeSuppDetail();return}
   if(document.getElementById('dfModal').classList.contains('on')){dfClose();return}
