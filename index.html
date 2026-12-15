@@ -56,7 +56,17 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 .band-cur .bc-hd .bdv{color:var(--blue);font-weight:650;font-variant-numeric:tabular-nums}
 .band-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 6px}
 .band-kpi{padding:7px 10px;border:1px solid var(--line2);border-radius:7px;background:#fff}
-.band-kpi .kl{font-size:10.5px;color:var(--t3);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band-kpi .kl{display:flex;align-items:center;gap:4px;font-size:10.5px;color:var(--t3);letter-spacing:.02em;min-width:0;white-space:nowrap}
+.band-kpi .kl .kt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.band-kpi .kl .qh{margin-left:0}
+/* V1.55 字段说明：问号图标 + 悬浮气泡（价格带指标卡 / 列表表头 / 样本数共用） */
+.qh{display:inline-flex;align-items:center;justify-content:center;flex:none;width:12px;height:12px;border:1px solid #B7C4D1;border-radius:50%;font-size:9px;font-weight:700;line-height:1;color:#7C8B9B;background:#fff;cursor:help;vertical-align:middle;margin-left:4px;user-select:none;-webkit-user-select:none;font-family:Arial,Helvetica,sans-serif}
+.qh:hover,.qh:focus,.qh.on{color:#1668B8;border-color:#1668B8;background:#EAF3FC;outline:none}
+table.dt.band-tbl th .qh{vertical-align:-1px}
+#qtip{position:fixed;left:0;top:0;z-index:99999;max-width:300px;padding:8px 11px;border-radius:7px;background:#22303F;color:#F3F6F9;font-size:11.5px;line-height:1.65;font-weight:400;letter-spacing:0;white-space:normal;text-align:left;box-shadow:0 8px 24px rgba(15,30,45,.24);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s}
+#qtip.on{opacity:1;visibility:visible}
+#qtip b{color:#FFD08A;font-weight:600}
+.band-cur .bc-hd .bc-n .qh{vertical-align:-1px}
 .band-kpi .kv{margin-top:3px;font-size:13px;font-weight:650;color:var(--txt);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .band-kpi.hi{border-color:#C9DDF0;background:var(--blue-bg)}
 .band-kpi.hi .kv{color:var(--blue)}
@@ -2365,11 +2375,12 @@ function bandHisto(d,W){
     s+='<line x1="'+xm.toFixed(1)+'" y1="'+(H-B-barH*.62).toFixed(1)+'" x2="'+xm.toFixed(1)+'" y2="'+(H-B)+'" stroke="#C2410C" stroke-width="1" stroke-dasharray="3 3" opacity=".75">'+
        '<title>金额加权中位价 '+fprice(d.w50)+'</title></line>';
   }
-  /* x 轴刻度：首尾全保留，中间取四等分位置，避免字号重叠 */
-  [0,Math.round(n*.25),Math.round(n*.5),Math.round(n*.75),n].forEach(function(k,i,arr){
-    var x=L+Math.min(n,k)*bw, anchor=i===0?'start':(i===4?'end':'middle');
-    s+='<text x="'+x.toFixed(1)+'" y="'+(H-9)+'" text-anchor="'+anchor+'" font-size="10" fill="#8A99A8">'+fpx(d.edges[Math.min(n,k)])+'</text>';
-  });
+  /* V1.55 x 轴刻度：全部箱边界都显示（首尾贴边对齐，内部居中）；刻度太密时缩小字号，避免数字重叠 */
+  var fs=bw>=36?10:(bw>=28?9:8.2);
+  for(var k=0;k<=n;k++){
+    var x=L+k*bw, anchor=k===0?'start':(k===n?'end':'middle');
+    s+='<text x="'+x.toFixed(1)+'" y="'+(H-9)+'" text-anchor="'+anchor+'" font-size="'+fs+'" fill="#8A99A8">'+fpx(d.edges[k])+'</text>';
+  }
   return '<svg class="band-histo" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="价格分布直方图">'+s+'</svg>';
 }
 
@@ -2391,17 +2402,36 @@ function bandItems(rows,f,nameFn){
             why:units.length>1?'含 '+units.length+' 个计量单位，单价不可比':'样本不足（少于 3 条）'};
   });
 }
+/* V1.55 字段说明：问号图标（悬浮/点击显示 data-tip 内容） */
+function qh(tip){return '<span class="qh" data-tip="'+tip+'" role="img" aria-label="字段说明">?</span>'}
+function bandTips(metric,nameTitle){
+  var ml=metricLabel(metric);
+  return {
+    name:'<b>'+esc(nameTitle)+'</b><br>按当前下钻层级分组，每行独立计算价格分布；可下钻的行点击可查看下一层级。',
+    main:'<b>主流价格区间</b><br>覆盖 ≥50% '+ml+' 的最窄连续价格段：从占比最高的价格箱出发，每次并入左右相邻箱中占比更大的一侧，直到累计占比 ≥50%。<br>计算：箱占比 = 箱内'+ml+' ÷ 当前范围总'+ml+'。',
+    share:'<b>该区间'+ml+'占比</b><br>主流价格区间内样本的'+ml+'合计 ÷ 当前范围全部样本的'+ml+'合计。<br>切换右上角口径（按结算金额 / 按清单项数）时同步变化。',
+    w80:'<b>80% 金额集中区间</b><br>按金额加权排序的 P10～P90 单价：把每笔结算按金额计权，去掉金额最低的 10% 和最高的 10%，中间八成结算金额落在这个区间。<br>作用：不受个别极高或极低价影响，看“钱主要花在什么价位”。',
+    range:'<b>最低–最高</b><br>当前范围内样本实际出现过的最低价与最高价（原始数据极值，未剔除异常值）。',
+    p50:'<b>中位价</b><br>把样本单价从低到高排列，位于 50% 位置（P50）的价格：一半样本比它便宜、一半比它贵。<br>作用：不受少数极高或极低价影响，比平均单价更稳健。',
+    avg:'<b>加权均价</b><br>总结算金额 ÷ 总结算数量（金额加权平均单价）。<br>与“平均单价”（各条单价简单平均）不同：采购金额越大，对加权均价影响越大。',
+    p2575:'<b>常见价格范围（P25–P75）</b><br>把样本按单价从低到高排列，取 P25 到 P75 之间的价格：去掉最便宜和最贵的各 25%，中间一半样本落在这个范围。<br>相比“最低–最高”更不受极端值影响，代表常态成交价。',
+    shareCol:'<b>区间占比</b><br>主流价格区间内样本的'+ml+' ÷ 该行全部样本的'+ml+'。进度条长度与占比一致。',
+    sample:'<b>样本</b><br>参与统计的有效清单条数（单价 > 0、数量 > 0，且计量单位一致；不足 3 条不计算价格分布）。',
+    amt:'<b>结算金额</b><br>该行全部有效样本的结算金额合计（不含税）。'
+  };
+}
 /* 价格带清单（V1.5 九列版）：名称 · 最低–最高 · 常见价格范围（P25–P75）· 主流区间 · 区间占比 · 中位价 · 加权均价 · 样本 · 结算金额。
-   不再放价格分布图；金额加权中位、分箱等明细收进「中位价」的悬浮提示 */
+   不再放价格分布图；金额加权中位、分箱等明细收进「中位价」的悬浮提示；V1.55 起每个字段后带【?】图标说明定义/算法 */
 function bandList(items,nameTitle,opts){
   opts=opts||{};
   if(!items.length)return '<div class="empty">当前筛选下无数据</div>';
-  var h='<div class="tbl-scroll"><table class="dt band-tbl"><thead><tr><th>'+esc(nameTitle)+'</th>'+
-    '<th title="样本中实际出现过的最低价与最高价">最低–最高</th>'+
-    '<th title="把样本按单价从低到高排：去掉最便宜和最贵的各 25%，中间一半样本落在的价格范围（P25–P75）">常见价格范围</th>'+
-    '<th>主流价格区间</th><th class="r">区间占比</th>'+
-    '<th class="r" title="按价格排序位于 50% 位置的价格，一半样本比它便宜、一半比它贵">中位价</th>'+
-    '<th class="r">加权均价</th><th class="r">样本</th><th class="r">结算金额</th></tr></thead><tbody>';
+  var tips=bandTips(state.bandMetric,nameTitle);
+  var h='<div class="tbl-scroll"><table class="dt band-tbl"><thead><tr><th>'+esc(nameTitle)+qh(tips.name)+'</th>'+
+    '<th>最低–最高'+qh(tips.range)+'</th>'+
+    '<th>常见价格范围'+qh(tips.p2575)+'</th>'+
+    '<th>主流价格区间'+qh(tips.main)+'</th><th class="r">区间占比'+qh(tips.shareCol)+'</th>'+
+    '<th class="r">中位价'+qh(tips.p50)+'</th>'+
+    '<th class="r">加权均价'+qh(tips.avg)+'</th><th class="r">样本'+qh(tips.sample)+'</th><th class="r">结算金额'+qh(tips.amt)+'</th></tr></thead><tbody>';
   items.forEach(function(it){
     var d=it.dist;
     h+='<tr'+(it.attr?' '+it.attr:'')+'><td>'+it.name+'</td>';
@@ -2426,6 +2456,7 @@ function bandList(items,nameTitle,opts){
 /* 当前块：三个业务指标 + 直方图 + 口径切换（结算金额 / 清单项数） */
 function bandCurBlock(rows,name,note,widthEl){
   var units=uniq(rows,function(r){return r.unit}), d=priceDist(rows,state.bandMetric);
+  var tips=bandTips(state.bandMetric,'');
   var head='<div class="bc-hd"><b>当前：'+esc(name)+'</b>';
   if(d){
     head+='<span class="ps">'+fp(d.mainShare)+' 的'+metricLabel(d.metric)+'集中在 <span class="bdv">'+
@@ -2438,7 +2469,7 @@ function bandCurBlock(rows,name,note,widthEl){
   head+='<span class="seg bc-mode">'+
     '<button type="button" data-bm="amt" class="'+(state.bandMetric==='amt'?'on':'')+'">按结算金额</button>'+
     '<button type="button" data-bm="n" class="'+(state.bandMetric==='n'?'on':'')+'">按清单项数</button></span>';
-  head+='<span class="bc-n">样本 '+(d?d.n:rows.length)+'</span></div>';
+  head+='<span class="bc-n">样本 '+(d?d.n:rows.length)+qh(tips.sample)+'</span></div>';
   /* 图的宽度跟随所在模块的宽度（面板随窗口伸缩），保证字号不被缩放；widthEl 默认为看板页的价格带模块 */
   var box=widthEl||document.getElementById('cBand');
   var full=Math.max(360,((box&&box.clientWidth)||980)-26);
@@ -2449,12 +2480,12 @@ function bandCurBlock(rows,name,note,widthEl){
   if(d){
     var bwid=(d.hi-d.lo)/d.bins.length;
     var kpis='<div class="band-kpis">'+
-      '<div class="band-kpi hi" title="覆盖过半（≥50%）'+metricLabel(d.metric)+'的最窄连续价格区间"><div class="kl">主流价格区间</div><div class="kv">'+fpx(d.mainLo)+'–'+fpx(d.mainHi)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
-      '<div class="band-kpi" title="该区间'+metricLabel(d.metric)+' ÷ 当前范围'+metricLabel(d.metric)+'"><div class="kl">该区间'+metricLabel(d.metric)+'占比</div><div class="kv">'+fp(d.mainShare)+'</div></div>'+
-      '<div class="band-kpi" title="按金额加权，从 P10 到 P90 的价格范围，即八成结算金额落在其中"><div class="kl">80% 金额集中区间</div><div class="kv">'+fpx(d.w10)+'–'+fpx(d.w90)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
-      '<div class="band-kpi" title="样本中实际出现过的最低价与最高价"><div class="kl">最低–最高</div><div class="kv">'+fprice(d.min)+'–'+fprice(d.max)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
-      '<div class="band-kpi" title="把样本按单价从低到高排，排在一半位置的价格：一半样本比它便宜、一半比它贵"><div class="kl">中位价</div><div class="kv">'+fprice(d.p50)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
-      '<div class="band-kpi" title="总结算金额 ÷ 总结算数量，即按金额加权的平均单价"><div class="kl">加权均价</div><div class="kv">'+fprice(d.avg)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
+      '<div class="band-kpi hi"><div class="kl"><span class="kt">主流价格区间</span>'+qh(tips.main)+'</div><div class="kv">'+fpx(d.mainLo)+'–'+fpx(d.mainHi)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
+      '<div class="band-kpi"><div class="kl"><span class="kt">该区间'+metricLabel(d.metric)+'占比</span>'+qh(tips.share)+'</div><div class="kv">'+fp(d.mainShare)+'</div></div>'+
+      '<div class="band-kpi"><div class="kl"><span class="kt">80% 金额集中区间</span>'+qh(tips.w80)+'</div><div class="kv">'+fpx(d.w10)+'–'+fpx(d.w90)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
+      '<div class="band-kpi"><div class="kl"><span class="kt">最低–最高</span>'+qh(tips.range)+'</div><div class="kv">'+fprice(d.min)+'–'+fprice(d.max)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
+      '<div class="band-kpi"><div class="kl"><span class="kt">中位价</span>'+qh(tips.p50)+'</div><div class="kv">'+fprice(d.p50)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
+      '<div class="band-kpi"><div class="kl"><span class="kt">加权均价</span>'+qh(tips.avg)+'</div><div class="kv">'+fprice(d.avg)+'<span class="ku">'+esc(d.unit)+'</span></div></div>'+
       '</div>';
     body='<div class="band-split'+(wide?'':' narrow')+'">'+kpis+
       '<div class="band-plot" style="width:'+Math.round(w)+'px">'+bandHisto(d,w)+'</div></div>'+
@@ -5702,6 +5733,46 @@ function selfTest(){
     channelOk:channelOk, orgFilterOk:orgFilterOk, mxFilterOk:mxFilterOk, catFullOk:catFullOk,
     catModalOk:catModalOk, rankPageOk:rankPageOk};
 }
+/* V1.55 字段说明气泡：全页共用一个浮层，带 data-tip 的元素（当前为【?】图标）悬浮或点击即可显示 */
+(function(){
+  var el=null,cur=null;
+  function box(){ if(!el){el=document.createElement('div'); el.id='qtip'; el.setAttribute('role','tooltip'); document.body.appendChild(el)} return el }
+  function place(){
+    if(!el||!cur)return;
+    var r=cur.getBoundingClientRect(), w=el.offsetWidth, h=el.offsetHeight, pad=8;
+    var left=r.left+r.width/2-w/2;
+    /* 靠左的图标：气泡左缘对齐图标左侧，避免被视口左边界截成贴边 */
+    if(left<pad) left=Math.max(pad,r.left-10);
+    left=Math.max(pad,Math.min(left,window.innerWidth-w-pad));
+    var top=r.bottom+7;
+    if(top+h>window.innerHeight-pad) top=Math.max(pad,r.top-h-7);
+    el.style.left=Math.round(left)+'px'; el.style.top=Math.round(top)+'px';
+  }
+  function show(t){
+    var tip=t&&t.getAttribute('data-tip'); if(!tip)return;
+    if(cur&&cur!==t)cur.classList.remove('on');
+    cur=t; var b=box(); b.innerHTML=tip; b.classList.add('on'); place(); cur.classList.add('on');
+  }
+  function hide(){ if(cur){cur.classList.remove('on'); cur=null} if(el)el.classList.remove('on') }
+  document.addEventListener('mouseover',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('[data-tip]'):null;
+    if(t&&t!==cur)show(t);
+  });
+  document.addEventListener('mouseout',function(e){
+    if(cur&&(!e.relatedTarget||!cur.contains(e.relatedTarget))) hide();
+  });
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('.qh[data-tip]'):null;
+    if(t){ e.preventDefault(); e.stopPropagation(); show(t); }
+    else if(cur) hide();
+  },true);
+  window.addEventListener('scroll',hide,true);
+  window.addEventListener('resize',hide);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')hide()});
+  /* 模块重绘后节点被替换：当前提示元素已不在文档中则收起 */
+  new MutationObserver(function(){ if(cur&&!document.body.contains(cur)) hide(); })
+    .observe(document.body,{childList:true,subtree:true});
+})();
 /* 先渲染再自检：V1.12 的 orgFilterOk 要校验组织树真实节点数（1 根 + 6 板块 + 43 单位），
    selfTest 内部只做临时状态读取并全部还原，不会把 DOM 改坏 */
 render();
