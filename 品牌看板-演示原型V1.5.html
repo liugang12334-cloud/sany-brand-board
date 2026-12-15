@@ -69,12 +69,13 @@ table.dt.band-tbl tbody tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--o
 /* V1.26 品类价格带分页条：贴在清单下方（看板页与下钻弹窗共用） */
 .band-pager{margin-top:8px;border:1px solid var(--line2);border-radius:8px;padding:7px 10px;background:#FBFCFE}
 .band-pager .pg-info{color:var(--t2)}
-/* V1.60 品类价格带下钻弹窗：点击列表行后在弹窗里展示下一级内容，原页面保持不变 */
+/* V1.60 品类价格带下钻弹窗：点击列表行后在弹窗里展示下一级内容，原页面保持不变
+   V1.61 弹窗改为多层叠加（每层独立弹窗，无「返回」按钮），下钻时新开一层 */
 .modal.band-modal{width:1180px;height:88vh;max-width:94vw}
-.band-modal .mm-scroll{padding:12px 20px 20px}
-.modal-hd .bm-back{margin-left:auto;display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);background:#fff;color:var(--t2);font-size:12px;padding:3px 10px;border-radius:6px;cursor:pointer;font-family:inherit;align-self:center;white-space:nowrap}
-.modal-hd .bm-back:hover{border-color:#8FB9E3;color:var(--blue);background:var(--blue-bg)}
-.modal-hd .bm-back + .close{margin-left:8px}
+/* V1.65 弹窗内分页吸底：内容短时贴弹窗底部，内容长时滚动中始终固定可见 */
+.band-modal .mm-scroll{display:flex;flex-direction:column;padding:12px 20px 0}
+.band-modal .mm-scroll>*{flex:0 0 auto}
+.band-modal .band-pager{position:sticky;bottom:0;margin:auto -20px 0;padding:8px 20px 10px;border:0;border-top:1px solid var(--line2);border-radius:0;background:#fff;z-index:3;box-shadow:0 -6px 14px -10px rgba(10,30,50,.2)}
 /* V1.41 价格带改造：金额加权分箱直方图 + 主流价格区间（替换四分位五刻度） */
 .band-cur .bc-hd .bc-mode{margin-left:auto;flex:none;padding:1px}
 .band-cur .bc-hd .bc-mode button{padding:2px 8px;font-size:11px}
@@ -203,9 +204,14 @@ table.dt.band-tbl th .qh{vertical-align:-1px}
 .org-main{flex:1;min-width:0}
 .org-tree{flex:0 0 326px;min-width:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;
   background:#FBFDFF;position:sticky;top:8px;max-height:min(760px,calc(100vh - 120px))}
-.ot-hd{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:7px 10px 6px;border-bottom:1px solid var(--line2)}
+.ot-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px 6px;border-bottom:1px solid var(--line2)}
 .ot-hd .ot-title{font-size:12px;font-weight:600;color:var(--t1)}
 .ot-cnt{font-size:10.5px;color:var(--t3)}
+/* V1.63 组织树标题栏右侧：全选 / 清空（原在树底部，原计数文案删除） */
+.ot-ops{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--t3)}
+.ot-ops b{color:var(--blue);cursor:pointer;font-weight:600}
+.ot-ops b:hover{text-decoration:underline}
+.ot-ops i{font-style:normal;color:#C6D0DA}
 .ot-search{position:relative;padding:6px 8px;border-bottom:1px solid var(--line2)}
 .ot-search input{width:100%;height:26px;box-sizing:border-box;border:1px solid var(--line);border-radius:6px;
   background:#fff;color:var(--t1);font-size:11.5px;padding:0 22px 0 8px;outline:none}
@@ -225,6 +231,10 @@ table.dt.band-tbl th .qh{vertical-align:-1px}
 .ot-root{padding-left:8px;font-weight:600;color:var(--t1)}
 .ot-unit{padding-left:25px}
 .ot-unit .ot-nm{color:var(--t2)}
+/* V1.63 看板组织树的三级单位：缩进挂到二级单位下（以二级名称起始位置为基准），不再顶到最左 */
+.org-tree .ot-sub{padding-left:43px}
+.org-tree .ot-sub .ot-nm{color:var(--t3);font-size:11px}
+.org-tree .ot-sub.on .ot-nm{color:var(--blue);font-weight:600}
 .ot-caret{flex:none;width:12px;height:12px;position:relative}
 .ot-caret:before{content:'';position:absolute;left:2px;top:4px;width:0;height:0;
   border:4px solid transparent;border-left-color:#9FB0C0;transform-origin:2px 4px;transition:transform .15s}
@@ -242,7 +252,7 @@ table.dt.band-tbl th .qh{vertical-align:-1px}
 .ot-foot i{font-style:normal;color:#C6D0DA}
 .ot-foot .ot-hint{margin-left:auto;color:#A9B8C6}
 .org-empty{padding:10px 12px;font-size:11px;color:var(--t3)}
-@media (max-width:1200px){.org-tree{flex-basis:252px}.ot-unit{padding-left:22px}}
+@media (max-width:1200px){.org-tree{flex-basis:252px}.ot-unit{padding-left:22px}.org-tree .ot-sub{padding-left:40px}}
 /* 窄屏优先保证组织名完整：暂不显示行尾金额（悬停 title 仍有全称） */
 @media (max-width:1100px){.ot-unit .ot-n{display:none}}
 .mx-summary-open{font-size:11px;padding:3px 10px;border:1px dashed #9CC6E8;border-radius:6px;background:var(--blue-bg);color:var(--blue);cursor:pointer;font-family:inherit;font-weight:600;flex:none;white-space:nowrap}
@@ -278,6 +288,9 @@ table.dt.band-tbl th .qh{vertical-align:-1px}
 .heat-table .hbrand:hover{text-decoration:underline}
 .heat-table .rk{text-align:left;color:var(--blue);cursor:pointer;position:sticky;left:0;background:#fff;z-index:2;max-width:230px;overflow:hidden;text-overflow:ellipsis}
 .heat-table .rk:hover{text-decoration:underline}
+/* V1.64 组织矩阵行头不可点击下钻：常规文字样式，无手型/下划线 */
+.heat-table .rk.nodrill{color:var(--txt);cursor:default}
+.heat-table .rk.nodrill:hover{text-decoration:none}
 .heat-table .hc{border-radius:3px}
 .heat-table .hc span{color:var(--t2)}
 .heat-table .hc span.on{color:#fff;font-weight:600}
@@ -880,13 +893,12 @@ table.sp-tbl .sp-bn:hover .sp-go{color:var(--blue)}
          勾选即时过滤右侧矩阵；品牌/品类筛选行仍在右侧表格上方，保持 V1.9 的单行制与标签互斥 -->
     <div class="org-wrap">
       <aside class="org-tree" id="orgTree">
-        <div class="ot-hd"><span class="ot-title">组织</span><span class="ot-cnt" id="orgTreeCnt">全部 21 个二级单位</span></div>
+        <div class="ot-hd"><span class="ot-title">组织</span><span class="ot-ops"><b id="orgAll">全选</b><i>/</i><b id="orgNone">清空</b></span></div>
         <div class="ot-search">
           <input id="orgTreeQ" type="text" placeholder="搜索组织" autocomplete="off">
           <i class="bx" id="orgTreeQx" title="清空搜索">×</i>
         </div>
         <div class="ot-body" id="orgTreeBody"></div>
-        <div class="ot-foot"><b id="orgAll">全选</b><i>/</i><b id="orgNone">清空</b><span class="ot-hint">点名称多选</span></div>
       </aside>
       <div class="org-main">
         <div class="mx-filters" id="orgFilters">
@@ -1030,17 +1042,6 @@ table.sp-tbl .sp-bn:hover .sp-go{color:var(--blue)}
     <div class="mm-scroll" id="rankFullBrand"><div class="tbl-scroll"><table class="dt rank-dt rank-modal-dt" id="tRankFull"></table></div></div>
     <div id="rankFullCat" hidden></div>
   </div>
-</div>
-
-<!-- V1.60 品类价格带下钻弹窗：点击列表中的分类/规格行，在弹窗里展示下一级价格带内容，不替换原页面列表 -->
-<div class="mm-mask" id="bmMask"></div>
-<div class="modal band-modal" id="bmModal" role="dialog" aria-modal="true">
-  <div class="modal-hd">
-    <div><h2 id="bmTitle">品类价格带</h2><div class="alias" id="bmSub"></div></div>
-    <button type="button" class="bm-back" id="bmBack" title="返回上一层">‹ 返回列表</button>
-    <div class="close" id="bmClose">×</div>
-  </div>
-  <div class="modal-bd"><div class="mm-scroll" id="bmBody"></div></div>
 </div>
 
 <!-- V1.30 供应商详情弹窗（叠在供应商列表之上） -->
@@ -2161,7 +2162,10 @@ function chartHeat(rows,rowKeys,cols,colOf,rowOf,opts){
   h+='<th class="htot">行合计</th></tr></thead><tbody>';
   rowKeys.forEach(function(rk){
     var rowText=opts.rowLabelFn?opts.rowLabelFn(rk):rk;
-    h+='<tr><td class="rk" data-rowkey="'+esc(rk)+'" title="'+esc(rowText)+' · 下钻该'+esc(opts.rowLabel||'行')+'">'+esc(rowText)+'</td>';
+    /* V1.64：noRowDrill 时行头不带 data-rowkey、无「下钻该行」提示，仅作标签展示 */
+    h+='<tr><td class="rk'+(opts.noRowDrill?' nodrill':'')+'"'+
+      (opts.noRowDrill?'':' data-rowkey="'+esc(rk)+'"')+
+      ' title="'+esc(opts.noRowDrill?rowText:(rowText+' · 下钻该'+(opts.rowLabel||'行')))+'">'+esc(rowText)+'</td>';
     cols.forEach(function(c){
       var v=cell[rk+'|'+c], op=max>0?(.05+.85*v/max):0;
       var shade='background:rgba(22,104,184,'+op.toFixed(3)+')';
@@ -2683,7 +2687,8 @@ function bandPanelHTML(cats,page,pageSize,opts){
   if(page<1)page=1;
   var pageItems=items.slice((page-1)*size,page*size);
   h+='<div class="band-sub">'+title+qh(bandSubTip(hint))+'</div>'+bandList(pageItems,listTitle);
-  if(total>size)h+='<div class="pager band-pager">'+pagerHTML(total,page,size,[10,20,50,100])+'</div>';
+  /* V1.62 弹窗内列表固定显示分页条（即使只有 1 页），看板页仍仅在多页时显示 */
+  if(total>size||(opts.alwaysPager&&total>0))h+='<div class="pager band-pager">'+pagerHTML(total,page,size,opts.pagerSizes||[10,20,50,100])+'</div>';
   return {html:h,total:total,page:page,pages:pages,hasSpec:hasSpec,cats:cs};
 }
 function renderBand(){
@@ -2699,39 +2704,105 @@ function renderBand(){
   document.getElementById('cBand').innerHTML=res.html;
 }
 /* V1.60 价格带下钻弹窗：列表行点击后弹窗展示下一级内容，不修改原页面 state.band，原列表保持不变；
-   弹窗内可继续下钻（二级品类 → 物料/规格 → 品牌），可「返回」逐层退回；点击品牌在其上叠加品牌详情抽屉 */
-var bandModal={open:false,cats:[],page:1,pageSize:20,total:0,hist:[],mod:'mBand'};
-function renderBandModal(){
-  if(!bandModal.open)return;
-  var body=document.getElementById('bmBody'); if(!body)return;
-  var res=bandPanelHTML(bandModal.cats,bandModal.page,bandModal.pageSize,{widthEl:body,mod:bandModal.mod});
-  bandModal.total=res.total; bandModal.page=res.page; bandModal.cats=res.cats;
+   V1.61 改为多层弹窗叠加：弹窗内点击规格/分类行时，在其上再开一个独立弹窗（不替换当前弹窗内容），
+   每层只操作自己的数据与分页，无「返回上级」按钮；点击品牌仍在其上叠加品牌详情抽屉 */
+var bandLayers=[];       /* 弹窗栈：每层 {mask,el,title,sub,body,state:{cats,page,pageSize,total,mod},lockKey}，栈顶为最上层 */
+var bandLayerSeq=0;
+function bandModalOpen(){return bandLayers.length>0}
+function renderBandLayer(L,resetScroll){
+  if(!L||!L.body)return;
+  var st=L.state, top=L.body.scrollTop;
+  var res=bandPanelHTML(st.cats,st.page,st.pageSize,{widthEl:L.body,mod:st.mod,alwaysPager:true,pagerSizes:[5,10,20,50]});
+  st.total=res.total; st.page=res.page; st.cats=res.cats;
   var name=res.cats.map(function(c){return catSelName(c)}).join('、')||'全部品类';
-  document.getElementById('bmTitle').textContent=name+' · '+(res.hasSpec?'各品牌价格带':'物料/规格价格带');
-  document.getElementById('bmSub').textContent='共 '+res.total+' 条 · '+
+  L.title.textContent=name+' · '+(res.hasSpec?'各品牌价格带':'物料/规格价格带');
+  L.sub.textContent='共 '+res.total+' 条 · '+
     (res.hasSpec?'点击品牌查看其完整详情':'点击规格查看该规格下各品牌的价格带')+' · 弹窗查看，原页面列表保持不变';
-  document.getElementById('bmBack').textContent=bandModal.hist.length?'‹ 返回上级':'‹ 返回列表';
-  body.innerHTML=res.html;
-  body.scrollTop=0;
+  L.body.innerHTML=res.html;
+  L.body.scrollTop=resetScroll?0:top;
 }
+function renderBandModal(){
+  bandLayers.forEach(function(L){renderBandLayer(L)});
+}
+/* 新建一层价格带弹窗（独立 DOM，z-index 逐层递增；抽屉叠层 79/80 始终在弹窗之上） */
 function openBandModal(cats){
-  bandModal.open=true;
-  bandModal.cats=(cats||[]).slice();
-  bandModal.page=1; bandModal.hist=[]; bandModal.total=0;
-  if(state.binPop==='mBand')state.binPop='';
-  document.getElementById('bmMask').classList.add('on');
-  document.getElementById('bmModal').classList.add('on');
-  lockPage('bandModal');
-  renderBandModal();
+  bandLayerSeq++;
+  var idx=bandLayers.length;
+  var mask=document.createElement('div');
+  mask.className='mm-mask'; mask.style.zIndex=62+idx*2;
+  var el=document.createElement('div');
+  el.className='modal band-modal'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
+  el.style.zIndex=63+idx*2;
+  /* V1.65 每叠一层弹窗，尺寸比下层略缩一点，层级感更明确 */
+  el.style.width=Math.max(820,1180-idx*130)+'px';
+  el.style.height=(88-idx*6)+'vh';
+  if(idx)el.style.maxWidth='calc(94vw - '+idx*40+'px)';
+  el.innerHTML='<div class="modal-hd"><div><h2>品类价格带</h2><div class="alias"></div></div><div class="close" title="关闭">×</div></div>'+
+    '<div class="modal-bd"><div class="mm-scroll"></div></div>';
+  document.body.appendChild(mask);
+  document.body.appendChild(el);
+  var L={
+    mask:mask, el:el,
+    title:el.querySelector('h2'), sub:el.querySelector('.alias'), body:el.querySelector('.mm-scroll'),
+    lockKey:'bandModal'+bandLayerSeq,
+    state:{cats:(cats||[]).slice(),page:1,pageSize:10,total:0,mod:'mBand'+bandLayerSeq}
+  };
+  /* 每层只读写自己这一层的状态 */
+  el.querySelector('.close').addEventListener('click',function(){closeBandLayer(L)});
+  mask.addEventListener('click',function(){closeBandLayer(L)});
+  L.body.addEventListener('click',function(e){
+    var pg=e.target.closest('.band-pager button[data-pg]');
+    if(pg&&!pg.disabled){
+      var pv=parseInt(pg.getAttribute('data-pg'),10);
+      if(!isNaN(pv)){L.state.page=pv;renderBandLayer(L,true)}
+      return;
+    }
+    var row=e.target.closest('[data-band]'); if(!row)return;
+    var dim=row.getAttribute('data-band'), key=row.getAttribute('data-key');
+    if(dim==='brand'){
+      openBrand(key,bandRows().filter(function(r){
+        return !L.state.cats.length||L.state.cats.some(function(c){return mmCatMatch(r,c)});
+      }));
+      return;
+    }
+    /* V1.61：点击分类/规格行 → 在其上再打开一个弹窗，当前弹窗保持原样 */
+    openBandModal(dim==='spec'?['spec|'+key]:[key]);
+  });
+  L.body.addEventListener('change',function(e){
+    var s=e.target.closest('[data-pg-size]');
+    if(s){L.state.pageSize=+s.value||20;L.state.page=1;renderBandLayer(L,true);return}
+    var j=e.target.closest('[data-pg-jump]');
+    if(j){
+      var pages=Math.max(1,Math.ceil((L.state.total||0)/L.state.pageSize));
+      var v=parseInt(j.value,10); if(!v)return;
+      L.state.page=Math.min(pages,Math.max(1,v));
+      renderBandLayer(L,true);
+    }
+  });
+  if(state.binPop&&state.binPop.indexOf('mBand')===0)state.binPop='';
+  bandLayers.push(L);
+  void el.offsetWidth;   /* 先插入再加 on，触发出现动画 */
+  mask.classList.add('on');
+  el.classList.add('on');
+  lockPage(L.lockKey);
+  renderBandLayer(L,true);
+  return L;
+}
+/* 关闭指定一层（点击遮罩 / × / Esc 时只关最上面一层，下面一层保持原样） */
+function closeBandLayer(L){
+  var i=bandLayers.indexOf(L); if(i<0)return;
+  bandLayers.splice(i,1);
+  if(state.binPop===L.state.mod)state.binPop='';
+  L.mask.classList.remove('on');
+  L.el.classList.remove('on');
+  if(L.mask.parentNode)L.mask.parentNode.removeChild(L.mask);
+  if(L.el.parentNode)L.el.parentNode.removeChild(L.el);
+  unlockPage(L.lockKey);
 }
 function closeBandModal(){
-  if(!bandModal.open)return;
-  bandModal.open=false;
-  if(state.binPop==='mBand')state.binPop='';
-  document.getElementById('bmMask').classList.remove('on');
-  document.getElementById('bmModal').classList.remove('on');
-  unlockPage('bandModal');
+  bandLayers.slice().forEach(closeBandLayer);
 }
+function topBandLayer(){return bandLayers.length?bandLayers[bandLayers.length-1]:null}
 /* 从品牌详情跳到看板页的价格带模块：定位到该品牌结算金额最大的 品类 › 小类，并在品牌价格带里高亮它 */
 function goBandFromBrand(name){
   var t=topCatOf(bandRows().filter(function(r){return r.brand===name}));
@@ -2842,6 +2913,17 @@ function renderLocalPath(mod){
   if(mod==='cat'){renderCatCrumb();return}   /* 品类路径已并入品类排行榜面包屑 */
   var path=state.paths[mod], el=document.getElementById(PATH_EL[mod]);
   if(!path.length){el.innerHTML='';return}
+  /* V1.64/V1.66：组织、区域范围路径仅作文字标签展示，去掉点击返回交互（无 lcrumb / × 按钮） */
+  if(mod==='org'||mod==='region'){
+    var ol=[];
+    path.forEach(function(p){
+      var v=p.value;
+      if(p.dim==='org'){var u=ORG_UNITS.filter(function(x){return x.id===p.value})[0];if(u)v=u.name}
+      ol.push(esc(v));
+    });
+    el.innerHTML='<span class="lcrumb cur" title="'+(mod==='org'?'当前组织范围':'当前区域范围')+'">'+ol.join(' › ')+'</span>';
+    return;
+  }
   var h='';
   path.forEach(function(p,i){
     if(i)h+='<span class="csep">›</span>';
@@ -3271,7 +3353,7 @@ function unlockPage(k){
   if(!Object.keys(__locks).length)document.documentElement.classList.remove('wb-lock');
 }
 function anyModalOpen(){
-  return !!(spModal.open||monthModal.open||bandModal.open||
+  return !!(spModal.open||monthModal.open||bandLayers.length||
     document.getElementById('rankModal').classList.contains('on')||
     document.getElementById('suppModal').classList.contains('on')||
     document.getElementById('suppDetailModal').classList.contains('on')||
@@ -3510,6 +3592,8 @@ function brandShown(mx){
 function matrixChart(mx,view,keys,brandSel,rowOf,opts){
   opts=opts||{};
   var rowName=function(rk){return opts.rowLabelFn?opts.rowLabelFn(rk):rk};
+  /* V1.64：组织矩阵行头只作标签；V1.66：区域矩阵行头同样不再支持点击下钻 */
+  var noRowDrill=mx.mod==='org'||mx.mod==='region';
   if(state[mx.keyCol]==='cat'){
     var mat=view.filter(function(r){return isMat(r)&&stdOf(r)});
     /* V1.22 二级品类 →「物料/规格」：规格为最末级，不再下钻到品牌 */
@@ -3521,7 +3605,7 @@ function matrixChart(mx,view,keys,brandSel,rowOf,opts){
       mx.catColNote={shown:spCols.length,total:allSp.length,spec:true};
       var spName=STD_L2[specCat]?STD_L2[specCat].name:specCat;
       return chartHeat(mat,keys,spCols,specKey,rowOf,{
-        headLabel:opts.rowLabel+' / 物料规格',rowLabel:opts.rowLabel,rowLabelFn:opts.rowLabelFn,
+        headLabel:opts.rowLabel+' / 物料规格',rowLabel:opts.rowLabel,rowLabelFn:opts.rowLabelFn,noRowDrill:noRowDrill,
         colClass:'hcat',footLabel:'规格合计',colMax:112,
         colName:function(k){return specName(k)},
         colTip:function(k){return specName(k)+'（点击查看该规格的品牌明细）'},
@@ -3537,7 +3621,7 @@ function matrixChart(mx,view,keys,brandSel,rowOf,opts){
     var nmSet={}; allCols.forEach(function(c){if(STD_L2[c])nmSet[STD_L2[c].name]=1});
     mx.catColNote={shown:cols.length,total:Object.keys(nmSet).length};
     return chartHeat(mat,keys,cols,stdKeyOf,rowOf,{
-      headLabel:opts.rowLabel+' / 品类',rowLabel:opts.rowLabel,rowLabelFn:opts.rowLabelFn,
+      headLabel:opts.rowLabel+' / 品类',rowLabel:opts.rowLabel,rowLabelFn:opts.rowLabelFn,noRowDrill:noRowDrill,
       colClass:'hcat',footLabel:'品类合计',colMax:104,
       colName:function(c){return STD_L2[c].name},
       colTip:function(c){return STD_L2[c].l1name+' › '+STD_L2[c].name+'（'+c+'）\n点击下钻：查看该品类下各品牌'},
@@ -3546,7 +3630,7 @@ function matrixChart(mx,view,keys,brandSel,rowOf,opts){
   }
   mx.catColNote=null;
   return chartHeat(view,keys,brandSel,brandKeyOf,rowOf,{
-    headLabel:opts.rowLabel+' / 品牌',rowLabel:opts.rowLabel,rowLabelFn:opts.rowLabelFn,footLabel:'品牌合计',
+    headLabel:opts.rowLabel+' / 品牌',rowLabel:opts.rowLabel,rowLabelFn:opts.rowLabelFn,noRowDrill:noRowDrill,footLabel:'品牌合计',
     colTip:function(b){return '查看品牌详情：'+b},
     cellTip:function(rk,b,rs,v){ /* 悬停显示该格的品类构成（清单中心二级品类，仅物资类） */
       var t=rowName(rk)+' × '+b+'　'+fm(v), g=groupAmt(rs.filter(function(r){return isMat(r)&&stdOf(r)}),stdKeyOf);
@@ -3770,13 +3854,6 @@ function renderOrgTree(mrows){
   });
   if(!units.length)h+='<div class="org-empty">没有匹配「'+esc(q)+'」的组织</div>';
   box.innerHTML=h;
-  var cnt=document.getElementById('orgTreeCnt');
-  if(cnt)cnt.textContent=(!onCnt&&!partCnt)
-    ?('未选择 · 共 '+ORG_UNITS.length+' 个二级单位')
-    :(onCnt===ORG_UNITS.length&&!partCnt)
-      ?('全部 '+ORG_UNITS.length+' 个二级单位')
-      :('已选 '+(onCnt?onCnt+' 个二级单位':'')+(onCnt&&partCnt?' + ':'')+
-        (partCnt?partCnt+' 个二级单位的部分三级单位':''));
   var qx=document.getElementById('orgTreeQx');
   if(qx)qx.classList.toggle('on',!!q);
 }
@@ -5192,12 +5269,12 @@ document.getElementById('dfMask').addEventListener('click',dfClose);
 document.getElementById('dfClear').addEventListener('click',function(){
   dfDraft[dfDraft.tab]=[]; renderDfOpts();
 });
-/* 模块内局部路径：点某级回到该级，点 × 返回上一级；只影响该模块 */
+/* 模块内局部路径：点某级回到该级，点 × 返回上一级；只影响该模块（V1.64/V1.66 组织、区域路径无点击交互） */
 document.addEventListener('click',function(e){
   var x=e.target.closest('.lx');
-  if(x){backMod(x.getAttribute('data-mod'));return}
+  if(x){var xm=x.getAttribute('data-mod'); if(xm&&xm!=='org'&&xm!=='region')backMod(xm); return}
   var lc=e.target.closest('.lcrumb');
-  if(lc){backMod(lc.getAttribute('data-mod'),parseInt(lc.getAttribute('data-i'),10)+1);return}
+  if(lc){var lm=lc.getAttribute('data-mod'); if(lm&&lm!=='org'&&lm!=='region')backMod(lm,parseInt(lc.getAttribute('data-i'),10)+1); return}
 });
 /* 原「品类构成」面板已移除，其三级下钻与末级品牌详情能力已并入品类排行榜 */
 /* 趋势模块：点击柱子打开当月明细弹窗，不再写入 trend 下钻路径 */
@@ -5220,12 +5297,10 @@ function onMatrixClick(mx,e){
   if(bk){state[mx.keySpec]='';renderMod(mx.mod);return}   /* 从物料/规格返回品类列 */
   var row=e.target.closest('[data-rowkey]');
   if(row){
-    if(mx.mod==='org')drillMod('org','org',row.getAttribute('data-rowkey'));
-    else{
-      var d=depthOf(REG_SEQ,state.paths.region);
-      if(d>=2)drillMod('region','proj',row.getAttribute('data-rowkey'));
-      else pushMod('region',REG_SEQ[d],row.getAttribute('data-rowkey'));
-    }
+    if(mx.mod==='org'||mx.mod==='region')return;   /* V1.64/V1.66：组织/区域矩阵行头不再点击下钻 */
+    var d=depthOf(REG_SEQ,state.paths.region);
+    if(d>=2)drillMod('region','proj',row.getAttribute('data-rowkey'));
+    else pushMod('region',REG_SEQ[d],row.getAttribute('data-rowkey'));
     return;
   }
   var col=e.target.closest('[data-col]');
@@ -5612,46 +5687,7 @@ document.getElementById('cBand').addEventListener('click',function(e){
   /* V1.60：点击分类/规格行 → 弹窗展示下一级内容，原页面列表与筛选保持不变（不写 state.band） */
   openBandModal(dim==='spec'?['spec|'+key]:[key]);
 });
-/* V1.60 价格带下钻弹窗：分页 / 继续下钻 / 返回 / 关闭 */
-document.getElementById('bmBody').addEventListener('click',function(e){
-  var pg=e.target.closest('.band-pager button[data-pg]');
-  if(pg&&!pg.disabled){
-    var pv=parseInt(pg.getAttribute('data-pg'),10);
-    if(!isNaN(pv)){bandModal.page=pv;renderBandModal()}
-    return;
-  }
-  var row=e.target.closest('[data-band]'); if(!row)return;
-  var dim=row.getAttribute('data-band'), key=row.getAttribute('data-key');
-  if(dim==='brand'){
-    openBrand(key,bandRows().filter(function(r){
-      return !bandModal.cats.length||bandModal.cats.some(function(c){return mmCatMatch(r,c)});
-    }));
-    return;
-  }
-  bandModal.hist.push({cats:bandModal.cats.slice(),page:bandModal.page});
-  bandModal.cats=dim==='spec'?['spec|'+key]:[key];
-  bandModal.page=1;
-  renderBandModal();
-});
-document.getElementById('bmBody').addEventListener('change',function(e){
-  var s=e.target.closest('[data-pg-size]');
-  if(s){bandModal.pageSize=+s.value||20;bandModal.page=1;renderBandModal();return}
-  var j=e.target.closest('[data-pg-jump]');
-  if(j){
-    var pages=Math.max(1,Math.ceil((bandModal.total||0)/bandModal.pageSize));
-    var v=parseInt(j.value,10); if(!v)return;
-    bandModal.page=Math.min(pages,Math.max(1,v));
-    renderBandModal();
-  }
-});
-document.getElementById('bmClose').addEventListener('click',closeBandModal);
-document.getElementById('bmMask').addEventListener('click',closeBandModal);
-document.getElementById('bmBack').addEventListener('click',function(){
-  if(bandModal.hist.length){
-    var p=bandModal.hist.pop();
-    bandModal.cats=p.cats; bandModal.page=p.page; renderBandModal();
-  }else closeBandModal();
-});
+/* V1.60 价格带下钻弹窗的交互在 openBandModal 中按层绑定（V1.61 改为多层叠加） */
 /* V1.26 价格带分页：每页条数 / 跳页 */
 document.getElementById('cBand').addEventListener('change',function(e){
   var s=e.target.closest('[data-pg-size]');
@@ -5674,10 +5710,10 @@ document.addEventListener('click',function(e){
   state.bandMetric=v;
   renderBand();
   if(dCtx.name)renderDBand();
-  if(bandModal.open)renderBandModal();
+  if(bandModalOpen())renderBandModal();
 });
 /* V1.57 分箱设置：打开/收起、切换方式·箱数·价格范围、恢复默认；修改后看板与品牌详情同步重绘 */
-function refreshBandViews(){ renderBand(); if(dCtx.name)renderDBand(); if(bandModal.open)renderBandModal(); }
+function refreshBandViews(){ renderBand(); if(dCtx.name)renderDBand(); renderBandModal(); }
 document.addEventListener('click',function(e){
   var t=e.target; if(!t||!t.closest)return;
   var tg=t.closest('[data-bin-toggle]');
@@ -5821,7 +5857,7 @@ document.addEventListener('keydown',function(e){
   /* V1.25：抽屉可叠加在弹窗之上，先关最上层（抽屉），弹窗保持打开 */
   if(document.getElementById('mmOrgModal').classList.contains('on')){closeMMOrg();return}
   if(document.getElementById('drawer').classList.contains('on')){closeDrawer();return}
-  if(bandModal.open){closeBandModal();return}
+  if(bandModalOpen()){closeBandLayer(topBandLayer());return}
   if(spModal.open){closeSpecModal();return}
   if(document.getElementById('suppDetailModal').classList.contains('on')){closeSuppDetail();return}
   if(document.getElementById('dfModal').classList.contains('on')){dfClose();return}
