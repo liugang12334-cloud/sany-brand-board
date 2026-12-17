@@ -4071,7 +4071,7 @@ window.addEventListener('resize',function(){
 
 /* =====================================================================
    V1.30 供应商详情：点击供应商名称查看档案（字段与供应商主数据表一致）
-   数据源无档案字段，按名称确定性生成：信用代码 / 单位性质 / 直采 / 第三方店铺；
+   数据源无档案字段，按名称确定性生成：信用代码 / 单位性质 / 第三方店铺；
    has_data_2026 与 amt_2026_wan 取全量 ROWS 中 2026 年真实结算金额（万元，不含税）。
    ===================================================================== */
 function suppHash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h}
@@ -4167,7 +4167,6 @@ function openSuppDetail(name){
     ['单位性质',esc(SUPP_COMPANY_TYPE[d.company_type]||'其他企业')+' <span class="code">'+d.company_type+'</span>']
   ];
   var attrRows=[
-    ['是否直采供应商',yn(d.is_zc)],
     ['是否第三方店铺',yn(d.is_third_shop)],
     ['2026年是否有结算',yn(d.has_data_2026)]
   ];
